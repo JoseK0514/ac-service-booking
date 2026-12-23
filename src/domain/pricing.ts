@@ -17,7 +17,9 @@ export function priceFor(service: Service, units: number, town: string | null): 
 /** False when the owner left the price blank. Zero counts as blank: only "free" means free. */
 export const hasPrice = (price: Price) => price.type !== null && (!needsAmount(price.type) || (price.amount ?? 0) > 0)
 
-export const samePrice = (a: Price, b: Price) => JSON.stringify(a) === JSON.stringify(b)
+/** Compares field by field, because the database returns fields in another order. */
+export const samePrice = (a: Price, b: Price) =>
+  a.type === b.type && a.amount === b.amount && a.units === b.units && a.ivu === b.ivu && a.credited === b.credited && a.covers.es === b.covers.es && a.covers.en === b.covers.en
 
 export const money = (amount: number) =>
   amount.toLocaleString('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: Number.isInteger(amount) ? 0 : 2 })

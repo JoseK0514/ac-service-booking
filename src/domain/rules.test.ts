@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import * as b from './bookings'
 import { normalizePhone, normalizePin } from './contact'
-import { priceFor, priceText } from './pricing'
+import { priceFor, priceText, samePrice } from './pricing'
 import { heldBy, offerDeadline, options, replyDeadline, slotsNeeded } from './schedule'
 import { defaultSettings } from './seed'
 import { at, range } from './time'
@@ -57,6 +57,11 @@ describe('prices', () => {
     const s = { ...service(), priceType: 'perUnit' as const, amount: ANY, townAmounts: { carolina: ANY + 1 } }
     expect(priceText(priceFor(s, 3, 'caguas'), 'en').notes[0]).toContain(`$${ANY * 3}`)
     expect(priceText(priceFor(s, 1, 'carolina'), 'en').main).toContain(`$${ANY + 1}`)
+  })
+  it('compares prices by value, whatever order the fields come in', () => {
+    const price = priceFor(service(), 1, null)
+    expect(samePrice(price, { ...Object.fromEntries(Object.entries(price).reverse()), covers: { en: '', es: '' } } as typeof price)).toBe(true)
+    for (const change of [{ type: 'free' }, { amount: ANY }, { units: 2 }, { ivu: 'added' }, { credited: true }, { covers: { es: 'x', en: '' } }]) expect(samePrice(price, { ...price, ...change } as typeof price)).toBe(false)
   })
   it('asks again when the price changes during booking, and keeps old requests as they were', () => {
     const before = must(b.submit(state, form([wed[1]]), now))

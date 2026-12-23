@@ -10,7 +10,8 @@ Use this file for orientation. Treat the design recommendations as proposals unt
 Use the development branch of JoseK0514/ac-service-booking for this project.
 The current design is the React app in src/. It runs on example data in one browser tab.
 outputs/Alero-AC.html is the first prototype, kept for comparison. The PDF plan and design review predate both.
-The project has no production calendar, backend, authentication, deployment or outbound messages.
+The database tables (db/) and save code (server/) are tested, but the screens don't use them yet.
+The project has no production calendar, authentication, deployment or outbound messages.
 
 ## Where to look
 
@@ -19,6 +20,7 @@ The project has no production calendar, backend, authentication, deployment or o
 | How do I run it, and which flows were checked? | README.md |
 | Where is the current interactive design? | src/, started with npm run dev |
 | Where do the booking rules live in code? | src/domain/, with tests in rules.test.ts |
+| How is a booking saved? | db/ for the tables, server/data.ts for loading and saving |
 | What did Jose tell us? | PRODUCT.md |
 | How should both sides work? | outputs/AC-booking-plan.pdf |
 | What are the booking and scheduling rules? | outputs/Booking-rules.md |
@@ -63,7 +65,8 @@ Establish the real service menu, service areas, arrival windows, crew capacity a
 Confirm the language, visit fee policy, normal reply time, cancellation terms and contact channel.
 Ask which calendar contains current commitments before proposing synchronization.
 Inspect the target repository and its local agreements before selecting libraries or running scripts.
-Run npm test and npm run build after a change. The repository has no migrations or CI.
+Run npm test, npm run test:db and npm run build after a change. The repository has no CI.
+Database changes go in a new numbered file in db/. Apply it to the Neon project ac-service-booking-dev too.
 
 ## Verification priorities
 
