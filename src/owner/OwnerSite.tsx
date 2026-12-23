@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { OwnerAction } from '../domain/owner'
 import { useLang } from '../lang'
 import { useLive } from '../live'
@@ -18,7 +18,18 @@ const IDLE = 10 * MINUTE
 
 export default function OwnerSite({ route }: { route: string }) {
   const { tx } = useLang()
-  const { state, now, failure, setFailure, sending, refresh, post } = useLive('/api/owner', route)
+  /** The last sign of someone at the page. */
+  const touched = useRef(Date.now())
+  // Someone who has Today in front of them needs no second email. A phone left open on a table does.
+  const looking = useCallback(() => route === 'hoy' && document.visibilityState === 'visible' && Date.now() - touched.current < MINUTE, [route])
+  // Before useLive, so coming back to the page counts before it asks for news.
+  useEffect(() => {
+    const touch = () => { if (document.visibilityState === 'visible') touched.current = Date.now() }
+    const events = ['pointerdown', 'keydown', 'visibilitychange']
+    for (const e of events) document.addEventListener(e, touch)
+    return () => { for (const e of events) document.removeEventListener(e, touch) }
+  }, [])
+  const { state, now, failure, setFailure, mailFailing, sending, refresh, post } = useLive('/api/owner', route, null, looking)
   const { message, notify, settle } = useMessage()
   const explain = useOwnerProblem()
   const [offer, setOffer] = useState(false)
@@ -29,12 +40,8 @@ export default function OwnerSite({ route }: { route: string }) {
 
   // New requests appear while the page is open.
   useEffect(() => {
-    let touched = Date.now()
-    const touch = () => { touched = Date.now() }
-    addEventListener('pointerdown', touch)
-    addEventListener('keydown', touch)
-    const id = setInterval(() => { if (document.visibilityState === 'visible' && Date.now() - touched < IDLE) void refresh() }, MINUTE)
-    return () => { clearInterval(id); removeEventListener('pointerdown', touch); removeEventListener('keydown', touch) }
+    const id = setInterval(() => { if (document.visibilityState === 'visible' && Date.now() - touched.current < IDLE) void refresh() }, MINUTE)
+    return () => clearInterval(id)
   }, [refresh])
 
   const save = useCallback(async (input: OwnerAction, done?: string) => {
@@ -52,7 +59,7 @@ export default function OwnerSite({ route }: { route: string }) {
     return !reply.problem
   }, [post, notify, settle, explain, tx])
 
-  const value = useMemo<OwnerStore | null>(() => state && { state, now, sending, message, notify, save }, [state, now, sending, message, notify, save])
+  const value = useMemo<OwnerStore | null>(() => state && { state, now, mailFailing, sending, message, notify, save }, [state, now, mailFailing, sending, message, notify, save])
   const enter = () => { setFailure(null); void refresh() }
 
   if (token) return <Plain><OpenLink token={token} onRetry={() => replace('hoy')} onDone={async () => { setOffer(await canSaveDevice()); setFailure(null); replace('hoy') }} /></Plain>

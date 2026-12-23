@@ -6,6 +6,7 @@ import { defaultSettings } from '../src/domain/seed.ts'
 import { at } from '../src/domain/time.ts'
 import type { Slot } from '../src/domain/types.ts'
 import { createApi, type Reply } from './api.ts'
+import { createAlerts } from './alerts.ts'
 import { read, run, update } from './data.ts'
 
 const TUE = '2027-02-02'
@@ -14,8 +15,10 @@ const THU = '2027-02-04'
 let now = at(TUE, 9 * 60)
 
 const pool = new pg.Pool({ connectionString: inject('url'), max: 12 })
+// The emails have their own checks in alerts.check.ts.
+const quiet = createAlerts({ pool, site: 'http://test', owners: [], mailer: null, defer: () => {} })
 afterAll(() => pool.end())
-const api = createApi(pool, () => now)
+const api = createApi(pool, quiet, () => now)
 
 const slot = (date: string, hour: number): Slot => ({ id: `${date}-${hour}`, date, town: 'caguas', start: hour * 60, end: hour * 60 + 60 })
 const [wed10, wed13, thu10] = [slot(WED, 10), slot(WED, 13), slot(THU, 10)]
@@ -149,7 +152,7 @@ it('refuses anything unexpected and saves nothing', async () => {
 it('a database failure says nothing about the customer', async () => {
   const log = vi.spyOn(console, 'error').mockImplementation(() => {})
   const closed = new pg.Pool({ connectionString: 'postgres://nobody:hunter2@127.0.0.1:1/none' })
-  const response = await createApi(closed, () => now)(new Request('http://test/api/booking', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(form()) }))
+  const response = await createApi(closed, quiet, () => now)(new Request('http://test/api/booking', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(form()) }))
   expect([response.status, await response.json()]).toEqual([500, { error: 'server' }])
   for (const secret of ['Ana', '0177', 'hunter2']) expect(JSON.stringify(log.mock.calls)).not.toContain(secret)
   log.mockRestore()

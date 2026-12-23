@@ -2,7 +2,7 @@
 
 Version 2 • 23 December 2026 • Proposed, the owner confirms the values
 
-This file is the only source for booking rules. If the plan, the PDF or the research report says something different, follow this file. Customer and owner screens follow these rules through the server and database. Reminders and messages are not built.
+This file is the only source for booking rules. If the plan, the PDF or the research report says something different, follow this file. Customer and owner screens follow these rules through the server and database. Email alerts to the owner work. Reminders before a deadline and messages to customers are not built.
 
 ## 1. The owner controls the business details
 
@@ -155,6 +155,6 @@ I tested these database rules on 23 December 2026 in a temporary PostgreSQL 16 d
 ## 8. Owner access and alerts
 
 - Sign in with a passkey. Keep an email link as backup for a lost phone, and protect that email account with two-step sign-in.
-- Email the owner about each new request. If he hasn't opened it after 30 minutes, alert him a second way.
+- Email the owner about each request, change and cancellation. If he hasn't opened Today or answered after 30 minutes, email him again. A text message could replace that second email later.
 - Alert the person maintaining the site when an email fails. The Today screen always shows every request, even if messages fail.
 - Back up the database daily and test restoring it before launch.

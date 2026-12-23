@@ -12,7 +12,7 @@ import { Actions, JobRow, useJobText } from './JobRow'
 
 export function Today({ onOpen }: { onOpen: (id: string) => void }) {
   const { tx, lang } = useLang()
-  const { state, now, save } = useOwnerStore()
+  const { state, now, save, mailFailing } = useOwnerStore()
   const [moving, setMoving] = useState(false)
   const text = useJobText()
   const today = dateOf(now)
@@ -27,6 +27,7 @@ export function Today({ onOpen }: { onOpen: (id: string) => void }) {
       <div>
         <h1 tabIndex={-1} className="text-[min(1.875rem,9vw)] first-letter:uppercase sm:text-4xl">{longDate(today, lang)}</h1>
         <p className="mt-1 text-soft">{visits.length === 1 ? tx('1 visita hoy', '1 visit today') : tx(`${visits.length} visitas hoy`, `${visits.length} visits today`)}{waiting.length > 0 && `, ${tx(`${waiting.length} por contestar`, `${waiting.length} to answer`)}`}</p>
+        {mailFailing && <p className="mt-3 font-bold text-bad">{tx('El último aviso por correo no salió. Entra aquí a menudo para ver solicitudes nuevas.', 'The last email alert did not go out. Check here often for new requests.')}</p>}
       </div>
 
       {next && (

@@ -100,6 +100,7 @@ export interface Job extends Details {
   proposal: Proposal | null
   price: Price | null
   pin: string
+  /** Numbers of the saved photos. In the example preview, the pictures themselves. */
   photos: string[]
   note: string
   bestTime: string

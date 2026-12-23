@@ -49,12 +49,16 @@ export interface Store extends Shared {
   clearDraft: () => void
   /** Does one customer action. Shows the problem, if there is one. */
   act: (input: CustomerAction, done?: string) => Promise<Outcome>
+  /** Saves one photo of a visit, already shrunk. */
+  addPhoto: (code: string, picture: Blob) => Promise<Outcome>
 }
 
 /** The owner's screens. */
 export interface OwnerStore extends Shared {
   /** Does one owner action. Shows the problem and returns false when nothing was saved. */
   save: (input: OwnerAction, done?: string) => Promise<boolean>
+  /** The last email about a request did not leave. */
+  mailFailing: boolean
 }
 
 /** The example preview runs both sides in one tab. */
@@ -80,6 +84,7 @@ export function useProblem() {
       expired: tx('Se acabó el tiempo para hacer esto.', 'The time to do this has passed.'),
       missing: tx('Falta información para guardar.', 'Some information is missing.'),
       'same-day': tx('La visita es hoy. Llámenos para cambiarla.', 'The visit is today. Call us to change it.'),
+      photo: tx('No pudimos guardar la foto. Su solicitud sigue igual.', 'We could not save the photo. Your request is unchanged.'),
       offline: tx('Sin conexión. No sabemos si llegó. Envíelo otra vez, no se duplica.', 'No connection. We don’t know if it arrived. Send it again, it won’t be duplicated.'),
     })[problem]
 }
@@ -97,6 +102,7 @@ export function useOwnerProblem() {
       expired: tx('Se acabó el tiempo para hacer esto. Llama al cliente.', 'The time to do this has passed. Call the customer.'),
       missing: tx('Falta información, o el enlace del mapa no sirve.', 'Some information is missing, or the map link doesn’t work.'),
       'same-day': tx('La visita es hoy. Llama al cliente.', 'The visit is today. Call the customer.'),
+      photo: tx('No se pudo guardar la foto.', 'The photo could not be saved.'),
       offline: tx('Sin conexión. No sabemos si se guardó. Inténtalo otra vez, no se duplica.', 'No connection. We don’t know if it was saved. Try again, it won’t be duplicated.'),
     })[problem]
 }

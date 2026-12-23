@@ -2,7 +2,7 @@
 
 Customers request an AC visit in Spanish or English. The owner confirms requests, plans the week and sets his own prices.
 
-Both sides save to one database through a server. The owner signs in with Face ID, a fingerprint or a one-time link. A private test site runs on Vercel. It sends no messages to customers.
+Both sides save to one database through a server. The owner signs in with Face ID, a fingerprint or a one-time link. A private test site runs on Vercel. The server emails the owner when a customer asks for something. It sends no messages to customers.
 
 ## Run it
 
@@ -16,7 +16,7 @@ npm run demo
 | `npm run demo` | Opens the example preview with both sides, customer and owner. Needs no database. |
 | `npm run dev` | Opens the real site with its server and a database |
 | `npm test` | Checks the booking and price rules |
-| `npm run test:db` | Checks sign-in, double bookings, saving and customer privacy on a temporary Postgres. Needs Postgres 15 or later installed. |
+| `npm run test:db` | Checks sign-in, double bookings, saving, photos, alerts and customer privacy on a temporary Postgres. Needs Postgres 15 or later installed. |
 | `npm run build` | Checks types and writes the real site to `dist/` |
 | `npm run build:demo` | Writes the example preview as one file, `dist-demo/index.html` |
 
@@ -39,6 +39,7 @@ In the example preview, the bar at the top switches between **Cliente** and **Du
 | What a customer can do and see | `src/domain/customer.ts`, then run `npm run test:db` |
 | What the owner can do | `src/domain/owner.ts`, then run `npm run test:db` |
 | Who can sign in, and how | `server/auth.ts` and `server/site.ts`, then run `npm run test:db` |
+| Which changes the owner hears about, and the email text | `src/domain/alerts.ts`, then run `npm run test:db` |
 | Saving and loading | `server/data.ts`, then run `npm run test:db` |
 | What the server accepts from a browser | `server/input.ts` |
 | Customer screens | `src/customer/` |
@@ -50,9 +51,10 @@ Prices are not in the code. The owner enters them in **Ajustes**, and every scre
 ## What is left before customers use it
 
 - A public web address, and the production database it needs.
-- The owner's real email, and an email service so his sign-in links arrive by mail.
-- Customer photos. The real site hides that button until there is private storage for them.
-- Email alerts for new requests, backups and a privacy notice.
+- The owner's real email and an email service. Until then, sign-in links and alerts only appear in the server log.
+- A reminder one hour before a reply deadline.
+- How long to keep old visits and their photos.
+- Backups and a privacy notice.
 - Spam protection. Today one phone number can hold two open requests, but nothing stops a program that invents numbers.
 - Reading the owner's own calendar.
 - The owner's real services, towns, hours, prices, phone and license.
@@ -65,6 +67,21 @@ Prices are not in the code. The owner enters them in **Ajustes**, and every scre
 - After a lost answer, sending again returns the same visit.
 - The screens are the same in both versions. `src/LiveStore.tsx` talks to the server, and `src/DemoStore.tsx` keeps example data.
 - Files in `server/` and `src/domain/` write `.ts` in their imports, so Node can run them without a build.
+
+## Photos
+
+- A customer can add up to four photos after sending a request. The phone shrinks each one, which also removes its location.
+- The pictures live in the `photos` table and leave with their visit. No public address opens them.
+- `/api/photo` hands one out to the visit's private link or to the signed-in owner.
+- All photos together stop at 250 MB, so they never fill the free database and block bookings. Raise `MAX_PHOTOS_SIZE` in `server/api.ts` on a larger plan.
+
+## Emails to the owner
+
+- The owner gets an email when a customer sends a request, asks for a call, asks for another time, accepts or rejects his time, or cancels.
+- If the change needs an answer, a second email is scheduled for 30 minutes later. Opening **Hoy** or answering that job stops it.
+- An email names the service, town and time. The customer's name, phone and address stay behind the sign-in.
+- The alert is saved together with the customer's change, and leaves after the customer has an answer. If an email fails, the server tries three times, then again with the next customer action for 23 hours.
+- **Hoy** says so when the last email did not leave.
 
 ## How the owner side works
 
@@ -82,7 +99,7 @@ Prices are not in the code. The owner enters them in **Ajustes**, and every scre
 | `OWNER_EMAIL` | Who can sign in. Separate several emails with commas. Taking one out closes its access. |
 | `AUTH_SECRET` | A random text of 32 characters or more, different for each site |
 | `SITE_URL` | The public address. A test site on Vercel finds its own. Saved devices only work on this address, so changing it means saving them again. |
-| `RESEND_API_KEY`, `EMAIL_FROM` | The email service for sign-in links. Without them, a test site writes the link to its private log, and a live site refuses to send one. |
+| `RESEND_API_KEY`, `EMAIL_FROM` | The email service, [Resend](https://resend.com), for sign-in links and alerts. Without them, a test site writes both to its private log. A live site sends no link, and **Hoy** says that alerts fail. |
 
 ## Database
 

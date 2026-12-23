@@ -24,7 +24,7 @@ const oneOf = <T,>(value: unknown, allowed: readonly T[]) => {
   if (!allowed.includes(value as T)) throw new BadInput('choice')
   return value as T
 }
-const key = (value: unknown) => {
+export const key = (value: unknown) => {
   if (typeof value !== 'string' || !/^\w{16,64}$/.test(value)) throw new BadInput('key')
   return value
 }
@@ -77,6 +77,9 @@ export function readAction(value: unknown): CustomerAction {
       return { action: 'cancel', code: key(v.code) }
     case 'edit':
       return { action: 'edit', code: key(v.code), pin: text(v.pin, 500) }
+    case 'removePhoto':
+      return { action: 'removePhoto', code: key(v.code), photo: key(v.photo) }
+    // Adding one goes through createPhotoApi, because it carries the picture.
   }
   throw new BadInput('action')
 }

@@ -1,15 +1,16 @@
 import { useState, type ReactNode } from 'react'
-import { jobMinutes } from '../domain/bookings'
+import { jobMinutes, MAX_PHOTOS } from '../domain/bookings'
 import { visitOf } from '../domain/customer'
 import { options } from '../domain/schedule'
 import { at, dateOf, longDate, moment, range } from '../domain/time'
 import type { Job, Slot, Text } from '../domain/types'
 import { useLang } from '../lang'
 import { go, replace } from '../router'
-import { DEMO, useStore } from '../store'
+import { useStore } from '../store'
 import { Button, Choices, Field, LinkButton, Sheet } from '../ui/controls'
 import { Icon } from '../ui/Icon'
 import { unitCount } from '../ui/labels'
+import { VisitPhoto } from '../ui/Photo'
 import { shrink } from '../ui/photos'
 import { PriceTag } from '../ui/PriceTag'
 import { TimePicker } from '../ui/TimePicker'
@@ -151,8 +152,10 @@ const Line = ({ label, children }: { label: string; children: ReactNode }) => <d
 
 function Extras({ job }: { job: Job }) {
   const { tx } = useLang()
-  const { act, notify } = useStore()
+  const { act, addPhoto, notify } = useStore()
   const { code } = job
+  /** How many photos are still on their way. */
+  const [sending, setSending] = useState(0)
   const [pin, setPin] = useState('')
   const savePin = async (value: string) => {
     const saved = await act({ action: 'edit', code, pin: value }, tx('Ubicación guardada.', 'Location saved.'))
@@ -165,35 +168,45 @@ function Extras({ job }: { job: Job }) {
     navigator.geolocation.getCurrentPosition((p) => savePin(`${p.coords.latitude.toFixed(6)},${p.coords.longitude.toFixed(6)}`), failed, { enableHighAccuracy: true, timeout: 10_000 })
   }
   const add = async (files: FileList) => {
-    const photos = [...job.photos]
-    for (const file of [...files].slice(0, 4 - photos.length)) {
-      try { photos.push(await shrink(file)) } catch { notify(tx(`No pudimos abrir ${file.name}. Su solicitud sigue igual.`, `We could not open ${file.name}. Your request is unchanged.`)) }
+    const chosen = [...files].slice(0, MAX_PHOTOS - job.photos.length)
+    setSending(chosen.length)
+    for (const file of chosen) {
+      let picture: Blob | null = null
+      try { picture = await shrink(file) } catch { notify(tx(`No pudimos abrir ${file.name}. Su solicitud sigue igual.`, `We could not open ${file.name}. Your request is unchanged.`)) }
+      if (picture) {
+        const saved = await addPhoto(code, picture)
+        if (!saved.ok) {
+          if (saved.problem === 'offline') notify(tx('No hay buena señal y la foto no llegó. Su solicitud sigue igual.', 'The signal is weak and the photo did not arrive. Your request is unchanged.'))
+          break
+        }
+      }
+      setSending((n) => n - 1)
     }
-    if (photos.length > job.photos.length) void act({ action: 'edit', code, photos })
+    setSending(0)
   }
   return (
     <section>
       <h2 className="text-xl">{tx('Ayúdenos a llegar preparados', 'Help us arrive prepared')}</h2>
       <p className="mb-4 text-soft">{tx('Opcional. Su solicitud ya está guardada.', 'Optional. Your request is already saved.')}</p>
       <div className="space-y-6">
-        {/* The real site gets photos with the photo storage step. */}
-        {DEMO && <div>
+        <div>
           <p className="font-bold">{tx('Fotos de la unidad y su etiqueta', 'Photos of the unit and its label')}</p>
           <div className="mt-2 flex flex-wrap gap-2">
-            {job.photos.map((src, i) => (
-              <div key={i} className="relative">
-                <img src={src} alt={tx(`Foto ${i + 1}`, `Photo ${i + 1}`)} className="size-24 object-cover" />
-                <button className="absolute right-0 top-0 grid size-11 place-items-center bg-night text-white" aria-label={tx(`Quitar foto ${i + 1}`, `Remove photo ${i + 1}`)} onClick={() => act({ action: 'edit', code, photos: job.photos.filter((_, n) => n !== i) })}><Icon name="close" /></button>
+            {job.photos.map((photo, i) => (
+              <div key={photo} className="relative">
+                <VisitPhoto id={photo} code={code} alt={tx(`Foto ${i + 1}`, `Photo ${i + 1}`)} className="size-24 object-cover" />
+                <button className="absolute right-0 top-0 grid size-11 place-items-center bg-night text-white" aria-label={tx(`Quitar foto ${i + 1}`, `Remove photo ${i + 1}`)} onClick={() => act({ action: 'removePhoto', code, photo })}><Icon name="close" /></button>
               </div>
             ))}
-            {job.photos.length < 4 && (
+            {sending === 0 && job.photos.length < MAX_PHOTOS && (
               <label className="tile">
                 <Icon name="camera" /><span className="font-semibold">{tx('Añadir fotos', 'Add photos')}</span>
                 <input type="file" accept="image/*" multiple className="sr-only" onChange={(e) => { if (e.target.files) add(e.target.files); e.target.value = '' }} />
               </label>
             )}
           </div>
-        </div>}
+          <p role="status" className="mt-2 text-soft empty:hidden">{sending > 0 && (sending === 1 ? tx('Guardando la foto', 'Saving the photo') : tx(`Guardando ${sending} fotos`, `Saving ${sending} photos`))}</p>
+        </div>
         <div>
           <p className="font-bold">{tx('Ubicación en el mapa', 'Location on the map')}</p>
           {job.pin ? (

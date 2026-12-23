@@ -13,20 +13,26 @@ class Refusal extends Error {
   }
 }
 
-async function call(path: string, init: RequestInit): Promise<Reply> {
-  const response = await fetch(path, { ...init, signal: AbortSignal.timeout(15_000) })
+async function call(path: string, init: RequestInit, seconds = 15): Promise<Reply> {
+  const response = await fetch(path, { ...init, signal: AbortSignal.timeout(seconds * 1000) })
   if (!response.ok) throw new Refusal(response.status)
   return response.json()
 }
 const why = (error: unknown) => (error instanceof Refusal && error.status === 401 ? 'signed-out' : 'offline')
 export type Failure = 'signed-out' | 'offline'
 
-/** `screen` is the current address, and `code` the private link in it. Data loads again when they change. */
-export function useLive(path: string, screen: string, code: string | null = null) {
+const nothing = () => false
+
+/**
+ * `screen` is the current address, and `code` the private link in it. Data loads again when they change.
+ * `looking` says whether the owner has new requests in front of them.
+ */
+export function useLive(path: string, screen: string, code: string | null = null, looking: () => boolean = nothing) {
   const [state, setState] = useState<State | null>(null)
   /** The private link that the loaded data belongs to. */
   const [loaded, setLoaded] = useState<string | null>(null)
   const [failure, setFailure] = useState<Failure | null>(null)
+  const [mailFailing, setMailFailing] = useState(false)
   const [tick, setTick] = useState(Date.now)
   const [sending, setSending] = useState(false)
   const busy = useRef(false)
@@ -39,6 +45,7 @@ export function useLive(path: string, screen: string, code: string | null = null
     setState({ ...reply.state, offset: reply.now - t })
     setTick(t)
     setLoaded(link)
+    setMailFailing(reply.mailFailing ?? false)
     setFailure(null)
   }, [])
 
@@ -46,12 +53,12 @@ export function useLive(path: string, screen: string, code: string | null = null
     if (busy.current) return
     const mine = ++turn.current
     try {
-      const reply = await call(path, { headers: code ? { 'x-visit': code } : {} })
+      const reply = await call(path, { headers: { ...(code && { 'x-visit': code }), ...(looking() && { 'x-seen': '1' }) } })
       if (mine === turn.current) receive(reply, code)
     } catch (error) {
       if (mine === turn.current) setFailure(why(error))
     }
-  }, [path, code, receive])
+  }, [path, code, receive, looking])
 
   // Asks again on each new screen and when the person comes back to the page.
   useEffect(() => { void refresh() }, [refresh, screen])
@@ -67,14 +74,14 @@ export function useLive(path: string, screen: string, code: string | null = null
     return () => clearInterval(id)
   }, [])
 
-  /** Sends one action. "busy" means an earlier one is still on its way, so this tap does nothing. */
-  const post = useCallback(async (input: object, link: (reply: Reply) => string | null = () => null): Promise<Reply | Failure | 'busy'> => {
+  /** Sends something to save. "busy" means an earlier one is still on its way, so this tap does nothing. */
+  const send = useCallback(async (request: () => Promise<Reply>, link: (reply: Reply) => string | null): Promise<Reply | Failure | 'busy'> => {
     if (busy.current) return 'busy'
     busy.current = true
     setSending(true)
     turn.current++
     try {
-      const reply = await call(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(input) })
+      const reply = await request()
       receive(reply, link(reply))
       return reply
     } catch (error) {
@@ -84,7 +91,15 @@ export function useLive(path: string, screen: string, code: string | null = null
       busy.current = false
       setSending(false)
     }
-  }, [path, receive])
+  }, [receive])
 
-  return { state, now: tick + (state?.offset ?? 0), loaded, failure, setFailure, sending, refresh, post }
+  /** Sends one action. */
+  const post = useCallback((input: object, link: (reply: Reply) => string | null = () => null) =>
+    send(() => call(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(input) }), link), [path, send])
+
+  /** Sends one photo of a visit. It gets more time, because it weighs more. */
+  const postPhoto = useCallback((visit: string, id: string, picture: Blob) =>
+    send(() => call(`/api/photo?id=${id}`, { method: 'POST', headers: { 'content-type': 'image/jpeg', 'x-visit': visit }, body: picture }, 60), () => visit), [send])
+
+  return { state, now: tick + (state?.offset ?? 0), loaded, failure, setFailure, mailFailing, sending, refresh, post, postPhoto }
 }

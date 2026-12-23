@@ -14,6 +14,8 @@ Customers get only what customerView in src/domain/customer.ts returns. Test any
 A private test site runs on Vercel with the Neon development database. See README.md.
 The owner signs in with a passkey or a one-time link (server/auth.ts). Check the session before reading anything for the owner.
 Each owner change is a named action in src/domain/owner.ts, checked in server/input.ts. Test it in server/owner.check.ts.
+A customer change that the owner must hear about is an alert in src/domain/alerts.ts. Emails never carry contact details. Test in server/alerts.check.ts.
+Photos open only through createPhotoApi in server/api.ts. Test it in server/photos.check.ts.
 The project has no production calendar, public address or outbound messages to customers.
 
 ## Where to look

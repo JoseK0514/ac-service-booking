@@ -7,9 +7,10 @@ import { at, dateOf, longDate, minutesOf, moment, range } from '../domain/time'
 import type { Job, QuoteResult, Slot } from '../domain/types'
 import { useLang } from '../lang'
 import { message, type MessageKind } from '../messages'
-import { useOwnerStore } from '../store'
+import { DEMO, useOwnerStore } from '../store'
 import { Button, Choices, Field, LinkButton, Sheet, Status } from '../ui/controls'
 import { floors, nextStep, quotes, unitCount, unitTypes } from '../ui/labels'
+import { photoLink } from '../ui/Photo'
 import { PriceTag } from '../ui/PriceTag'
 import { TimePicker } from '../ui/TimePicker'
 import { Actions, useJobText } from './JobRow'
@@ -94,7 +95,11 @@ export function JobSheet({ id, onClose }: { id: string; onClose: () => void }) {
           {job.price && <Row label={tx('Precio que vio el cliente', 'Price the customer saw')}><PriceTag price={job.price} /></Row>}
           {job.note && <Row label={tx('Nota', 'Note')}>{job.note}</Row>}
         </dl>
-        {job.photos.length > 0 && <div className="grid grid-cols-2 gap-px">{job.photos.map((src, i) => <img key={i} src={src} alt={tx(`Foto ${i + 1} del cliente`, `Customer photo ${i + 1}`)} className="w-full" />)}</div>}
+        {job.photos.length > 0 && <div className="grid grid-cols-2 gap-px">{job.photos.map((photo, i) => {
+          const image = <img src={photoLink(photo)} alt={tx(`Foto ${i + 1} del cliente`, `Customer photo ${i + 1}`)} loading="lazy" className="aspect-square w-full object-cover" />
+          // Opens whole, to zoom in on the unit's label. A browser does not open the example's pictures alone.
+          return DEMO ? <div key={photo}>{image}</div> : <a key={photo} href={photoLink(photo)} target="_blank" rel="noreferrer">{image}</a>
+        })}</div>}
 
         {job.phone && <Messages job={job} />}
 

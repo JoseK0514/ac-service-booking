@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { expire, type Problem } from './domain/bookings'
 import { customerAct } from './domain/customer'
 import { ownerAct } from './domain/owner'
 import { seed } from './domain/seed'
 import type { State } from './domain/types'
+import { dataUrl } from './ui/photos'
 import { newDraft, StoreContext, useMessage, useOwnerProblem, useProblem, type DemoTools, type Draft } from './store'
 
 // The example preview. Everything lives in this browser tab.
@@ -27,6 +28,9 @@ export function DemoStore({ children }: { children: ReactNode }) {
   const explain = useProblem()
   const explainOwner = useOwnerProblem()
   const now = tick + state.offset
+  /** Several photos arrive one after another, before the screen draws again. */
+  const latest = useRef(state)
+  useEffect(() => { latest.current = state }, [state])
 
   useEffect(() => {
     const id = setInterval(() => setTick(Date.now()), 10_000)
@@ -44,8 +48,9 @@ export function DemoStore({ children }: { children: ReactNode }) {
 
   const value = useMemo<DemoTools>(() => {
     const attempt = <Yes extends { ok: true; state: State }>(action: (state: State, now: number) => Yes | { ok: false; problem: Problem }, words: (p: Problem) => string, done?: string) => {
-      const result = action(state, Date.now() + state.offset)
+      const result = action(latest.current, Date.now() + state.offset)
       if (result.ok) {
+        latest.current = result.state
         setState(result.state)
         if (done) notify(done)
       } else {
@@ -53,6 +58,10 @@ export function DemoStore({ children }: { children: ReactNode }) {
         notify(words(result.problem))
       }
       return result
+    }
+    const act: DemoTools['act'] = async (input, done) => {
+      const result = attempt((s, t) => customerAct(s, input, t), explain, done)
+      return result.ok ? { ok: true, code: result.job.code } : result
     }
     return {
       state,
@@ -64,10 +73,9 @@ export function DemoStore({ children }: { children: ReactNode }) {
       setDraft: (change) => setDraftState((d) => ({ ...d, ...change })),
       clearDraft: () => setDraftState(newDraft()),
       save: async (input, done) => attempt((s, t) => ownerAct(s, input, t), explainOwner, done).ok,
-      act: async (input, done) => {
-        const result = attempt((s, t) => customerAct(s, input, t), explain, done)
-        return result.ok ? { ok: true, code: result.job.code } : result
-      },
+      mailFailing: false,
+      act,
+      addPhoto: async (code, picture) => act({ action: 'addPhoto', code, photo: await dataUrl(picture) }),
       advance: (ms) => setState((s) => ({ ...s, offset: s.offset + ms })),
       reset: () => {
         setState(seed(Date.now()))

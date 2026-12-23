@@ -35,6 +35,7 @@ async function load(db: pg.ClientBase): Promise<State> {
   const jobs = await all('select * from jobs order by seq')
   const times = groupBy(await all('select * from job_times order by position'), 'job')
   const history = groupBy(await all('select * from job_history order by position'), 'job')
+  const photos = groupBy(await all('select id, job from photos order by seq'), 'job') // The pictures stay in the table.
 
   const settings: Settings = {
     phone: business.phone,
@@ -99,7 +100,7 @@ async function load(db: pg.ClientBase): Promise<State> {
       slots: times(j.id).filter((t) => !t.proposed).map(toSlot),
       proposal: j.proposal_by && { by: j.proposal_by, until: ms(j.proposal_until)!, slots: times(j.id).filter((t) => t.proposed).map(toSlot) },
       price: j.price,
-      photos: [], // Photo storage comes with the photo step.
+      photos: photos(j.id).map((p) => p.id),
       quote: j.quote,
       quoteAt: ms(j.quote_at),
       sent: j.sent,
@@ -202,6 +203,8 @@ async function saveJobs(db: pg.ClientBase, before: Job[], after: Job[]) {
       sent: j.sent,
       created_at: date(j.createdAt),
     }, 'id')
+    // New photos come in through createPhotoApi, with their picture.
+    if (j.photos.length < (old.get(j.id)?.photos.length ?? 0)) await db.query('delete from photos where job = $1 and id <> all($2)', [j.id, j.photos])
     const held = heldBy(j)
     const times = [...j.slots.map((s, position) => ({ s, position, proposed: false })), ...(j.proposal?.slots ?? []).map((s, position) => ({ s, position, proposed: true }))]
     for (const { s, position, proposed } of times) await put(db, 'job_times', { job: j.id, proposed, position, opening: s.id, ...slotRow(s), holds: held.includes(s) })
@@ -252,12 +255,20 @@ const write = <T>(pool: pg.Pool, work: (db: pg.PoolClient, before: State) => Pro
 
 type No = { ok: false; problem: Problem }
 
-/** Runs a booking action, such as submit or confirm. */
-export async function run<Yes extends { ok: true; state: State }>(pool: pg.Pool, action: (state: State, now: number) => Yes | No, now = Date.now()): Promise<Yes | No> {
+/** Runs a booking action, such as submit or confirm. "also" saves more in the same transaction. */
+export async function run<Yes extends { ok: true; state: State }>(
+  pool: pg.Pool,
+  action: (state: State, now: number) => Yes | No,
+  now = Date.now(),
+  also?: (db: pg.ClientBase, before: State, result: Yes) => Promise<void>,
+): Promise<Yes | No> {
   try {
     return await write(pool, async (db, before) => {
       const result = action(before, now)
-      if (result.ok) await save(db, before, result.state)
+      if (result.ok) {
+        await save(db, before, result.state)
+        await also?.(db, before, result)
+      }
       return result
     })
   } catch (error) {

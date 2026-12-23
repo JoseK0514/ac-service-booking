@@ -1,11 +1,14 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import mark from './assets/logo-mark.webp'
+import type { Reply } from '../server/api'
+import { newCode } from './domain/bookings'
 import type { CustomerAction } from './domain/customer'
 import { LangSwitch, useLang } from './lang'
 import { useLive } from './live'
 import { visitCode } from './router'
 import { newDraft, StoreContext, useMessage, useProblem, type Draft, type Outcome, type Store } from './store'
 import { Button } from './ui/controls'
+import { remember } from './ui/Photo'
 
 // The customer's side of the real site.
 
@@ -23,7 +26,7 @@ export function LiveStore({ route, children }: { route: string; children: ReactN
   const { tx } = useLang()
   const code = visitCode(route)
   // No timer: a forgotten open page would keep the database awake.
-  const { state, now, loaded, failure, setFailure, sending, refresh, post } = useLive('/api/booking', route, code)
+  const { state, now, loaded, failure, setFailure, sending, refresh, post, postPhoto } = useLive('/api/booking', route, code)
   const [draft, setDraftState] = useState(loadDraft)
   const { message, notify, settle } = useMessage()
   const explain = useProblem()
@@ -35,9 +38,7 @@ export function LiveStore({ route, children }: { route: string; children: ReactN
     try { sessionStorage.setItem(DRAFT, JSON.stringify(draft)) } catch { /* storage is off */ }
   }, [draft])
 
-  const act = useCallback(async (input: CustomerAction, done?: string): Promise<Outcome> => {
-    settle()
-    const reply = await post(input, (r) => r.code ?? ('code' in input ? input.code : null))
+  const finish = useCallback((reply: Reply | string, done?: string): Outcome => {
     if (typeof reply === 'string') {
       // Stays on screen: a customer who looked away must not think it was sent.
       if (reply !== 'busy') notify(explain('offline'), true)
@@ -49,7 +50,22 @@ export function LiveStore({ route, children }: { route: string; children: ReactN
     }
     if (done) notify(done)
     return { ok: true, code: reply.code! }
-  }, [post, notify, settle, explain])
+  }, [notify, explain])
+
+  const act = useCallback(async (input: CustomerAction, done?: string) => {
+    settle()
+    return finish(await post(input, (r) => r.code ?? ('code' in input ? input.code : null)), done)
+  }, [post, settle, finish])
+
+  const addPhoto = useCallback(async (visit: string, picture: Blob) => {
+    settle()
+    const id = newCode(24)
+    remember(id, picture)
+    let reply = await postPhoto(visit, id, picture)
+    // Once more by itself: the same number never saves a second copy.
+    if (reply === 'offline') reply = await postPhoto(visit, id, picture)
+    return finish(reply)
+  }, [postPhoto, settle, finish])
 
   const value = useMemo<Store | null>(
     () => state && {
@@ -59,11 +75,12 @@ export function LiveStore({ route, children }: { route: string; children: ReactN
       setDraft: (change) => setDraftState((d) => ({ ...d, ...change })),
       clearDraft: () => setDraftState(newDraft()),
       act,
+      addPhoto,
       sending,
       message,
       notify,
     },
-    [state, now, draft, act, sending, message, notify],
+    [state, now, draft, act, addPhoto, sending, message, notify],
   )
 
   if (value && (!code || code === loaded)) return <StoreContext value={value}>{children}</StoreContext>

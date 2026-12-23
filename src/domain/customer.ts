@@ -1,4 +1,4 @@
-import { answerOffer, blankJob, cancel, chooseTime, edit, requestCall, submit, type Problem, type Result } from './bookings.ts'
+import { answerOffer, blankJob, cancel, changePhotos, chooseTime, edit, requestCall, submit, type Problem, type Result } from './bookings.ts'
 import { priceFor } from './pricing.ts'
 import { heldBy } from './schedule.ts'
 import { addDays, dateOf } from './time.ts'
@@ -12,7 +12,8 @@ export type CustomerAction =
   | { action: 'answer'; code: string; accept: boolean; opening: string }
   | { action: 'change'; code: string; opening: string }
   | { action: 'cancel'; code: string }
-  | { action: 'edit'; code: string; pin?: string; photos?: string[] }
+  | { action: 'edit'; code: string; pin: string }
+  | { action: 'addPhoto' | 'removePhoto'; code: string; photo: string }
 
 const ACTIVE: Job['status'][] = ['requested', 'late', 'offered', 'confirmed', 'followup', 'call']
 const no = (problem: Problem): Result => ({ ok: false, problem })
@@ -57,8 +58,8 @@ export function customerAct(state: State, input: CustomerAction, now: number): R
   if (input.action === 'cancel') return job.status === 'canceled' || job.status === 'withdrawn' ? done : cancel(state, job.id, 'customer', now)
 
   if (!ACTIVE.includes(job.status)) return no('not-allowed')
-  const { pin, photos } = input
-  return edit(state, job.id, { ...(pin !== undefined && { pin }), ...(photos && { photos }) }, 'customer', now)
+  if (input.action === 'edit') return edit(state, job.id, { pin: input.pin }, 'customer', now)
+  return changePhotos(state, job.id, input.photo, input.action === 'addPhoto', now)
 }
 
 /**

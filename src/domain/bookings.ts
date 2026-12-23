@@ -4,7 +4,7 @@ import { heldBy, isFree, lateCutoff, offerDeadline, options, replyDeadline, visi
 import { addDays, at, dateOf } from './time.ts'
 import type { Details, Job, Lang, Price, QuoteResult, Slot, State, Text, UnitType } from './types.ts'
 
-export type Problem = 'taken' | 'price-changed' | 'too-many' | 'phone' | 'not-allowed' | 'expired' | 'missing' | 'same-day'
+export type Problem = 'taken' | 'price-changed' | 'too-many' | 'phone' | 'not-allowed' | 'expired' | 'missing' | 'same-day' | 'photo'
 export type Result = { ok: true; state: State; job: Job } | { ok: false; problem: Problem }
 
 const fail = (problem: Problem): Result => ({ ok: false, problem })
@@ -259,7 +259,7 @@ export function setQuote(input: State, id: string, quote: QuoteResult, now: numb
 export const needsFollowUp = (job: Job, now: number) => job.quote === 'sent' && job.quoteAt !== null && now - job.quoteAt >= 2 * 86400_000
 
 /** Contact details, notes and the pin. Status changes go through the actions above. */
-export function edit(state: State, id: string, fields: Partial<Pick<Job, keyof Details | 'pin' | 'note' | 'photos' | 'service' | 'units'>>, who: 'owner' | 'customer', now: number): Result {
+export function edit(state: State, id: string, fields: Partial<Pick<Job, keyof Details | 'pin' | 'note' | 'service' | 'units'>>, who: 'owner' | 'customer', now: number): Result {
   const job = find(state, id)
   if (!job) return fail('not-allowed')
   const next = { ...fields }
@@ -274,6 +274,18 @@ export function edit(state: State, id: string, fields: Partial<Pick<Job, keyof D
     next.pin = pin
   }
   return save(state, { ...job, ...next }, now, who, say('Se actualizaron los detalles.', 'Details were updated.'))
+}
+
+export const MAX_PHOTOS = 4
+
+/** Adds or removes one photo. The server keeps the picture itself. Here a photo is only its number. */
+export function changePhotos(state: State, id: string, photo: string, add: boolean, now: number): Result {
+  const job = find(state, id)
+  if (!job) return fail('not-allowed')
+  if (job.photos.includes(photo) === add) return { ok: true, state, job }
+  if (add && job.photos.length >= MAX_PHOTOS) return fail('photo')
+  const photos = add ? [...job.photos, photo] : job.photos.filter((p) => p !== photo)
+  return save(state, { ...job, photos }, now, 'customer', add ? say('El cliente añadió una foto.', 'The customer added a photo.') : say('El cliente quitó una foto.', 'The customer removed a photo.'))
 }
 
 export const markSent = (state: State, id: string, message: string): State => ({

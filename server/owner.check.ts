@@ -6,6 +6,7 @@ import { at } from '../src/domain/time.ts'
 import type { Job, Service, Slot, State } from '../src/domain/types.ts'
 import { createApi, createOwnerApi, type Reply } from './api.ts'
 import { createAuth } from './auth.ts'
+import { createAlerts } from './alerts.ts'
 import { read, update } from './data.ts'
 import { originalAddress, siteAuth } from './site.ts'
 
@@ -19,12 +20,14 @@ const NEXT = '2027-02-08'
 const now = at(TUE, 9 * 60)
 
 const pool = new pg.Pool({ connectionString: inject('url'), max: 12 })
+// The emails have their own checks in alerts.check.ts.
+const quiet = createAlerts({ pool, site: 'http://test', owners: [], mailer: null, defer: () => {} })
 afterAll(() => pool.end())
 
 const links: { email: string; url: string }[] = []
 const options = { pool, site: SITE, secret: `${newCode(40)}`, owners: [OWNER], sendLink: async (email: string, url: string) => void links.push({ email, url }) }
 const auth = createAuth(options)
-const api = createOwnerApi(pool, auth, () => now)
+const api = createOwnerApi(pool, auth, quiet, () => now)
 
 const slot = (date: string, hour: number): Slot => ({ id: `${date}-${hour}`, date, town: 'caguas', start: hour * 60, end: hour * 60 + 60 })
 const [wed10, wed13, thu10] = [slot(WED, 10), slot(WED, 13), slot(THU, 10)]
@@ -118,7 +121,7 @@ it('too many requests stop, and the inbox gets at most five live links', async (
 
 it('signing out, or leaving the owner list, closes access at once', async () => {
   const [cookie, second] = [await enter(), await enter()]
-  const without = createOwnerApi(pool, createAuth({ ...options, owners: ['nueva@example.com'] }), () => now)
+  const without = createOwnerApi(pool, createAuth({ ...options, owners: ['nueva@example.com'] }), quiet, () => now)
   expect((await without(new Request(`${SITE}/api/owner`, { headers: { cookie } }))).status).toBe(401)
   expect((await call('/sign-out', { body: {}, cookie })).status).toBe(200)
   expect([(await get(cookie)).status, (await get(second)).status]).toEqual([401, 200])
@@ -144,7 +147,7 @@ it('a passkey needs a session to be added', async () => {
 it('customers still get nothing about the owner or other people', async () => {
   await start({ jobs: [job('ana', { slots: [wed10] })] })
   await enter()
-  const reply = await (await createApi(pool, () => now)(new Request(`${SITE}/api/booking`))).text()
+  const reply = await (await createApi(pool, quiet, () => now)(new Request(`${SITE}/api/booking`))).text()
   for (const secret of ['ana', OWNER, 'Calle Prueba']) expect(reply).not.toContain(secret)
 })
 
@@ -199,7 +202,7 @@ it('a quick visit or block sent twice is saved once', async () => {
 
 it('owner and customer race for the last opening, and one wins', async () => {
   const cookie = await enter()
-  const customer = createApi(pool, () => now)
+  const customer = createApi(pool, quiet, () => now)
   const book = async () => {
     const price = { type: null, amount: null, units: 1, ivu: null, credited: false, covers: { es: '', en: '' } }
     const body = { action: 'submit', key: newCode(), lang: 'es', service: 'install', town: 'caguas', units: 1, unitType: null, opening: wed10.id, details: { name: 'Ana', phone: '787-555-0166', address: 'x', area: '', landmark: '', floor: null, gate: false }, seenPrice: price }
@@ -235,7 +238,7 @@ it('edits only what was sent, and keeps the pin the customer added', async () =>
 it('a week stays private until published, and keeps booked times', async () => {
   await start({ closed: ['2027-02-10'], jobs: [booked('ana', wed10)] })
   const cookie = await enter()
-  const visible = async () => (JSON.parse(await (await createApi(pool, () => now)(new Request(SITE))).text()) as Reply).state.published.map((s) => s.date)
+  const visible = async () => (JSON.parse(await (await createApi(pool, quiet, () => now)(new Request(SITE))).text()) as Reply).state.published.map((s) => s.date)
   const before = await visible()
   // Next week copies this one, without the closed Wednesday.
   const copied = await act(cookie, { action: 'copy', week: NEXT })
@@ -260,7 +263,7 @@ it('the owner’s price reaches customers, and old requests keep theirs', async 
   const [service] = (await read(pool)).settings.services
   const priced: Service = { ...service, priceType: 'fixed', amount: 12.34, ivu: 'added', townAmounts: { caguas: 23.45 } }
   for (let i = 0; i < 2; i++) await act(cookie, { action: 'service', service: priced, lang: 'es' })
-  const seen = ((await (await createApi(pool, () => now)(new Request(SITE))).json()) as Reply).state.settings
+  const seen = ((await (await createApi(pool, quiet, () => now)(new Request(SITE))).json()) as Reply).state.settings
   expect(seen.services[0]).toMatchObject({ priceType: 'fixed', amount: 12.34, townAmounts: { caguas: 23.45 } })
   expect(seen.priceLog).toEqual([])
   expect((await read(pool)).settings.priceLog).toHaveLength(1)
@@ -307,7 +310,7 @@ it('sends the email with Resend, and a live site never writes a link to its log'
   expect((await ask({ VERCEL_ENV: 'production' })).status).toBe(500)
   expect(log).not.toHaveBeenCalled()
   expect((await ask({ VERCEL_ENV: 'production', RESEND_API_KEY: 'k', EMAIL_FROM: 'a@example.com' })).status).toBe(200)
-  expect(JSON.parse(send.mock.calls[0][1]!.body as string)).toMatchObject({ to: 'otra@example.com', from: 'a@example.com', text: expect.stringContaining(`${SITE}/#entrar-`) })
+  expect(JSON.parse(send.mock.calls[0][1]!.body as string)).toMatchObject({ to: ['otra@example.com'], from: 'a@example.com', text: expect.stringContaining(`${SITE}/#entrar-`) })
   expect(log).not.toHaveBeenCalled()
   for (const m of [log, error, send]) m.mockRestore()
   expect(() => siteAuth(pool, { SITE_URL: SITE })).toThrow('missing')
