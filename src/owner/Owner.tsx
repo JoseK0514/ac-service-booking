@@ -30,21 +30,21 @@ export function Owner({ route }: { route: string }) {
           {tabs.map(([to, icon, label], i) => (
             <Fragment key={to}>
             {i === 2 && (
-              <button className="flex flex-col items-center justify-center gap-0.5 font-semibold text-white md:order-first md:mb-3 md:min-h-12 md:flex-row md:gap-2 md:rounded-control md:bg-blue md:hover:bg-blue-deep" onClick={() => setAdding(true)}>
-                <span className="grid h-7 w-11 place-items-center rounded-full bg-blue md:w-auto md:bg-transparent"><Icon name="plus" className="size-6" /></span>
+              <button className="wide flex flex-col items-center justify-center gap-0.5 bg-blue text-white hover:bg-blue-deep md:order-first md:mb-4 md:min-h-13 md:flex-row md:justify-start md:gap-3 md:px-3 md:text-lg" onClick={() => setAdding(true)}>
+                <Icon name="plus" className="size-6" />
                 <span>{tx('Añadir', 'Add')}</span>
               </button>
             )}
-            <a href={`#${to}`} aria-current={route === to ? 'page' : undefined} className={`flex min-h-15 flex-col items-center justify-center gap-0.5 rounded-control font-semibold md:min-h-12 md:flex-row md:justify-start md:gap-3 md:px-3 ${route === to ? 'text-white md:bg-coal' : 'text-frost hover:text-white'}`}>
+            <a href={`#${to}`} aria-current={route === to ? 'page' : undefined} className={`flex min-h-16 flex-col items-center justify-center gap-0.5 font-bold md:min-h-13 md:flex-row md:justify-start md:gap-3 md:px-3 ${route === to ? 'text-white' : 'text-frost hover:text-white'}`}>
               <span className={route === to ? 'text-ice' : ''}><Icon name={icon} className="size-6" /></span>
-              <span className="whitespace-nowrap">{label}{to === 'hoy' && waiting > 0 && <> <span className="rounded-full bg-ice px-1.5 text-night"><span className="sr-only">, {tx('pendientes', 'waiting')}: </span>{waiting}</span></>}</span>
+              <span className="whitespace-nowrap">{label}{to === 'hoy' && waiting > 0 && <> <span className="text-ice"><span className="sr-only">, {tx('pendientes', 'waiting')}: </span>{waiting}</span></>}</span>
             </a>
             </Fragment>
           ))}
         </nav>
-        <div className="md:-ml-1 md:mt-auto"><LangSwitch /></div>
+        <div className="-mr-3 md:-mr-0 md:mt-auto"><LangSwitch /></div>
       </header>
-      <main className="mx-auto w-full max-w-4xl px-4 pb-28 pt-6 md:px-8 md:pb-16 md:pt-8">
+      <main className={`mx-auto w-full px-4 pb-28 pt-6 md:px-8 md:pb-16 md:pt-8 ${route === 'semana' ? 'max-w-7xl' : 'max-w-4xl'}`}>
         {route === 'hoy' && <Today onOpen={setOpen} />}
         {route === 'semana' && <Week onOpen={setOpen} />}
         {route === 'trabajos' && <Jobs onOpen={setOpen} />}

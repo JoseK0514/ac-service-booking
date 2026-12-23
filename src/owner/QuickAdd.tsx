@@ -6,7 +6,7 @@ import { at, range, shortDate } from '../domain/time'
 import type { Slot } from '../domain/types'
 import { useLang } from '../lang'
 import { useStore } from '../store'
-import { Button, Choices, Field, Notice, Sheet } from '../ui/controls'
+import { Button, Choices, Field, Sheet } from '../ui/controls'
 
 /** Under 15 seconds: the next open window is already chosen, and Block needs nothing else. */
 export function QuickAdd({ slot, onClose }: { slot?: Slot; onClose: () => void }) {
@@ -32,17 +32,17 @@ export function QuickAdd({ slot, onClose }: { slot?: Slot; onClose: () => void }
 
   return (
     <Sheet title={slot ? `${shortDate(slot.date, lang)}, ${range(slot.start, slot.end)}` : tx('Añadir', 'Add')} onClose={onClose}>
-      {!picked && <Notice>{tx('No quedan horas abiertas. Añade horas en Semana.', 'No open times left. Add times in Week.')}</Notice>}
+      {!picked && <p className="font-bold">{tx('No quedan horas abiertas. Añade horas en Semana.', 'No open times left. Add times in Week.')}</p>}
       {!slot && free.length > 0 && (
         <>
-          <Choices legend={tx('¿Cuándo?', 'When?')} className="grid grid-cols-2 gap-2" value={id} onChange={setId} items={free.slice(0, count).map((s) => ({ value: s.id, label: <span className="block first-letter:uppercase">{shortDate(s.date, lang)}</span>, note: <>{range(s.start, s.end)}<span className="block">{town(s)}</span></> }))} />
-          {free.length > count && <Button look="quiet" className="-ml-4" onClick={() => setCount(count + 12)}>{tx('Ver más horas', 'See more times')}</Button>}
+          <Choices legend={tx('¿Cuándo?', 'When?')} className="grid grid-cols-2" value={id} onChange={setId} items={free.slice(0, count).map((s) => ({ value: s.id, label: <span className="block first-letter:uppercase">{shortDate(s.date, lang)}</span>, note: <>{range(s.start, s.end)}<span className="block">{town(s)}</span></> }))} />
+          {free.length > count && <Button look="quiet" onClick={() => setCount(count + 12)}>{tx('Ver más horas', 'See more times')}</Button>}
         </>
       )}
       {picked && (
-        <form className="mt-5 space-y-3" onSubmit={(e) => { e.preventDefault(); save('visit') }}>
+        <form className="mt-6 space-y-4" onSubmit={(e) => { e.preventDefault(); save('visit') }}>
           <Field label={tx('Nombre o teléfono', 'Name or phone')} hint={tx('Solo para una visita rápida', 'Only for a quick visit')} value={who} onChange={(e) => { setWho(e.target.value); setError('') }} error={error} />
-          <div className="flex flex-wrap gap-2 *:grow">
+          <div className="flex flex-wrap gap-x-7 gap-y-2">
             <Button type="submit">{tx('Visita rápida', 'Quick visit')}</Button>
             <Button look="secondary" icon="lock" onClick={() => save('block')}>{tx('Bloquear', 'Block')}</Button>
           </div>

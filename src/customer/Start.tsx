@@ -1,10 +1,11 @@
 import { useId, useState } from 'react'
 import logo from '../assets/logo-full.webp'
+import { showPhone } from '../domain/contact'
 import { hasPrice, priceFor, priceText } from '../domain/pricing'
 import { LangSwitch, useLang } from '../lang'
 import { go } from '../router'
 import { useStore } from '../store'
-import { Button, Choices, Notice } from '../ui/controls'
+import { Action, Choices } from '../ui/controls'
 import { unitCount, unitTypes } from '../ui/labels'
 import { PriceTag } from '../ui/PriceTag'
 import { Contact } from './Shell'
@@ -14,10 +15,11 @@ export function Start() {
   const { state, draft, setDraft } = useStore()
   const [error, setError] = useState(false)
   const name = useId()
-  const { services, towns, license, urgentHours } = state.settings
+  const { services, towns, license, urgentHours, phone } = state.settings
   const shown = services.filter((s) => s.on)
   const chosen = shown.find((s) => s.id === draft.service)
   const somePrices = shown.some((s) => hasPrice(priceFor(s, 1, null)))
+  const unpriced = shown.find((s) => !hasPrice(priceFor(s, 1, null)))
   const names = new Intl.ListFormat(tx('es', 'en')).format(towns.filter((t) => t.on).map((t) => t.name))
 
   const next = () => {
@@ -31,74 +33,65 @@ export function Start() {
     go('hora')
   }
 
-  return (
+  const talk = (
     <>
+      <h2 className="text-xl">{tx('¿Prefiere hablar con nosotros?', 'Would you rather talk to us?')}</h2>
+      <Contact />
+      <div className="mt-2 text-soft">
+        {names && <p>{tx('Visitamos', 'We visit')} {names}.</p>}
+        {license && <p>{tx('Licencia', 'License')} {license}</p>}
+      </div>
+    </>
+  )
+
+  return (
+    <div className="lg:grid lg:min-h-dvh lg:grid-cols-[minmax(24rem,2fr)_3fr]">
       <header className="on-dark bg-night text-white">
-        <div className="mx-auto grid max-w-5xl grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 px-4 pb-7 pt-4 md:items-center md:gap-x-12 md:pb-12 md:pt-8">
-          <img src={logo} alt="JR Climate Solutions, Air Conditioning, Veteran Owned Company" width={1283} height={465} className="w-full max-w-72 md:row-span-2 md:max-w-128" />
-          <div className="-mr-3 -mt-2 justify-self-end md:self-start"><LangSwitch /></div>
-          <div className="col-span-2 mt-5 md:col-span-1 md:col-start-2 md:mt-0 md:max-w-sm md:self-start">
-            <h1 tabIndex={-1} className="text-3xl sm:text-5xl">{tx('Pida su visita', 'Request a visit')}</h1>
-            <p className="mt-2 text-lg leading-snug text-frost">{tx('Escoja el servicio y la hora. Le contestamos para confirmar.', 'Choose a service and a time. We reply to confirm.')}</p>
-          </div>
+        <div className="px-4 pb-7 pt-4 sm:px-8 lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col lg:px-10 lg:pb-10 lg:pt-8">
+        <div className="flex items-start justify-between gap-3 lg:flex-col-reverse lg:gap-6">
+          <img src={logo} alt="JR Climate Solutions, Air Conditioning, Veteran Owned Company" width={1283} height={465} className="w-full min-w-0 max-w-72 lg:max-w-md" />
+          <div className="-mr-3 -mt-2 lg:-ml-3 lg:mr-0"><LangSwitch /></div>
+        </div>
+        <h1 id={`${name}t`} tabIndex={-1} className="mt-6 text-[min(2.25rem,11vw)] lg:mt-12 lg:text-5xl">{tx('¿Qué necesita?', 'What do you need?')}</h1>
+        <p className="mt-3 max-w-sm text-lg leading-snug text-frost">{tx('Escoja el servicio y la hora. Le contestamos para confirmar.', 'Choose a service and a time. We reply to confirm.')}</p>
+        <div className="mt-auto hidden pt-10 lg:block">{talk}</div>
         </div>
       </header>
 
-      <main className="mx-auto grid max-w-5xl grid-cols-1 gap-x-12 gap-y-10 px-4 pb-32 pt-7 sm:pb-16 sm:pt-12 lg:grid-cols-[minmax(0,1fr)_18rem]">
-        <div>
-        <fieldset aria-describedby={error && !chosen ? `${name}e` : undefined}>
-          <legend className="mb-4 text-2xl font-bold sm:text-3xl">{tx('¿Qué necesita?', 'What do you need?')}</legend>
-          {shown.length === 0 && <Notice>{tx('Las solicitudes en línea están cerradas. Llámenos o escríbanos por WhatsApp.', 'Online requests are closed. Call us or write on WhatsApp.')}</Notice>}
-          <div className="grid grid-cols-1 gap-3">
-            {shown.map((s, i) => {
-              const on = s.id === draft.service
-              const price = priceFor(s, on ? draft.units : 1, null)
-              return (
-                <div key={s.id} className={`rounded-control border ${on ? 'border-blue bg-blue-wash shadow-[inset_0_0_0_1px_var(--color-blue)]' : 'border-edge hover:border-ink'}`}>
-                  <label className="flex gap-3 p-4 sm:p-5">
-                    <input id={`${name}${i}`} type="radio" name={name} className="mt-1 size-5 shrink-0 accent-blue" checked={on} onChange={() => setDraft({ service: s.id, units: 1, unitType: null, slots: [] })} />
-                    <span className="min-w-0">
-                      <span className="block text-xl font-bold leading-tight">{pick(s.name)}</span>
-                      <span className="mt-1 block text-soft">{pick(s.about)}</span>
-                      {(hasPrice(price) || somePrices) && <span className="mt-2 block"><PriceTag price={price} /></span>}
-                    </span>
-                  </label>
-                  {on && (
-                    <div className="space-y-5 px-4 pb-5 sm:px-5">
-                      {s.asksUnits && <Choices legend={tx('¿Cuántas unidades?', 'How many units?')} items={[1, 2, 3, 4].map((n) => ({ value: n, label: unitCount(n) }))} value={draft.units} onChange={(units) => setDraft({ units })} className="grid grid-cols-4 gap-2 *:justify-center" />}
-                      <Choices optional legend={tx('Tipo de unidad', 'Type of unit')} items={(Object.keys(unitTypes) as (keyof typeof unitTypes)[]).map((v) => ({ value: v, label: pick(unitTypes[v]) }))} value={draft.unitType} onChange={(unitType) => setDraft({ unitType })} />
-                      {s.urgent && state.settings.phone && (
-                        <Notice tone="warn">
-                          <p className="font-semibold">{tx('¿Emergencia o unidad botando agua? Llame o escriba por WhatsApp.', 'Emergency or a leaking unit? Call or write on WhatsApp.')}</p>
-                          {urgentHours && <p className="mb-3">{tx('Horario', 'Hours')}: {urgentHours}</p>}
-                          <Contact />
-                        </Notice>
-                      )}
-                    </div>
-                  )}
-                </div>
-              )
-            })}
-          </div>
-        </fieldset>
-        {error && !chosen && <p id={`${name}e`} role="alert" className="mt-3 font-semibold text-bad">{tx('Escoja un servicio para continuar.', 'Choose a service to continue.')}</p>}
-
-        {shown.length > 0 && (
-          <div className="fixed inset-x-0 bottom-0 z-10 border-t border-line bg-white p-3 sm:static sm:mt-8 sm:border-0 sm:p-0">
-            <Button className="w-full sm:w-auto sm:min-w-56" onClick={next}>{tx('Escoger día y hora', 'Choose a day and time')}</Button>
-          </div>
-        )}
+      <main className="pb-32 sm:px-4 sm:pb-16 lg:px-10 lg:pt-8">
+        {shown.length === 0 && <p className="px-4 pt-8 text-lg font-bold">{tx('Las solicitudes en línea están cerradas. Llámenos o escríbanos por WhatsApp.', 'Online requests are closed. Call us or write on WhatsApp.')}</p>}
+        <div role="radiogroup" aria-labelledby={`${name}t`} aria-describedby={error && !chosen ? `${name}e` : undefined}>
+          {shown.map((s, i) => {
+            const on = s.id === draft.service
+            const price = priceFor(s, on ? draft.units : 1, null)
+            return (
+              <div key={s.id} className={on ? 'on-dark bg-night text-white' : 'border-b border-line hover:bg-wash'}>
+                <label className="flex items-start gap-4 px-4 py-5 sm:py-6 lg:px-6">
+                  <span className="min-w-0 grow">
+                    <span className="wide block text-[min(1.5rem,7vw)] leading-tight lg:text-3xl">{pick(s.name)}</span>
+                    <span className="mt-1 block text-soft">{pick(s.about)}</span>
+                    {hasPrice(price) && <span className="mt-2 block"><PriceTag price={price} /></span>}
+                  </span>
+                  <input id={`${name}${i}`} type="radio" name={name} className="radio mt-1" checked={on} onChange={() => setDraft({ service: s.id, units: 1, unitType: null, slots: [] })} />
+                </label>
+                {on && (
+                  <div className="space-y-6 px-4 pb-7 pt-1 lg:px-6">
+                    {s.asksUnits && <Choices legend={tx('¿Cuántas unidades?', 'How many units?')} items={[1, 2, 3, 4].map((n) => ({ value: n, label: unitCount(n) }))} value={draft.units} onChange={(units) => setDraft({ units })} className="grid grid-cols-4 *:justify-center" />}
+                    <Choices optional legend={tx('Tipo de unidad', 'Type of unit')} items={(Object.keys(unitTypes) as (keyof typeof unitTypes)[]).map((v) => ({ value: v, label: pick(unitTypes[v]) }))} value={draft.unitType} onChange={(unitType) => setDraft({ unitType })} className="grid grid-cols-2 xl:grid-cols-[1fr_1fr_1.5fr_1fr]" />
+                    {s.urgent && phone && (
+                      <p>{tx('¿Es una emergencia o la unidad bota agua?', 'Is it an emergency, or is the unit leaking?')} <a href={`tel:${phone}`} className="font-bold underline decoration-2 underline-offset-4">{tx('Llame al', 'Call')}{' '}<span className="whitespace-nowrap">{showPhone(phone)}</span></a>{urgentHours && `, ${urgentHours}`}.</p>
+                    )}
+                  </div>
+                )}
+              </div>
+            )
+          })}
         </div>
-        <aside className="space-y-4 self-start border-t border-line pt-7 lg:border-0 lg:pt-1">
-          <h2 className="text-xl">{tx('¿Prefiere hablar con nosotros?', 'Would you rather talk to us?')}</h2>
-          <Contact />
-          <div className="text-soft">
-            {names && <p>{tx('Visitamos', 'We visit')} {names}.</p>}
-            {!somePrices && shown.length > 0 && <p>{priceText(priceFor(shown[0], 1, null), lang).main}</p>}
-            {license && <p>{tx('Licencia', 'License')} {license}</p>}
-          </div>
-        </aside>
+        {error && !chosen && <p id={`${name}e`} role="alert" className="px-4 pt-4 font-bold text-bad lg:px-6">{tx('Escoja un servicio para continuar.', 'Choose a service to continue.')}</p>}
+        {unpriced && <p className="px-4 pt-5 text-soft lg:px-6">{somePrices ? tx('Si un servicio no muestra precio, le confirmamos el costo antes de la visita.', 'If a service shows no price, we confirm the cost before the visit.') : priceText(priceFor(unpriced, 1, null), lang).main}</p>}
+        {shown.length > 0 && <div className="sm:px-4 lg:px-6"><Action onClick={next}>{tx('Escoger día y hora', 'Choose a day and time')}</Action></div>}
+        <aside className="px-4 pt-10 lg:hidden">{talk}</aside>
       </main>
-    </>
+    </div>
   )
 }

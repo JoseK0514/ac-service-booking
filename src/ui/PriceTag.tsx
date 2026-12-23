@@ -7,7 +7,7 @@ export function PriceTag({ price, large }: { price: Price; large?: boolean }) {
   const { main, notes } = priceText(price, lang)
   return (
     <span className="block">
-      <span className={`block ${hasPrice(price) ? `font-bold ${large ? 'text-2xl' : 'text-lg'}` : 'text-soft'}`}>{main}</span>
+      <span className={`block ${hasPrice(price) ? `wide ${large ? 'text-2xl' : 'text-lg'}` : 'text-soft'}`}>{main}</span>
       {notes.map((n) => <span key={n} className="block text-sm text-soft">{n}</span>)}
     </span>
   )

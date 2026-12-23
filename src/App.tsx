@@ -13,7 +13,7 @@ function Toast({ text }: { text: string }) {
     if (box.matches(':popover-open')) box.hidePopover()
     if (text) box.showPopover()
   }, [text])
-  return <div popover="manual" ref={ref} className="fixed inset-x-4 bottom-auto top-16 mx-auto w-fit max-w-md rounded-control bg-blue px-5 py-3 font-semibold text-white shadow-lg">{text}</div>
+  return <div popover="manual" ref={ref} className="fixed inset-x-4 bottom-auto top-16 mx-auto w-fit max-w-md bg-blue px-5 py-3 font-bold text-white">{text}</div>
 }
 
 const OWNER = ['hoy', 'semana', 'trabajos', 'ajustes']

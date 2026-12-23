@@ -6,17 +6,17 @@ import type { Job, Slot, Text } from '../domain/types'
 import { useLang } from '../lang'
 import { go, replace } from '../router'
 import { useStore } from '../store'
-import { Button, Choices, Field, LinkButton, Notice, Sheet } from '../ui/controls'
+import { Button, Choices, Field, LinkButton, Sheet } from '../ui/controls'
 import { Icon } from '../ui/Icon'
 import { unitCount } from '../ui/labels'
 import { shrink } from '../ui/photos'
 import { PriceTag } from '../ui/PriceTag'
 import { TimePicker } from '../ui/TimePicker'
-import { Contact, Header } from './Shell'
+import { Bars, Contact, Header } from './Shell'
 
 function When({ slot, struck }: { slot: Slot; struck?: boolean }) {
   const { lang } = useLang()
-  return <p className={struck ? 'text-soft line-through' : ''}><span className="block text-xl font-bold first-letter:uppercase">{longDate(slot.date, lang)}</span><span className="text-xl tabular-nums">{range(slot.start, slot.end)}</span></p>
+  return <p className={struck ? 'text-soft line-through' : ''}><span className="wide block text-[min(1.5rem,7.5vw)] leading-tight first-letter:uppercase">{longDate(slot.date, lang)}</span><span className="text-xl tabular-nums">{range(slot.start, slot.end)}</span></p>
 }
 
 /** Google Calendar link. It opens a draft the customer saves. */
@@ -49,13 +49,12 @@ function Progress({ step }: { step: number }) {
   const { tx } = useLang()
   const steps = [tx('Solicitada', 'Requested'), tx('Confirmada', 'Confirmed'), tx('Visita', 'Visit')]
   return (
-    <ol className="mt-6 grid grid-cols-3 gap-1.5">
-      {steps.map((label, i) => (
-        <li key={label} aria-current={i === step ? 'step' : undefined} className={`border-t-4 pt-2 text-sm ${i <= step ? 'border-ice font-semibold text-white' : 'border-coal text-frost'}`}>
-          {label}{i <= step && <span className="sr-only">, {tx('listo', 'done')}</span>}
-        </li>
-      ))}
-    </ol>
+    <div className="mt-7">
+      <Bars done={step + 1} of={3} />
+      <ol className="mt-2 grid grid-cols-3 gap-1.5 text-[min(1.0625rem,4.6vw)]">
+        {steps.map((label, i) => <li key={label} aria-current={i === step ? 'step' : undefined} className={i <= step ? 'font-bold' : 'text-frost'}>{label}{i <= step && <span className="sr-only">, {tx('listo', 'done')}</span>}</li>)}
+      </ol>
+    </div>
   )
 }
 
@@ -79,24 +78,23 @@ export function VisitPage({ code }: { code: string }) {
       <Header narrow />
       <div className="on-dark bg-night pb-8 pt-4 text-white">
         <div className="mx-auto max-w-2xl px-4">
-          <h1 tabIndex={-1} className="text-3xl sm:text-4xl">{pick(title)}</h1>
+          <h1 tabIndex={-1} className="text-[min(1.875rem,9vw)] sm:text-4xl">{pick(title)}</h1>
           <p className="mt-2 text-lg text-frost">{pick(text)}</p>
           {(active || job.status === 'completed') && job.status !== 'call' && <Progress step={step} />}
+          {ownerOffer && (
+            <section className="mt-9">
+              <h2 className="mb-2 text-lg">{confirmed ? tx('Le proponemos cambiar a', 'We suggest moving to') : tx('Hora propuesta', 'Suggested time')}</h2>
+              <When slot={ownerOffer.slots[0]} />
+              <p className="mb-5 mt-3 text-frost">{tx(`Se la guardamos hasta ${moment(ownerOffer.until, now, 'es')}.`, `We are holding it until ${moment(ownerOffer.until, now, 'en')}.`)}</p>
+              <div className="flex flex-wrap gap-x-7 gap-y-2">
+                <Button onClick={() => run((s, t) => answerOffer(s, job.id, true, t), tx('Visita confirmada.', 'Visit confirmed.'))}>{tx('Aceptar esta hora', 'Accept this time')}</Button>
+                <Button look="secondary" onClick={() => run((s, t) => answerOffer(s, job.id, false, t))}>{tx('No me sirve', 'Doesn’t work')}</Button>
+              </div>
+            </section>
+          )}
         </div>
       </div>
       <main className="mx-auto max-w-2xl space-y-8 px-4 pb-16 pt-7">
-        {ownerOffer && (
-          <section className="rounded-card border-2 border-blue p-5">
-            <h2 className="mb-3 text-lg">{confirmed ? tx('Le proponemos cambiar a', 'We suggest moving to') : tx('Hora propuesta', 'Suggested time')}</h2>
-            <When slot={ownerOffer.slots[0]} />
-            <p className="my-3 text-soft">{tx(`Se la guardamos hasta ${moment(ownerOffer.until, now, 'es')}.`, `We are holding it until ${moment(ownerOffer.until, now, 'en')}.`)}</p>
-            <div className="flex flex-wrap gap-2 *:grow">
-              <Button onClick={() => run((s, t) => answerOffer(s, job.id, true, t), tx('Visita confirmada.', 'Visit confirmed.'))}>{tx('Aceptar esta hora', 'Accept this time')}</Button>
-              <Button look="secondary" onClick={() => run((s, t) => answerOffer(s, job.id, false, t))}>{tx('No me sirve', 'Doesn’t work')}</Button>
-            </div>
-          </section>
-        )}
-
         {job.slots[0] && active && (
           <section>
             {ownerOffer && confirmed && <h2 className="mb-1 text-lg">{tx('Su visita actual', 'Your current visit')}</h2>}
@@ -105,23 +103,23 @@ export function VisitPage({ code }: { code: string }) {
           </section>
         )}
         {job.proposal?.by === 'customer' && (
-          <Notice>
-            <p className="font-semibold">{tx('Pidió cambiar a esta hora:', 'You asked to change to this time:')}</p>
+          <section className="border-t-2 border-ink pt-4">
+            <h2 className="mb-2 text-lg">{tx('Pidió cambiar a esta hora:', 'You asked to change to this time:')}</h2>
             <When slot={job.proposal.slots[0]} />
             <p className="mt-2">{tx('Su visita original sigue en pie hasta que aceptemos el cambio.', 'Your original visit stands until we accept the change.')}</p>
-          </Notice>
+          </section>
         )}
 
         {active && job.status !== 'call' && (
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-x-7">
             {!today && <LinkButton look={job.status === 'late' || job.status === 'followup' ? 'primary' : 'secondary'} href={`#cambiar-${job.code}`}>{tx('Elegir otra hora', 'Choose another time')}</LinkButton>}
             {confirmed && <LinkButton icon="week" href={calendarLink(job, service ? pick(service.name) : tx('visita', 'visit'))}>{tx('Añadir al calendario', 'Add to calendar')}</LinkButton>}
             {!today && <Button look="quiet" onClick={() => setCanceling(true)}>{confirmed ? tx('Cancelar visita', 'Cancel visit') : tx('Retirar solicitud', 'Withdraw request')}</Button>}
           </div>
         )}
-        {today && <Notice>{tx('La visita es hoy. Para cambiarla, llámenos.', 'The visit is today. To change it, call us.')}</Notice>}
+        {today && <p className="font-bold">{tx('La visita es hoy. Para cambiarla, llámenos.', 'The visit is today. To change it, call us.')}</p>}
 
-        <dl className="divide-y divide-line border-y border-line *:py-4">
+        <dl className="divide-y divide-line border-b border-t-2 border-line border-t-ink *:py-4">
           {service && <Line label={tx('Servicio', 'Service')}>{pick(service.name)}{service.asksUnits && `, ${tx('unidades', 'units')}: ${unitCount(job.units)}`}</Line>}
           {job.price && <Line label={tx('Precio', 'Price')}><PriceTag price={job.price} /></Line>}
           {job.address && <Line label={tx('Dirección', 'Address')}>{[job.address, job.area, state.settings.towns.find((t) => t.id === job.town)?.name].filter(Boolean).join(', ')}</Line>}
@@ -132,7 +130,7 @@ export function VisitPage({ code }: { code: string }) {
         <section>
           <h2 className="mb-3 text-xl">{tx('¿Tiene una pregunta?', 'Have a question?')}</h2>
           <Contact />
-          {!active && <LinkButton look="quiet" className="-ml-4 mt-2" href="#inicio">{tx('Pedir otra visita', 'Request another visit')}</LinkButton>}
+          {!active && <LinkButton look="quiet" className="mt-2" href="#inicio">{tx('Pedir otra visita', 'Request another visit')}</LinkButton>}
         </section>
       </main>
       {canceling && (
@@ -148,7 +146,7 @@ export function VisitPage({ code }: { code: string }) {
   )
 }
 
-const Line = ({ label, children }: { label: string; children: ReactNode }) => <div className="break-words"><dt className="text-sm text-soft">{label}</dt><dd className="font-semibold">{children}</dd></div>
+const Line = ({ label, children }: { label: string; children: ReactNode }) => <div className="break-words"><dt className="text-soft">{label}</dt><dd className="font-semibold">{children}</dd></div>
 
 function Extras({ job }: { job: Job }) {
   const { tx } = useLang()
@@ -173,16 +171,16 @@ function Extras({ job }: { job: Job }) {
       <p className="mb-4 text-soft">{tx('Opcional. Su solicitud ya está guardada.', 'Optional. Your request is already saved.')}</p>
       <div className="space-y-6">
         <div>
-          <p className="font-semibold">{tx('Fotos de la unidad y su etiqueta', 'Photos of the unit and its label')}</p>
+          <p className="font-bold">{tx('Fotos de la unidad y su etiqueta', 'Photos of the unit and its label')}</p>
           <div className="mt-2 flex flex-wrap gap-2">
             {job.photos.map((src, i) => (
               <div key={i} className="relative">
-                <img src={src} alt={tx(`Foto ${i + 1}`, `Photo ${i + 1}`)} className="size-24 rounded-control object-cover" />
-                <button className="absolute right-0 top-0 grid size-11 place-items-center rounded-control bg-night/80 text-white" aria-label={tx(`Quitar foto ${i + 1}`, `Remove photo ${i + 1}`)} onClick={() => run((s, t) => edit(s, job.id, { photos: job.photos.filter((_, n) => n !== i) }, 'customer', t))}><Icon name="close" /></button>
+                <img src={src} alt={tx(`Foto ${i + 1}`, `Photo ${i + 1}`)} className="size-24 object-cover" />
+                <button className="absolute right-0 top-0 grid size-11 place-items-center bg-night text-white" aria-label={tx(`Quitar foto ${i + 1}`, `Remove photo ${i + 1}`)} onClick={() => run((s, t) => edit(s, job.id, { photos: job.photos.filter((_, n) => n !== i) }, 'customer', t))}><Icon name="close" /></button>
               </div>
             ))}
             {job.photos.length < 4 && (
-              <label className="tile focus-within:outline-3 focus-within:outline-blue">
+              <label className="tile">
                 <Icon name="camera" /><span className="font-semibold">{tx('Añadir fotos', 'Add photos')}</span>
                 <input type="file" accept="image/*" multiple className="sr-only" onChange={(e) => { if (e.target.files) add(e.target.files); e.target.value = '' }} />
               </label>
@@ -190,13 +188,13 @@ function Extras({ job }: { job: Job }) {
           </div>
         </div>
         <div>
-          <p className="font-semibold">{tx('Ubicación en el mapa', 'Location on the map')}</p>
+          <p className="font-bold">{tx('Ubicación en el mapa', 'Location on the map')}</p>
           {job.pin ? (
-            <p className="mt-1 flex flex-wrap items-center gap-x-4"><a className="inline-flex min-h-11 items-center font-semibold text-blue underline underline-offset-4" href={job.pin} target="_blank" rel="noreferrer">{tx('Ver ubicación guardada', 'See saved location')}</a><Button look="quiet" onClick={() => run((s, t) => edit(s, job.id, { pin: '' }, 'customer', t))}>{tx('Quitar', 'Remove')}</Button></p>
+            <p className="mt-1 flex flex-wrap items-center gap-x-4"><a className="inline-flex min-h-11 items-center font-bold underline decoration-2 underline-offset-[0.35em]" href={job.pin} target="_blank" rel="noreferrer">{tx('Ver ubicación guardada', 'See saved location')}</a><Button look="quiet" onClick={() => run((s, t) => edit(s, job.id, { pin: '' }, 'customer', t))}>{tx('Quitar', 'Remove')}</Button></p>
           ) : (
             <div className="mt-2 space-y-3">
               <Button look="secondary" icon="map" onClick={locate}>{tx('Estoy en la casa, usar mi ubicación', 'I’m at the house, use my location')}</Button>
-              <form className="flex items-end gap-2 *:first:grow" onSubmit={(e) => { e.preventDefault(); if (pin && !savePin(pin)) notify(tx('Pegue un enlace de Google Maps, Apple Maps o Waze.', 'Paste a Google Maps, Apple Maps or Waze link.')) }}>
+              <form className="flex flex-wrap items-center gap-x-6 gap-y-2 *:first:grow" onSubmit={(e) => { e.preventDefault(); if (pin && !savePin(pin)) notify(tx('Pegue un enlace de Google Maps, Apple Maps o Waze.', 'Paste a Google Maps, Apple Maps or Waze link.')) }}>
                 <Field label={tx('O pegue un enlace del mapa', 'Or paste a map link')} value={pin} onChange={(e) => setPin(e.target.value)} />
                 <Button look="secondary" type="submit">{tx('Guardar', 'Save')}</Button>
               </form>
@@ -227,12 +225,12 @@ export function ChangeTime({ code }: { code: string }) {
       <Header narrow back={`visita-${job.code}`} />
       <main className="mx-auto max-w-2xl space-y-7 px-4 pb-16 pt-6 sm:pt-10">
         <div>
-          <h1 tabIndex={-1} className="text-3xl sm:text-4xl">{tx('Elija otra hora', 'Choose another time')}</h1>
+          <h1 tabIndex={-1} className="text-[min(1.875rem,9vw)] sm:text-4xl">{tx('Elija otra hora', 'Choose another time')}</h1>
           <p className="mt-2">{job.status === 'confirmed' ? tx('Su visita actual sigue en pie hasta que aceptemos el cambio.', 'Your current visit stands until we accept the change.') : tx('Le contestamos para confirmar la hora nueva.', 'We reply to confirm the new time.')}</p>
         </div>
         {!job.address && <Choices legend={tx('Pueblo', 'Town')} items={state.settings.towns.filter((t) => t.on).map((t) => ({ value: t.id, label: t.name }))} value={town} onChange={(t) => { setTown(t); setSlots([]) }} />}
-        {list.some((o) => o.free) ? <TimePicker options={list} value={slots[0] ?? null} onChange={(o) => { setSlots(o.slots); setError(false) }} error={error ? tx('Escoja una hora.', 'Choose a time.') : undefined} /> : <><Notice>{tx('No hay otras horas disponibles. Llámenos o escríbanos.', 'No other times are open. Call us or write.')}</Notice><Contact /></>}
-        <div className="flex flex-wrap gap-2 *:grow sm:*:grow-0">
+        {list.some((o) => o.free) ? <TimePicker options={list} value={slots[0] ?? null} onChange={(o) => { setSlots(o.slots); setError(false) }} error={error ? tx('Escoja una hora.', 'Choose a time.') : undefined} /> : <><p className="text-lg font-bold">{tx('No hay otras horas disponibles. Llámenos o escríbanos.', 'No other times are open. Call us or write.')}</p><Contact /></>}
+        <div className="flex flex-wrap gap-x-7 gap-y-2">
           {list.some((o) => o.free) && <Button onClick={save}>{tx('Pedir esta hora', 'Request this time')}</Button>}
           <Button look="secondary" onClick={() => go(`visita-${job.code}`)}>{tx('Volver', 'Go back')}</Button>
         </div>

@@ -35,6 +35,10 @@ Keep the customer's view and the owner's draft and published hours distinct.
 
 Design for a person scheduling field visits from a phone and a customer using a shared link.
 Give this business an independent identity. Jose rejected the visual overlap with Yavi and NEVORA.
+The look comes from the logo: black, wide heavy lettering (Archivo), hard edges and one slant.
+Black marks what is chosen or booked. Blue marks what to press. Red marks a problem.
+Jose rejects generic or templated UI. No tinted alert boxes, pastel fills, pills, rounded cards or boxes inside boxes.
+Write a notice as a plain sentence. Show the phone number itself instead of a pair of contact buttons.
 Use service names the owner verifies. The sample mark, towns, hours and installation photo are illustrative.
 Use plain language about what the visit covers and who confirms it.
 An estimate appointment and the later installation are separate commitments.

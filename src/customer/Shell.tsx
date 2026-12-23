@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import mark from '../assets/logo-mark.webp'
 import { priceFor } from '../domain/pricing'
 import { longDate, range } from '../domain/time'
-import { whatsapp } from '../domain/contact'
+import { showPhone, whatsapp } from '../domain/contact'
 import { LangSwitch, useLang } from '../lang'
 import { useStore } from '../store'
 import { LinkButton } from '../ui/controls'
@@ -10,27 +10,37 @@ import { Icon } from '../ui/Icon'
 import { PriceTag } from '../ui/PriceTag'
 import { unitCount } from '../ui/labels'
 
-export function Header({ back, narrow }: { back?: string; narrow?: boolean }) {
+/** Slanted bars, like the stripes in the logo. */
+export const Bars = ({ done, of }: { done: number; of: number }) => (
+  <div aria-hidden="true" className="flex gap-1.5 pl-0.5">{Array.from({ length: of }, (_, i) => <span key={i} className={`h-1.5 grow -skew-x-[24deg] ${i < done ? 'bg-ice' : 'bg-coal'}`} />)}</div>
+)
+
+export function Header({ back, narrow, step }: { back?: string; narrow?: boolean; step?: number }) {
   const { tx } = useLang()
   return (
     <header className="on-dark bg-night text-white">
-      <div className={`mx-auto flex items-center gap-2 px-4 py-2 ${narrow ? 'max-w-2xl' : 'max-w-5xl'}`}>
-        {back && <a href={`#${back}`} className="-ml-3 grid size-11 shrink-0 place-items-center rounded-control hover:bg-coal" aria-label={tx('Atrás', 'Back')}><Icon name="back" /></a>}
-        <a href="#inicio" className="flex min-h-11 min-w-0 items-center"><img src={mark} alt={tx('JR Climate Solutions, inicio', 'JR Climate Solutions, home')} width={610} height={173} className="h-8 w-auto min-w-0 object-contain object-left" /></a>
-        <div className="-mr-3 ml-auto"><LangSwitch /></div>
+      <div className={`mx-auto px-4 ${narrow ? 'max-w-2xl' : 'max-w-5xl'}`}>
+        <div className="flex items-center gap-2 py-2">
+          {back && <a href={`#${back}`} className="-ml-3 grid size-11 shrink-0 place-items-center hover:bg-coal" aria-label={tx('Atrás', 'Back')}><Icon name="back" /></a>}
+          <a href="#inicio" className="flex min-h-11 min-w-0 items-center"><img src={mark} alt={tx('JR Climate Solutions, inicio', 'JR Climate Solutions, home')} width={610} height={173} className="h-8 w-auto min-w-0 object-contain object-left" /></a>
+          <div className="-mr-3 ml-auto"><LangSwitch /></div>
+        </div>
+        {step && <div className="pb-3"><Bars done={step} of={4} /></div>}
       </div>
     </header>
   )
 }
 
+/** The phone number itself, so people can read it, call it or copy it. */
 export function Contact() {
   const { state } = useStore()
   const { tx } = useLang()
-  if (!state.settings.phone) return null
+  const { phone } = state.settings
+  if (!phone) return null
   return (
-    <div className="flex flex-wrap gap-2 *:grow sm:*:grow-0">
-      <LinkButton icon="chat" href={whatsapp(state.settings.phone)}>WhatsApp</LinkButton>
-      <LinkButton icon="phone" href={`tel:${state.settings.phone}`}>{tx('Llamar', 'Call')}</LinkButton>
+    <div className="flex flex-wrap items-center gap-x-7">
+      <a href={`tel:${phone}`} aria-label={`${tx('Llamar al', 'Call')} ${showPhone(phone)}`} className="wide inline-flex min-h-13 items-center whitespace-nowrap text-[min(1.5rem,8vw)] tabular-nums hover:underline hover:decoration-4 hover:underline-offset-[0.25em]">{showPhone(phone)}</a>
+      <LinkButton icon="chat" href={whatsapp(phone)}>WhatsApp</LinkButton>
     </div>
   )
 }
@@ -43,8 +53,8 @@ export function Summary() {
   const slot = draft.slots[0]
   const town = state.settings.towns.find((t) => t.id === draft.town)
   return (
-    <aside className="hidden self-start rounded-card bg-wash p-5 lg:block" aria-label={tx('Resumen', 'Summary')}>
-      <p className="text-xl font-bold">{pick(service.name)}</p>
+    <aside className="hidden self-start border-t-2 border-ink pt-4 lg:block" aria-label={tx('Resumen', 'Summary')}>
+      <p className="wide text-xl">{pick(service.name)}</p>
       {service.asksUnits && <p className="text-soft">{tx('Unidades', 'Units')}: {unitCount(draft.units)}</p>}
       {town && <p className="mt-3">{town.name}</p>}
       {slot && <p><span className="block first-letter:uppercase">{longDate(slot.date, lang)}</span>{range(slot.start, slot.end)}</p>}
@@ -57,13 +67,13 @@ export function Step({ n, title, back, children, action }: { n: number; title: s
   const { tx } = useLang()
   return (
     <>
-      <Header back={back} />
+      <Header back={back} step={n} />
       <main className="mx-auto grid max-w-5xl gap-10 px-4 pb-32 pt-6 sm:pt-10 lg:grid-cols-[minmax(0,1fr)_19rem]">
         <div className="min-w-0">
           <p className="text-soft">{tx(`Paso ${n} de 4`, `Step ${n} of 4`)}</p>
-          <h1 tabIndex={-1} className="mb-6 text-3xl sm:text-4xl">{title}</h1>
+          <h1 tabIndex={-1} className="mb-6 mt-1 text-[min(1.875rem,9vw)] sm:text-4xl">{title}</h1>
           <div className="space-y-7">{children}</div>
-          <div className="fixed inset-x-0 bottom-0 z-10 border-t border-line bg-white p-3 sm:static sm:mt-8 sm:border-0 sm:p-0 *:w-full sm:*:w-auto sm:*:min-w-56">{action}</div>
+          {action}
         </div>
         <Summary />
       </main>

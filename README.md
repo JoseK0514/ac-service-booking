@@ -23,7 +23,7 @@ The bar at the top switches between **Cliente** and **Dueño**. **Datos de ejemp
 
 | To change | Edit |
 | --- | --- |
-| Colors, corners, font | `src/styles.css` |
+| Colors, lettering and the slanted button | `src/styles.css`. The rules for the look are at the top. |
 | Wording on a screen | That screen's file. Spanish and English sit side by side in `tx('...', '...')`. |
 | WhatsApp messages | `src/messages.ts` |
 | Example services, towns, hours and people | `src/domain/seed.ts` |

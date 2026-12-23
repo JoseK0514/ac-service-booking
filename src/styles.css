@@ -1,40 +1,36 @@
 @import 'tailwindcss';
-@import '@fontsource-variable/hanken-grotesk';
+@import '@fontsource-variable/archivo/wdth.css';
 
+/*
+ * The look comes from the logo: black, wide lettering, hard edges, one slant.
+ * Black marks what is chosen or booked. Blue marks what to press. Red marks a problem.
+ * No tinted boxes, no pills, no rounded cards. Type, rules and space do that work.
+ */
 @theme {
-  --font-sans: 'Hanken Grotesk Variable', system-ui, sans-serif;
+  --font-sans: 'Archivo Variable', system-ui, sans-serif;
   --color-*: initial;
   --color-white: #ffffff;
   --color-night: #0b0d10;
-  --color-coal: #1b2028;
+  --color-coal: #2a313b;
   --color-ink: #12151a;
   --color-soft: #4b5563;
-  --color-line: #d3d9e1;
+  --color-line: #cfd5dd;
   --color-edge: #7b8594;
-  --color-wash: #f2f5f9;
+  --color-wash: #f1f3f6;
   --color-blue: #0a4fd6;
   --color-blue-deep: #083da6;
-  --color-blue-wash: #e8f0ff;
   /* Bright blue from the logo. Only on black: it is too light on white. */
   --color-ice: #4dbdff;
   --color-frost: #c3cad4;
-  --color-good: #0b6b3a;
-  --color-good-wash: #e6f5ec;
-  --color-warn: #7a4300;
-  --color-warn-wash: #fff2da;
   --color-bad: #b42318;
-  --color-bad-wash: #fdeceA;
+  --color-bad-deep: #8c1a11;
   --radius-*: initial;
-  --radius-control: 0.5rem;
-  --radius-card: 0.75rem;
-  --radius-full: 999px;
 }
 
 @layer base {
   html { color-scheme: light; -webkit-text-size-adjust: 100%; scroll-padding-block: 5rem 7rem; }
-  body { @apply bg-white font-sans text-ink; font-size: 1rem; line-height: 1.5; overflow-x: clip; }
-  h1, h2, h3 { @apply font-bold; line-height: 1.15; text-wrap: balance; }
-  h1 { letter-spacing: -0.02em; }
+  body { @apply bg-white font-sans text-ink; font-size: 1.0625rem; line-height: 1.45; overflow-x: clip; }
+  h1, h2, h3 { @apply wide; overflow-wrap: break-word; line-height: 1.08; text-wrap: balance; }
   p { text-wrap: pretty; }
   fieldset { min-width: 0; }
   summary { user-select: none; }
@@ -46,18 +42,56 @@
   input, textarea, select { font: inherit; }
 }
 
-@utility tile {
-  @apply relative flex min-h-12 items-center gap-3 rounded-control border border-edge bg-white px-4 py-2.5 text-left;
-  transition: background-color 120ms, border-color 120ms, box-shadow 120ms;
-  &:hover { border-color: var(--color-ink); }
-  &:has(input:checked) { border-color: var(--color-blue); background: var(--color-blue-wash); box-shadow: inset 0 0 0 1px var(--color-blue); }
-  &:has(input:focus-visible) { outline: 3px solid var(--color-blue); outline-offset: 2px; }
-  &:has(input:disabled) { @apply cursor-not-allowed border-line bg-wash text-soft; }
+/* The logo's wide, heavy lettering. For titles, names and times. */
+@utility wide { font-stretch: 116%; font-weight: 800; letter-spacing: -0.012em; }
+
+/* Cells that share their borders, like a printed service form. */
+@utility joined {
+  padding: 1px 0 0 1px;
+  & > * { margin: -1px 0 0 -1px; }
 }
 
-.sheet { width: 100%; max-width: 34rem; max-height: 92dvh; margin: auto auto 0; padding: 0; border: 0; border-radius: 1rem 1rem 0 0; background: #fff; overflow: auto; overscroll-behavior: contain; }
+/* The slant of the J, on the right edge of a main button. */
+@utility cut {
+  position: relative;
+  isolation: isolate;
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: var(--cut, var(--color-blue));
+    clip-path: polygon(0 0, 100% 0, calc(100% - var(--slant, 1rem)) 100%, 0 100%);
+    transition: background-color 120ms;
+  }
+  @media (hover: hover) { &:hover { --cut: var(--cut-hover, var(--color-blue-deep)); } }
+  &:disabled { --cut: var(--color-line); color: var(--color-soft); }
+}
+
+/* Time that is blocked. */
+@utility hatch { background: repeating-linear-gradient(110deg, var(--color-line) 0 1px, transparent 1px 14px); }
+
+@utility tile {
+  @apply relative flex min-h-13 items-center gap-3 border border-edge px-4 py-2.5 text-left;
+  transition: background-color 120ms, color 120ms;
+  &:hover { z-index: 1; border-color: currentColor; }
+  &:has([type='radio']:checked) { z-index: 2; border-color: var(--color-night); background: var(--color-night); color: #fff; }
+  &:has([type='radio']:checked) span { color: inherit; }
+  &:has(input:focus-visible) { z-index: 3; outline: 3px solid var(--color-blue); outline-offset: 2px; }
+  &:has(input:disabled) { cursor: not-allowed; border-color: var(--color-edge); color: var(--color-soft); }
+}
+
+/* Unlayered, so these win over the color utilities inside a black area. */
+.on-dark .text-soft { color: var(--color-frost); }
+.on-dark .tile:has(input:checked) { border-color: #fff; background: #fff; color: var(--color-ink); }
+.on-dark .tile:has(input:focus-visible) { outline-color: var(--color-ice); }
+
+.radio { appearance: none; flex: none; width: 1.5rem; height: 1.5rem; border: 2px solid currentColor; border-radius: 50%; }
+.radio:checked { border-width: 7px; border-color: var(--color-ice); background: var(--color-night); }
+
+.sheet { width: 100%; max-width: 34rem; max-height: 92dvh; margin: auto auto 0; padding: 0; border: 0; background: #fff; overflow: auto; overscroll-behavior: contain; }
 .sheet::backdrop { background: rgb(11 13 16 / 0.6); }
 .sheet[open] { animation: rise 180ms ease-out; }
-@media (min-width: 48rem) { .sheet { margin: auto; border-radius: 1rem; } }
+@media (min-width: 48rem) { .sheet { margin: auto; } }
 @keyframes rise { from { transform: translateY(24px); opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { *, ::backdrop { animation: none !important; transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { *, ::before, ::backdrop { animation: none !important; transition: none !important; } }

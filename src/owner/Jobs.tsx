@@ -22,12 +22,12 @@ export function Jobs({ onOpen }: { onOpen: (id: string) => void }) {
     .sort((a, b) => b.createdAt - a.createdAt)
   return (
     <>
-      <h1 tabIndex={-1} className="mb-5 text-3xl sm:text-4xl">{tx('Trabajos', 'Jobs')}</h1>
+      <h1 tabIndex={-1} className="mb-5 text-[min(1.875rem,9vw)] sm:text-4xl">{tx('Trabajos', 'Jobs')}</h1>
       <div className="mb-4 space-y-4">
         <Field label={tx('Buscar por nombre, pueblo o teléfono', 'Search by name, town or phone')} type="search" value={query} onChange={(e) => setQuery(e.target.value)} />
         <Choices hideLegend legend={tx('Mostrar', 'Show')} items={[{ value: 'open' as const, label: tx('Abiertos', 'Open') }, { value: 'all' as const, label: tx('Todos', 'All') }]} value={show} onChange={setShow} />
       </div>
-      <p role="status" className="border-b border-line pb-2 text-soft">{jobs.length === 1 ? tx('1 trabajo', '1 job') : tx(`${jobs.length} trabajos`, `${jobs.length} jobs`)}</p>
+      <p role="status" className="border-b-2 border-ink pb-2 text-soft">{jobs.length === 1 ? tx('1 trabajo', '1 job') : tx(`${jobs.length} trabajos`, `${jobs.length} jobs`)}</p>
       <ul>{jobs.map((job) => <JobRow key={job.id} job={job} onOpen={onOpen} note={`${tx('Recibido', 'Received')} ${moment(job.createdAt, now, lang)}`} />)}</ul>
     </>
   )

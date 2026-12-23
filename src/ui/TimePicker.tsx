@@ -13,6 +13,7 @@ export function TimePicker({ options, value, onChange, error }: { options: Optio
   const { lang, tx } = useLang()
   const id = useId()
   const days = [...new Set(options.map((o) => o.date))]
+  const months = [...new Set(days.map((d) => d.slice(0, 7)))]
   const [chosen, setChosen] = useState<string | null>(null)
   const firstOpen = options.find((o) => o.free)?.date ?? days[0]
   const day = [chosen, value?.date, firstOpen].find((d) => d && days.includes(d))
@@ -22,30 +23,36 @@ export function TimePicker({ options, value, onChange, error }: { options: Optio
   return (
     <div className="space-y-5">
       <fieldset className="min-w-0">
-        <legend className="mb-1.5 font-semibold">{tx('Día', 'Day')}</legend>
-        <div className="-mx-1 flex snap-x gap-2 overflow-x-auto px-1 pb-3 pt-1 md:flex-wrap md:overflow-visible">
-          {days.map((date) => (
-            <label key={date} className="tile min-w-19 shrink-0 snap-start flex-col justify-center gap-0! px-2!">
-              <input type="radio" className="sr-only" name={`${id}d`} checked={date === day} onChange={() => setChosen(date)} aria-label={`${longDate(date, lang)}, ${open(date) ? tx(`${open(date)} disponibles`, `${open(date)} open`) : tx('lleno', 'full')}`} />
-              <span className="text-sm capitalize">{dayName(date, lang)}</span>
-              <span className="text-2xl font-bold leading-tight tabular-nums">{dayNumber(date)}</span>
-              <span className="text-sm text-soft">{open(date) ? monthName(date, lang) : tx('lleno', 'full')}</span>
-            </label>
+        <legend className="mb-2 font-bold">{tx('Día', 'Day')}</legend>
+        <div className="-mx-4 flex gap-4 overflow-x-auto px-4 pb-3 sm:mx-0 sm:px-0 md:flex-wrap md:overflow-visible">
+          {months.map((month) => (
+            <div key={month} className="shrink-0 md:shrink">
+              <p aria-hidden="true" className="sticky left-0 mb-1.5 w-fit text-soft first-letter:uppercase">{monthName(`${month}-01`, lang)}</p>
+              <div className="joined flex md:flex-wrap">
+                {days.filter((d) => d.startsWith(month)).map((date) => (
+                  <label key={date} className="tile min-w-17 shrink-0 flex-col justify-center gap-0! px-2!">
+                    <input type="radio" className="sr-only" name={`${id}d`} checked={date === day} onChange={() => setChosen(date)} aria-label={`${longDate(date, lang)}, ${open(date) ? tx(`${open(date)} disponibles`, `${open(date)} open`) : tx('lleno', 'full')}`} />
+                    <span className="capitalize">{dayName(date, lang)}</span>
+                    <span className={`wide text-2xl leading-tight tabular-nums ${open(date) ? '' : 'text-soft line-through'}`}>{dayNumber(date)}</span>
+                  </label>
+                ))}
+              </div>
+            </div>
           ))}
         </div>
       </fieldset>
       <fieldset aria-describedby={error ? `${id}e` : undefined}>
-        <legend className="mb-1.5 font-semibold first-letter:uppercase">{longDate(day, lang)}</legend>
-        <div className="grid gap-2 sm:grid-cols-2">
+        <legend className="mb-2 font-bold first-letter:uppercase">{longDate(day, lang)}</legend>
+        <div className="joined grid sm:grid-cols-2">
           {options.filter((o) => o.date === day).map((o) => (
-            <label key={o.slots[0].id} className="tile min-h-14!">
+            <label key={o.slots[0].id} className="tile min-h-15!">
               <input type="radio" className="sr-only" name={`${id}t`} disabled={!o.free} checked={value?.id === o.slots[0].id} onChange={() => onChange(o)} />
-              <span className={`text-lg font-semibold tabular-nums ${o.free ? '' : 'line-through'}`}>{range(o.start, o.end)}</span>
-              {!o.free && <span className="ml-auto text-sm">{tx('Ocupado', 'Taken')}</span>}
+              <span className={`text-lg tabular-nums ${o.free ? 'wide' : 'line-through'}`}>{range(o.start, o.end)}</span>
+              {!o.free && <span className="ml-auto">{tx('Ocupado', 'Taken')}</span>}
             </label>
           ))}
         </div>
-        {error && <p id={`${id}e`} className="mt-1.5 text-sm font-semibold text-bad">{error}</p>}
+        {error && <p id={`${id}e`} className="mt-2 font-semibold text-bad">{error}</p>}
       </fieldset>
     </div>
   )
