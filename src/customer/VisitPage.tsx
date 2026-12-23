@@ -76,7 +76,7 @@ export function VisitPage({ code }: { code: string }) {
 
   return (
     <>
-      <Header />
+      <Header narrow />
       <div className="on-dark bg-night pb-8 pt-4 text-white">
         <div className="mx-auto max-w-2xl px-4">
           <h1 tabIndex={-1} className="text-3xl sm:text-4xl">{pick(title)}</h1>
@@ -224,7 +224,7 @@ export function ChangeTime({ code }: { code: string }) {
   }
   return (
     <>
-      <Header back={`visita-${job.code}`} />
+      <Header narrow back={`visita-${job.code}`} />
       <main className="mx-auto max-w-2xl space-y-7 px-4 pb-16 pt-6 sm:pt-10">
         <div>
           <h1 tabIndex={-1} className="text-3xl sm:text-4xl">{tx('Elija otra hora', 'Choose another time')}</h1>
@@ -245,7 +245,7 @@ function Missing() {
   const { tx } = useLang()
   return (
     <>
-      <Header />
+      <Header narrow />
       <main className="mx-auto max-w-2xl space-y-5 px-4 py-10">
         <h1 tabIndex={-1} className="text-3xl">{tx('No encontramos esta visita', 'We can’t find this visit')}</h1>
         <p>{tx('Revise que el enlace esté completo, o llámenos.', 'Check that the link is complete, or call us.')}</p>

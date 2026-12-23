@@ -23,7 +23,7 @@ export function TimePicker({ options, value, onChange, error }: { options: Optio
     <div className="space-y-5">
       <fieldset className="min-w-0">
         <legend className="mb-1.5 font-semibold">{tx('Día', 'Day')}</legend>
-        <div className="-mx-1 flex snap-x gap-2 overflow-x-auto px-1 pb-3 pt-1">
+        <div className="-mx-1 flex snap-x gap-2 overflow-x-auto px-1 pb-3 pt-1 md:flex-wrap md:overflow-visible">
           {days.map((date) => (
             <label key={date} className="tile min-w-19 shrink-0 snap-start flex-col justify-center gap-0! px-2!">
               <input type="radio" className="sr-only" name={`${id}d`} checked={date === day} onChange={() => setChosen(date)} aria-label={`${longDate(date, lang)}, ${open(date) ? tx(`${open(date)} disponibles`, `${open(date)} open`) : tx('lleno', 'full')}`} />

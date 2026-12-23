@@ -34,22 +34,22 @@ export function Start() {
   return (
     <>
       <header className="on-dark bg-night text-white">
-        <div className="mx-auto flex max-w-5xl justify-end px-4 pt-2"><LangSwitch /></div>
-        <div className="mx-auto grid max-w-5xl items-center gap-x-12 gap-y-7 px-4 pb-9 pt-1 md:grid-cols-[1.1fr_1fr] md:pb-14 md:pt-6">
-          <img src={logo} alt="JR Climate Solutions, Air Conditioning, Veteran Owned Company" width={1283} height={465} className="mx-auto w-full max-w-88 md:max-w-none" />
-          <div>
-            <h1 tabIndex={-1} className="text-4xl sm:text-5xl">{tx('Pida su visita', 'Request a visit')}</h1>
-            <p className="mb-5 mt-3 max-w-md text-lg text-frost">{tx('Escoja el servicio y la hora. Le contestamos para confirmar.', 'Choose a service and a time. We reply to confirm.')}</p>
-            <Contact dark />
+        <div className="mx-auto grid max-w-5xl grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 px-4 pb-7 pt-4 md:items-center md:gap-x-12 md:pb-12 md:pt-8">
+          <img src={logo} alt="JR Climate Solutions, Air Conditioning, Veteran Owned Company" width={1283} height={465} className="w-full max-w-72 md:row-span-2 md:max-w-128" />
+          <div className="-mr-3 -mt-2 justify-self-end md:self-start"><LangSwitch /></div>
+          <div className="col-span-2 mt-5 md:col-span-1 md:col-start-2 md:mt-0 md:max-w-sm md:self-start">
+            <h1 tabIndex={-1} className="text-3xl sm:text-5xl">{tx('Pida su visita', 'Request a visit')}</h1>
+            <p className="mt-2 text-lg leading-snug text-frost">{tx('Escoja el servicio y la hora. Le contestamos para confirmar.', 'Choose a service and a time. We reply to confirm.')}</p>
           </div>
         </div>
       </header>
 
-      <main className="mx-auto max-w-5xl px-4 pb-32 pt-8 sm:pb-16 sm:pt-12">
+      <main className="mx-auto grid max-w-5xl grid-cols-1 gap-x-12 gap-y-10 px-4 pb-32 pt-7 sm:pb-16 sm:pt-12 lg:grid-cols-[minmax(0,1fr)_18rem]">
+        <div>
         <fieldset aria-describedby={error && !chosen ? `${name}e` : undefined}>
           <legend className="mb-4 text-2xl font-bold sm:text-3xl">{tx('¿Qué necesita?', 'What do you need?')}</legend>
           {shown.length === 0 && <Notice>{tx('Las solicitudes en línea están cerradas. Llámenos o escríbanos por WhatsApp.', 'Online requests are closed. Call us or write on WhatsApp.')}</Notice>}
-          <div className="grid grid-cols-1 items-start gap-3 md:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3">
             {shown.map((s, i) => {
               const on = s.id === draft.service
               const price = priceFor(s, on ? draft.units : 1, null)
@@ -80,7 +80,6 @@ export function Start() {
               )
             })}
           </div>
-          {!somePrices && shown.length > 0 && <p className="mt-4 text-soft">{priceText(priceFor(shown[0], 1, null), lang).main}</p>}
         </fieldset>
         {error && !chosen && <p id={`${name}e`} role="alert" className="mt-3 font-semibold text-bad">{tx('Escoja un servicio para continuar.', 'Choose a service to continue.')}</p>}
 
@@ -89,10 +88,16 @@ export function Start() {
             <Button className="w-full sm:w-auto sm:min-w-56" onClick={next}>{tx('Escoger día y hora', 'Choose a day and time')}</Button>
           </div>
         )}
-        <footer className="mt-12 border-t border-line pt-5 text-soft">
-          {names && <p>{tx('Visitamos', 'We visit')} {names}.</p>}
-          {license && <p>{tx('Licencia', 'License')} {license}</p>}
-        </footer>
+        </div>
+        <aside className="space-y-4 self-start border-t border-line pt-7 lg:border-0 lg:pt-1">
+          <h2 className="text-xl">{tx('¿Prefiere hablar con nosotros?', 'Would you rather talk to us?')}</h2>
+          <Contact />
+          <div className="text-soft">
+            {names && <p>{tx('Visitamos', 'We visit')} {names}.</p>}
+            {!somePrices && shown.length > 0 && <p>{priceText(priceFor(shown[0], 1, null), lang).main}</p>}
+            {license && <p>{tx('Licencia', 'License')} {license}</p>}
+          </div>
+        </aside>
       </main>
     </>
   )

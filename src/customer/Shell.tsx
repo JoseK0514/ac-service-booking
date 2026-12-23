@@ -10,28 +10,27 @@ import { Icon } from '../ui/Icon'
 import { PriceTag } from '../ui/PriceTag'
 import { unitCount } from '../ui/labels'
 
-export function Header({ back }: { back?: string }) {
+export function Header({ back, narrow }: { back?: string; narrow?: boolean }) {
   const { tx } = useLang()
   return (
     <header className="on-dark bg-night text-white">
-      <div className="mx-auto flex max-w-5xl items-center gap-2 px-4 py-2">
+      <div className={`mx-auto flex items-center gap-2 px-4 py-2 ${narrow ? 'max-w-2xl' : 'max-w-5xl'}`}>
         {back && <a href={`#${back}`} className="-ml-3 grid size-11 shrink-0 place-items-center rounded-control hover:bg-coal" aria-label={tx('Atrás', 'Back')}><Icon name="back" /></a>}
         <a href="#inicio" className="flex min-h-11 min-w-0 items-center"><img src={mark} alt={tx('JR Climate Solutions, inicio', 'JR Climate Solutions, home')} width={610} height={173} className="h-8 w-auto min-w-0 object-contain object-left" /></a>
-        <div className="ml-auto"><LangSwitch /></div>
+        <div className="-mr-3 ml-auto"><LangSwitch /></div>
       </div>
     </header>
   )
 }
 
-export function Contact({ dark }: { dark?: boolean }) {
+export function Contact() {
   const { state } = useStore()
   const { tx } = useLang()
   if (!state.settings.phone) return null
-  const look = dark ? 'dark' : 'secondary'
   return (
     <div className="flex flex-wrap gap-2 *:grow sm:*:grow-0">
-      <LinkButton look={look} icon="chat" href={whatsapp(state.settings.phone)}>WhatsApp</LinkButton>
-      <LinkButton look={look} icon="phone" href={`tel:${state.settings.phone}`}>{tx('Llamar', 'Call')}</LinkButton>
+      <LinkButton icon="chat" href={whatsapp(state.settings.phone)}>WhatsApp</LinkButton>
+      <LinkButton icon="phone" href={`tel:${state.settings.phone}`}>{tx('Llamar', 'Call')}</LinkButton>
     </div>
   )
 }

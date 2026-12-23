@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { copyWeek, newCode, publishWeek } from '../domain/bookings'
 import { holderOf } from '../domain/schedule'
-import { addDays, at, clock, dateOf, longDate, monday, range, shortDate } from '../domain/time'
+import { addDays, at, clock, dateOf, longDate, monday, range, weekRange } from '../domain/time'
 import type { Slot } from '../domain/types'
 import { useLang } from '../lang'
 import { useStore } from '../store'
@@ -35,7 +35,7 @@ export function Week({ onOpen }: { onOpen: (id: string) => void }) {
   return (
     <>
       <div className="mb-5 flex items-center justify-between gap-2">
-        <h1 tabIndex={-1} className="text-3xl sm:text-4xl">{shortDate(week, lang).replace(/^\S+\s/, '')} – {shortDate(addDays(week, 6), lang).replace(/^\S+\s/, '')}</h1>
+        <h1 tabIndex={-1} className="text-3xl sm:text-4xl">{weekRange(week, addDays(week, 6), lang)}</h1>
         <div className="flex">
           <button className="grid size-12 place-items-center rounded-control hover:bg-wash disabled:text-line" disabled={week <= thisWeek} aria-label={tx('Semana anterior', 'Previous week')} onClick={() => setWeek(addDays(week, -7))}><Icon name="back" /></button>
           <button className="grid size-12 place-items-center rounded-control hover:bg-wash" aria-label={tx('Semana siguiente', 'Next week')} onClick={() => setWeek(end)}><Icon name="next" /></button>
