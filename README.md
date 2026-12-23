@@ -139,11 +139,13 @@ Before real customers use the site, move the project to an organization for this
 
 ## Test site
 
-The Vercel project is `ac-service-booking`. Each push to the development branch updates [the test site](https://ac-service-booking-git-claude-l-b003cb-josekarlo-5933s-projects.vercel.app). Every address asks for a Vercel sign-in with access to the team.
+The Vercel project is `ac-service-booking`. Each push to the development branch updates [the test site](https://jrclimate.com). Every address asks for a Vercel sign-in with access to the team.
 
 - `api/` starts the server on Vercel. `vercel.json` sends every sign-in address to `api/auth.ts`.
-- The owner there is the made-up `dueno@example.com`. Ask for a link, then open the project's **Logs** in Vercel and look for `Owner sign-in link`.
-- `DATABASE_URL`, `AUTH_SECRET` and `OWNER_EMAIL` are saved in Vercel for preview builds only. The production build has no database until launch, so it opens with "No hay conexión".
+- jrclimate.com is registered at GoDaddy and uses Vercel's nameservers, so its records are edited in Vercel. It is linked to the development branch. At launch, link it to the production site and add `www`.
+- Resend sends the owner's links and alerts from `agenda@jrclimate.com`. Nobody reads replies to that address.
+- `OWNER_EMAIL` holds a temporary email for testing. Change it to the owner's before launch. A made-up email there would bounce and hurt the name's reputation.
+- The settings are saved in Vercel for preview builds only. Use a new `AUTH_SECRET` and a new `RESEND_API_KEY` for launch. The production build has no database until launch, so it opens with "No hay conexión".
 - The site signs in to Neon as `booking_site`. That role reads and writes rows, and cannot change or drop tables.
 
 ## Project references

@@ -11,14 +11,14 @@ Use the development branch of JoseK0514/ac-service-booking for this project.
 The current design is the React app in src/. Customer and owner screens save to Postgres through server/. npm run demo opens both with example data and no server.
 outputs/Alero-AC.html is the first prototype, kept for comparison. The PDF plan and design review predate both.
 Customers get only what customerView in src/domain/customer.ts returns. Test any new field for leaks in server/api.check.ts.
-A private test site runs on Vercel with the Neon development database. See README.md.
+A private test site runs at jrclimate.com on Vercel with the Neon development database. It sends real emails to the owner. See README.md.
 The owner signs in with a passkey or a one-time link (server/auth.ts). Check the session before reading anything for the owner.
 Each owner change is a named action in src/domain/owner.ts, checked in server/input.ts. Test it in server/owner.check.ts.
 A customer change that the owner must hear about is an alert in src/domain/alerts.ts. Emails never carry contact details. Test in server/alerts.check.ts.
 New requests pass the limits in server/limits.ts. A new place that stores customer details must also be cleared in src/domain/privacy.ts and named in src/customer/Privacy.tsx.
 Invoice rules live in src/domain/invoices.ts, with tests in invoices.test.ts. An issued invoice never changes: the owner voids it and makes another. The customer never gets a draft. Invoices and prices start without IVU; the owner types the percent and the payment method. Reminders are drafts that the owner sends.
 Photos open only through createPhotoApi in server/api.ts. Test it in server/photos.check.ts.
-The project has no production calendar, public address or outbound messages to customers.
+The project has no production site, production calendar or outbound messages to customers.
 
 ## Where to look
 
