@@ -2,11 +2,10 @@ import type { Lang, Price, Service } from './types.ts'
 
 const needsAmount = (type: Price['type']) => type === 'fixed' || type === 'from' || type === 'perUnit'
 
-export function priceFor(service: Service, units: number, town: string | null): Price {
-  const amount = (town ? service.townAmounts[town] : undefined) ?? service.amount
+export function priceFor(service: Service, units: number): Price {
   return {
     type: service.priceType,
-    amount: needsAmount(service.priceType) ? amount : null,
+    amount: needsAmount(service.priceType) ? service.amount : null,
     units: service.asksUnits ? units : 1,
     ivu: service.ivu,
     credited: service.credited,

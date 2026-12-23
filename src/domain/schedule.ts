@@ -75,7 +75,6 @@ export interface Option {
 }
 
 export interface Search {
-  town: string
   minutes: number
   now: number
   /** The owner may use any future window. Customers need notice. */
@@ -83,13 +82,13 @@ export interface Search {
   exceptJob?: string
 }
 
-export function options(state: State, { town, minutes, now, owner, exceptJob }: Search): Option[] {
+export function options(state: State, { minutes, now, owner, exceptJob }: Search): Option[] {
   const today = dateOf(now)
   const first = nextWorkDay(state, today)
   const last = addDays(today, state.settings.weeksAhead * 7)
   const deadline = replyDeadline(state, now)
   return state.published
-    .filter((s) => s.town === town && !state.closed.includes(s.date))
+    .filter((s) => !state.closed.includes(s.date))
     .filter((s) => (owner ? at(s.date, s.end) > now : s.date >= first && s.date <= last && at(s.date, s.start) > deadline))
     .sort((a, b) => a.date.localeCompare(b.date) || a.start - b.start)
     .flatMap((s) => {

@@ -6,6 +6,7 @@ import { go } from '../router'
 import { useStore } from '../store'
 import { Action, Check, Choices, Field, PhoneField } from '../ui/controls'
 import { floors } from '../ui/labels'
+import { TownField } from '../ui/TownField'
 import { PrivacyLink, Step, Trap } from './Shell'
 
 export function DetailsStep() {
@@ -19,6 +20,7 @@ export function DetailsStep() {
     name: d.name.trim().length > 1 ? '' : tx('Escriba su nombre.', 'Enter your name.'),
     phone: normalizePhone(d.phone) ? '' : tx('Escriba un teléfono de 10 números, como 787-555-0100.', 'Enter a 10-digit phone number, such as 787-555-0100.'),
     address: d.address.trim().length > 4 ? '' : tx('Escriba la calle y el número, o la carretera y el kilómetro.', 'Enter the street and number, or the road and kilometer.'),
+    town: d.town ? '' : tx('Escoja el pueblo.', 'Choose the town.'),
   }
   const show = (key: keyof typeof errors) => (tried ? errors[key] : '')
   const next = () => {
@@ -34,6 +36,7 @@ export function DetailsStep() {
         <Field label={tx('Nombre', 'Name')} autoComplete="name" value={d.name} onChange={(e) => set({ name: e.target.value })} error={show('name')} />
         <PhoneField label={tx('Teléfono', 'Phone')} autoComplete="tel" value={d.phone} onValue={(phone) => set({ phone })} error={show('phone')} />
         <Field label={tx('Dirección', 'Address')} autoComplete="street-address" value={d.address} onChange={(e) => set({ address: e.target.value })} error={show('address')} />
+        <TownField value={d.town} onValue={(town) => set({ town })} error={show('town')} />
         </div>
         <section className="space-y-4 border-t border-line pt-6">
         <div>

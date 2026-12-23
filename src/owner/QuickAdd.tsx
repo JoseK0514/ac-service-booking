@@ -20,7 +20,6 @@ export function QuickAdd({ slot, onClose }: { slot?: Slot; onClose: () => void }
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
   const picked = slot ?? free.find((s) => s.id === id)
-  const town = (s: Slot) => state.settings.towns.find((t) => t.id === s.town)?.name
 
   const submit = async (kind: 'block' | 'visit') => {
     if (!picked) return
@@ -37,7 +36,7 @@ export function QuickAdd({ slot, onClose }: { slot?: Slot; onClose: () => void }
       {!picked && <p className="font-medium">{tx('No quedan horas abiertas. Añade horas en Semana.', 'No open times left. Add times in Week.')}</p>}
       {!slot && free.length > 0 && (
         <>
-          <Choices legend={tx('¿Cuándo?', 'When?')} className="grid grid-cols-2" value={id} onChange={setId} items={free.slice(0, count).map((s) => ({ value: s.id, label: <span className="block first-letter:uppercase">{shortDate(s.date, lang)}</span>, note: <>{range(s.start, s.end)}<span className="block">{town(s)}</span></> }))} />
+          <Choices legend={tx('¿Cuándo?', 'When?')} className="grid grid-cols-2" value={id} onChange={setId} items={free.slice(0, count).map((s) => ({ value: s.id, label: <span className="block first-letter:uppercase">{shortDate(s.date, lang)}</span>, note: range(s.start, s.end) }))} />
           {free.length > count && <Button look="quiet" onClick={() => setCount(count + 12)}>{tx('Ver más horas', 'See more times')}</Button>}
         </>
       )}

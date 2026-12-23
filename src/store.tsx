@@ -15,7 +15,6 @@ export interface Draft {
   service: string | null
   units: number
   unitType: UnitType | null
-  town: string | null
   slots: Slot[]
   seenPrice: Price | null
   details: Details
@@ -27,10 +26,9 @@ export const newDraft = (): Draft => ({
   service: null,
   units: 1,
   unitType: null,
-  town: null,
   slots: [],
   seenPrice: null,
-  details: { name: '', phone: '', address: '', area: '', landmark: '', floor: null, gate: false },
+  details: { name: '', phone: '', address: '', area: '', town: '', landmark: '', floor: null, gate: false },
   trap: '',
 })
 

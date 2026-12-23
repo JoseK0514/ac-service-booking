@@ -21,17 +21,17 @@ const quiet = createAlerts({ pool, site: 'http://test', owners: [], mailer: null
 afterAll(() => pool.end())
 const api = createApi(pool, quiet, () => now)
 
-const slot = (date: string, hour: number): Slot => ({ id: `${date}-${hour}`, date, town: 'caguas', start: hour * 60, end: hour * 60 + 60 })
+const slot = (date: string, hour: number): Slot => ({ id: `${date}-${hour}`, date, start: hour * 60, end: hour * 60 + 60 })
 const [wed10, wed13, thu10] = [slot(WED, 10), slot(WED, 13), slot(THU, 10)]
 
 beforeEach(async () => {
   now = at(TUE, 9 * 60)
-  await pool.query('truncate jobs, openings, draft_weeks, closed_days, price_changes, services, towns cascade')
+  await pool.query('truncate jobs, openings, draft_weeks, closed_days, price_changes, services cascade')
   await update(pool, (s) => ({ ...s, settings: defaultSettings(), published: [wed10, wed13, thu10], drafts: { '2027-02-08': [{ ...slot('2027-02-09', 8), id: 'secret-draft' }] } }), now)
 })
 
-const details = { name: 'Ana Demo', phone: '787-555-0177', address: 'Calle Prueba 5', area: 'Urb. Demo', landmark: 'Casa azul', floor: null, gate: false }
-const form = (opening = wed10.id, extra = {}) => ({ action: 'submit', key: b.newCode(), lang: 'es', service: 'install', town: 'caguas', units: 1, unitType: null, opening, details, seenPrice: priceFor(defaultSettings().services[0], 1, 'caguas'), ...extra })
+const details = { name: 'Ana Demo', phone: '787-555-0177', address: 'Calle Prueba 5', area: 'Urb. Demo', town: 'Caguas', landmark: 'Casa azul', floor: null, gate: false }
+const form = (opening = wed10.id, extra = {}) => ({ action: 'submit', key: b.newCode(), lang: 'es', service: 'install', units: 1, unitType: null, opening, details, seenPrice: priceFor(defaultSettings().services[0], 1), ...extra })
 
 const raw = (body: string, headers: Record<string, string> = { 'content-type': 'application/json' }) => api(new Request('http://test/api/booking', { method: 'POST', headers, body }))
 const post = async (body: unknown) => (await (await raw(JSON.stringify(body))).json()) as Reply
@@ -53,7 +53,7 @@ it('shows open and busy times to everyone, and nothing about people', async () =
   const sent = JSON.stringify(reply)
   for (const secret of [code, job.id, job.key, 'Ana', '5550177', 'Calle Prueba', 'Urb. Demo', 'Casa azul', 'Nota', 'secret-draft', 'secret-log']) expect(sent).not.toContain(secret)
   expect(reply.state.published).toHaveLength(3)
-  expect(reply.state.jobs.flatMap((j) => j.slots)).toEqual([{ id: '', date: WED, town: '', start: 600, end: 660 }])
+  expect(reply.state.jobs.flatMap((j) => j.slots)).toEqual([{ id: '', date: WED, start: 600, end: 660 }])
 })
 
 it('shows one visit per private link, without the owner’s records', async () => {
@@ -120,7 +120,7 @@ it('opening the page after the deadline shows it late without writing', async ()
 })
 
 it('a call request needs no time and keeps no price from the browser', async () => {
-  const reply = await post({ action: 'call', key: b.newCode(), lang: 'en', service: 'repair', town: 'nowhere', units: 1, unitType: null, name: 'Eva Demo', phone: '787-555-0199', bestTime: 'morning', price: { amount: 1 }, status: 'confirmed' })
+  const reply = await post({ action: 'call', key: b.newCode(), lang: 'en', service: 'repair', units: 1, unitType: null, name: 'Eva Demo', phone: '787-555-0199', bestTime: 'morning', price: { amount: 1 }, status: 'confirmed' })
   expect(mine(reply)[0]).toMatchObject({ status: 'call', town: '', slots: [], bestTime: 'morning', price: { amount: null } })
 })
 
@@ -145,7 +145,9 @@ it('refuses anything unexpected and saves nothing', async () => {
   // A form on another website can only send other content types.
   expect((await raw(JSON.stringify(form()), { 'content-type': 'text/plain' })).status).toBe(415)
   expect((await api(new Request('http://test/api/booking', { method: 'DELETE' }))).status).toBe(405)
-  expect((await post(form(wed10.id, { town: 'nowhere' }))).problem).toBe('taken')
+  // The town comes from the list, never as free text.
+  expect((await raw(JSON.stringify(form(wed10.id, { details: { ...details, town: 'nowhere' } })))).status).toBe(400)
+  expect((await post(form(wed10.id, { details: { ...details, town: '' } }))).problem).toBe('missing')
   expect((await post(form('nothing'))).problem).toBe('taken')
   expect((await read(pool)).jobs).toEqual([])
 })
@@ -163,7 +165,7 @@ it('a database failure says nothing about the customer', async () => {
 // Spam limits
 const guarded = createApi(pool, quiet, () => now, createLimits('a secret for these checks'))
 const phoneNo = (n: number) => ({ ...details, phone: `787-555-0${100 + n}` })
-const callForm = (n: number, extra = {}) => ({ action: 'call', key: b.newCode(), lang: 'es', service: null, town: '', units: 1, unitType: null, name: 'Eva Demo', phone: phoneNo(n).phone, bestTime: '', trap: '', ...extra })
+const callForm = (n: number, extra = {}) => ({ action: 'call', key: b.newCode(), lang: 'es', service: null, units: 1, unitType: null, name: 'Eva Demo', phone: phoneNo(n).phone, bestTime: '', trap: '', ...extra })
 const from = async (ip: string, body: unknown) =>
   (await (await guarded(new Request('http://test/api/booking', { method: 'POST', headers: { 'content-type': 'application/json', 'x-real-ip': ip }, body: JSON.stringify(body) }))).json()) as Reply
 
@@ -219,7 +221,7 @@ it('erases old customers when anyone opens the page, and their link closes', asy
   now = late
   expect(mine(await get(code))).toEqual([])
   const [job] = (await read(pool)).jobs
-  expect(job).toMatchObject({ name: '', phone: '', address: '', area: '', landmark: '', key: '', status: 'declined', service: 'install' })
+  expect(job).toMatchObject({ name: '', phone: '', address: '', area: '', town: 'Caguas', landmark: '', key: '', status: 'declined', service: 'install' })
   expect(job.slots[0].id).toBe(wed10.id)
   const all = JSON.stringify((await pool.query('select j.*, h.what from jobs j join job_history h on h.job = j.id')).rows)
   for (const secret of ['Ana', '5550177', 'Calle Prueba', 'Casa azul', code]) expect(all).not.toContain(secret)

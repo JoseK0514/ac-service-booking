@@ -33,7 +33,7 @@ In the example preview, the bar at the top switches between **Cliente** and **Du
 | Colors, lettering, corners and motion | `src/styles.css`. The rules for the look are at the top. |
 | Wording on a screen | That screen's file. Spanish and English sit side by side in `tx('...', '...')`. |
 | WhatsApp messages | `src/messages.ts` |
-| Example services, towns, hours and people | `src/domain/seed.ts` |
+| Example services, hours and people | `src/domain/seed.ts` |
 | Booking rules | `src/domain/`, then run `npm test` |
 | Database tables | `db/`. Add a new numbered file for each change. |
 | What a customer can do and see | `src/domain/customer.ts`, then run `npm run test:db` |
@@ -56,12 +56,14 @@ Prices are not in the code. The owner enters them in **Ajustes**, and every scre
 - The owner's choice of how long to keep customer details, in **Ajustes**. Until then nothing is erased by itself.
 - Daily backups. Check that the notice still says how long they hold old details.
 - Reading the owner's own calendar.
-- The owner's real services, towns, hours, prices, phone and license.
+- The owner's real services, hours, prices, phone and license.
 
 ## How the customer side works
 
+- Hours and prices are the same in every town. The customer chooses the town as part of the address, from the list in `src/domain/towns.ts`.
+- The database still has the tables `towns` and `town_prices` and the `town` columns of the hours. Nothing uses them since `db/007_town_in_address.sql`.
 - The browser talks to one address, `/api/booking`. The server code is in `server/api.ts`.
-- Everyone gets the services, open times and busy times. Busy times carry no name, town or reason.
+- Everyone gets the services, open times and busy times. Busy times carry no name or reason.
 - A private link adds the one visit it belongs to. Owner notes, history and quotes stay on the server.
 - After a lost answer, sending again returns the same visit.
 - The screens are the same in both versions. `src/LiveStore.tsx` talks to the server, and `src/DemoStore.tsx` keeps example data.

@@ -2,10 +2,10 @@ import { blankBilling } from './invoices.ts'
 import { blankJob, newCode } from './bookings.ts'
 import { priceFor } from './pricing.ts'
 import { isWorkDay, nextWorkDay } from './schedule.ts'
-import { addDays, at, dateOf, HOUR, monday, weekday } from './time.ts'
+import { addDays, at, dateOf, HOUR, monday } from './time.ts'
 import type { Job, Service, Settings, Slot, State } from './types.ts'
 
-// Example data for the preview. Services, towns, hours and people are made up.
+// Example data for the preview. Services, hours and people are made up.
 // Prices stay blank: the owner types them in Ajustes.
 
 const service = (id: string, es: [string, string], en: [string, string], rest: Partial<Service>): Service => ({
@@ -15,7 +15,6 @@ const service = (id: string, es: [string, string], en: [string, string], rest: P
   about: { es: es[1], en: en[1] },
   priceType: null,
   amount: null,
-  townAmounts: {},
   ivu: null,
   credited: false,
   covers: { es: '', en: '' },
@@ -39,10 +38,6 @@ export const defaultSettings = (): Settings => ({
   workDays: [1, 2, 3, 4, 5],
   keepMonths: null,
   billing: blankBilling(),
-  towns: [
-    { id: 'caguas', name: 'Caguas', on: true },
-    { id: 'carolina', name: 'Carolina', on: true },
-  ],
   services: [
     service('install', ['Instalar un aire', 'Visitamos, medimos el espacio y preparamos la cotización.'], ['Install an AC', 'We visit, measure the space and prepare a quote.'], { asksUnits: true, extraUnitMinutes: 15 }),
     service('replace', ['Reemplazar un aire', 'Revisamos la unidad actual y le recomendamos el reemplazo.'], ['Replace an AC', 'We check the current unit and recommend a replacement.'], { asksUnits: true, extraUnitMinutes: 15 }),
@@ -54,14 +49,11 @@ export const defaultSettings = (): Settings => ({
 
 const WINDOWS = [8, 10, 13, 15].map((h) => [h * 60, (h + 1) * 60] as const)
 
-function weekOf(start: string, closed: string[]): Slot[] {
-  return Array.from({ length: 5 }, (_, i) => addDays(start, i))
+function weekOf(first: string, closed: string[]): Slot[] {
+  return Array.from({ length: 5 }, (_, i) => addDays(first, i))
     .filter((date) => !closed.includes(date))
     .flatMap((date) =>
-      WINDOWS.map(([from, to]) => {
-        const town = (weekday(date) + (from >= 720 ? 1 : 0)) % 2 ? 'caguas' : 'carolina'
-        return { id: newCode(8), date, town, start: from, end: to }
-      }),
+      WINDOWS.map(([start, end]) => ({ id: newCode(8), date, start, end })),
     )
 }
 
@@ -83,16 +75,16 @@ export function seed(realNow: number): State {
   const after = nextWorkDay(base, next)
   const person = (name: string, phone: string, address: string, area: string, rest: Partial<Job>) => {
     const s = settings.services.find((x) => x.id === rest.service)
-    return blankJob(now, { name, phone, address, area, town: rest.slots?.[0]?.town ?? 'caguas', price: s ? priceFor(s, rest.units ?? 1, null) : null, ...rest })
+    return blankJob(now, { name, phone, address, area, price: s ? priceFor(s, rest.units ?? 1) : null, ...rest })
   }
   state.jobs = [
     person('Marisol Vega', '+17875550111', 'Calle Ejemplo 12', 'Urb. Villa Demo', { service: 'install', status: 'confirmed', slots: [slot(day, 1)], units: 2, unitType: 'split', floor: 'second', gate: true, landmark: 'Portón blanco al lado del parque', createdAt: now - 40 * HOUR }),
     person('Héctor Rosa', '+17875550122', 'Carr. Ejemplo Km 3.4', 'Bo. Muestra', { service: 'repair', status: 'confirmed', slots: [slot(day, 2)], unitType: 'split', floor: 'first', createdAt: now - 30 * HOUR }),
     person('Luz Marrero', '+17875550133', 'Calle Modelo 8', 'Urb. Prueba', { service: 'clean', status: 'requested', slots: [slot(next, 1)], units: 2, unitType: 'split', floor: 'first', replyBy: at(day, 12 * 60), createdAt: now - 14 * HOUR }),
     person('Iván Colón', '+17875550144', 'Cond. Demo, Apt. 4B', 'Ave. Ejemplo', { service: 'replace', status: 'requested', slots: [slot(after, 0)], unitType: 'central', floor: 'apartment', gate: true, replyBy: at(day, 19 * 60), createdAt: now - HOUR }),
-    person('Nilda Torres', '+17875550155', '', '', { service: 'repair', status: 'call', source: 'call', bestTime: 'morning', town: 'caguas', createdAt: now - 2 * HOUR }),
+    person('Nilda Torres', '+17875550155', '', '', { service: 'repair', status: 'call', source: 'call', bestTime: 'morning', createdAt: now - 2 * HOUR }),
     person('Rafael Ortiz', '+17875550166', 'Calle Muestra 31', 'Urb. Demo', { service: 'install', status: 'completed', slots: [], quote: 'sent', quoteAt: now - 72 * HOUR, createdAt: now - 200 * HOUR }),
-    blankJob(now, { status: 'blocked', source: 'block', slots: [slot(next, 3)], town: slot(next, 3).town }),
+    blankJob(now, { status: 'blocked', source: 'block', slots: [slot(next, 3)] }),
   ]
   return state
 }

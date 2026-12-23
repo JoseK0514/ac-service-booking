@@ -129,9 +129,8 @@ export function invoiceAct(state: State, a: InvoiceAction, now: number): Answer 
       // Another device may have changed a line or the tax since the owner looked.
       if (cents(totals(old).total) !== cents(a.total)) return no('price-changed')
       const number = Math.max(billing.firstNumber, ...state.invoices.map((i) => (i.number ?? 0) + 1))
-      const town = state.settings.towns.find((t) => t.id === job.town)?.name
       return swap(
-        { ...old, status: 'issued', number, taxRate: old.ivu === 'none' ? null : old.taxRate, lang: job.lang, to: { name: job.name, address: [job.address, job.area, job.address && town].filter(Boolean).join(', ') }, issued: today, due: addDays(today, old.days) },
+        { ...old, status: 'issued', number, taxRate: old.ivu === 'none' ? null : old.taxRate, lang: job.lang, to: { name: job.name, address: [job.address, job.area, job.address && job.town].filter(Boolean).join(', ') }, issued: today, due: addDays(today, old.days) },
         { es: `Emitiste la factura ${number}.`, en: `You issued invoice ${number}.` },
       )
     }

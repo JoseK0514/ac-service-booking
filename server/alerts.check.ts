@@ -41,19 +41,19 @@ const alerts = make()
 const customers = createApi(pool, alerts, () => now)
 const owner = createOwnerApi(pool, { signedIn: async () => true, site: SITE }, alerts, () => now)
 
-const slot = (date: string, hour: number): Slot => ({ id: `${date}-${hour}`, date, town: 'caguas', start: hour * 60, end: hour * 60 + 60 })
+const slot = (date: string, hour: number): Slot => ({ id: `${date}-${hour}`, date, start: hour * 60, end: hour * 60 + 60 })
 const [wed10, wed13, thu10] = [slot('2027-02-03', 10), slot('2027-02-03', 13), slot('2027-02-04', 10)]
 beforeEach(async () => {
   now = at(TUE, 9 * 60)
   sent.length = canceled.length = 0
   trouble = () => null
   work = []
-  await pool.query('truncate jobs, openings, draft_weeks, closed_days, price_changes, services, towns cascade')
+  await pool.query('truncate jobs, openings, draft_weeks, closed_days, price_changes, services cascade')
   await update(pool, (s) => ({ ...s, settings: defaultSettings(), published: [wed10, wed13, thu10], drafts: {} }), now)
 })
 
-const details = { name: 'Ana Demo', phone: '787-555-0177', address: 'Calle Prueba 5', area: 'Urb. Demo', landmark: 'Casa azul', floor: null, gate: false }
-const form = () => ({ action: 'submit', key: b.newCode(), lang: 'en', service: 'install', town: 'caguas', units: 1, unitType: null, opening: wed10.id, details, seenPrice: priceFor(defaultSettings().services[0], 1, 'caguas') })
+const details = { name: 'Ana Demo', phone: '787-555-0177', address: 'Calle Prueba 5', area: 'Urb. Demo', town: 'Caguas', landmark: 'Casa azul', floor: null, gate: false }
+const form = () => ({ action: 'submit', key: b.newCode(), lang: 'en', service: 'install', units: 1, unitType: null, opening: wed10.id, details, seenPrice: priceFor(defaultSettings().services[0], 1) })
 const post = async (body: unknown, api = customers) => {
   const reply = (await (await api(new Request(`${SITE}/api`, { method: 'POST', headers: { 'content-type': 'application/json', origin: SITE }, body: JSON.stringify(body) }))).json()) as Reply
   await settle()
@@ -99,7 +99,7 @@ it('opening Today stops the second email. Another screen, or a phone left alone,
 
 it('answering a job stops its second email only', async () => {
   const code = await book()
-  await post({ action: 'call', key: b.newCode(), lang: 'es', service: null, town: '', units: 1, unitType: null, name: 'Eva Demo', phone: '787-555-0190', bestTime: '' })
+  await post({ action: 'call', key: b.newCode(), lang: 'es', service: null, units: 1, unitType: null, name: 'Eva Demo', phone: '787-555-0190', bestTime: '' })
   expect(subjects()).toEqual(['Solicitud nueva: Instalar un aire en Caguas', 'Piden que los llames: visita'])
   await post({ action: 'confirm', id: (await jobOf(code)).id, opening: wed10.id }, owner)
   expect(canceled).toEqual(['mail-1', 'mail-2'])
@@ -129,7 +129,7 @@ it('sends the reminder even when the owner already saw the request', async () =>
 })
 
 it('a call has no deadline, and a deadline under an hour away gets no reminder', async () => {
-  await post({ action: 'call', key: b.newCode(), lang: 'es', service: null, town: '', units: 1, unitType: null, name: 'Eva Demo', phone: '787-555-0190', bestTime: '' })
+  await post({ action: 'call', key: b.newCode(), lang: 'es', service: null, units: 1, unitType: null, name: 'Eva Demo', phone: '787-555-0190', bestTime: '' })
   await update(pool, (s) => ({ ...s, settings: { ...s.settings, replyBy: 9 * 60 + 45 } }), now)
   await book()
   expect(sent.filter((m) => m.key?.endsWith('-3'))).toEqual([])

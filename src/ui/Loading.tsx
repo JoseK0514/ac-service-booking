@@ -61,7 +61,7 @@ export function CustomerLoading({ kind }: { kind: 'start' | 'step' | 'visit' }) 
             <Card className="mt-8 space-y-6"><div><Lines /></div><div><Lines /></div></Card>
           </>
         ) : (
-          <><Bone className="h-[3px] w-full" /><Bone className="mt-6 h-8 w-64 max-w-full" /><div className="mt-7 grid grid-cols-2 gap-2">{[0, 1, 2, 3].map((i) => <Bone key={i} className="h-12" />)}</div></>
+          <><Bone className="h-[3px] w-full" /><Bone className="mt-6 h-8 w-64 max-w-full" /><Bone className="mt-6 h-4 w-72 max-w-full" /><div className="mt-14 grid grid-cols-5 gap-2">{Array.from({ length: 15 }, (_, i) => <Bone key={i} className="h-14" />)}</div></>
         )}
         {wait}
       </main>

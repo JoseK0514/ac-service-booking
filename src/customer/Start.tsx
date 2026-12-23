@@ -20,8 +20,8 @@ export function Start() {
   const { services, license, urgentHours, phone } = state.settings
   const shown = services.filter((s) => s.on)
   const chosen = shown.find((s) => s.id === draft.service)
-  const somePrices = shown.some((s) => hasPrice(priceFor(s, 1, null)))
-  const unpriced = shown.find((s) => !hasPrice(priceFor(s, 1, null)))
+  const somePrices = shown.some((s) => hasPrice(priceFor(s, 1)))
+  const unpriced = shown.find((s) => !hasPrice(priceFor(s, 1)))
 
   const next = () => {
     if (!chosen) {
@@ -29,8 +29,8 @@ export function Start() {
       document.getElementById(`${name}0`)?.focus()
       return
     }
-    // The town or the units may have changed the visit, so the time is asked again.
-    setDraft({ slots: [], seenPrice: priceFor(chosen, draft.units, draft.town) })
+    // The units may have changed the visit, so the time is asked again.
+    setDraft({ slots: [], seenPrice: priceFor(chosen, draft.units) })
     go('hora')
   }
 
@@ -54,7 +54,7 @@ export function Start() {
           <div role="radiogroup" aria-labelledby={`${name}t`} aria-describedby={error && !chosen ? `${name}e` : undefined} className="enter space-y-3">
             {shown.map((s, i) => {
               const on = s.id === draft.service
-              const price = priceFor(s, on ? draft.units : 1, null)
+              const price = priceFor(s, on ? draft.units : 1)
               return (
                 <div key={s.id} className={`card overflow-clip transition-[border-color,box-shadow] duration-160 ease-snap has-[>label>input:focus-visible]:outline-3 has-[>label>input:focus-visible]:outline-offset-2 has-[>label>input:focus-visible]:outline-blue ${on ? 'border-blue! shadow-[0_0_0_1px_var(--color-blue)]!' : 'hover:border-edge'}`}>
                   <label className={`flex items-center gap-4 px-4 py-3 transition-colors duration-160 ease-snap ${on ? 'bg-tint' : 'active:bg-canvas'}`}>
@@ -82,7 +82,7 @@ export function Start() {
             })}
           </div>
           {error && !chosen && <p id={`${name}e`} role="alert" className="pt-3 font-medium text-bad">{tx('Escoja un servicio para continuar.', 'Choose a service to continue.')}</p>}
-          {unpriced && <p className="pt-4 text-label text-soft">{somePrices ? tx('Si un servicio no muestra precio, le confirmamos el costo antes de la visita.', 'If a service shows no price, we confirm the cost before the visit.') : priceText(priceFor(unpriced, 1, null), lang).main}</p>}
+          {unpriced && <p className="pt-4 text-label text-soft">{somePrices ? tx('Si un servicio no muestra precio, le confirmamos el costo antes de la visita.', 'If a service shows no price, we confirm the cost before the visit.') : priceText(priceFor(unpriced, 1), lang).main}</p>}
           {shown.length > 0 && <Action onClick={next}>{tx('Escoger día y hora', 'Choose a day and time')}</Action>}
         </div>
       </main>

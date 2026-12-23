@@ -11,7 +11,6 @@ export interface Service {
   about: Text
   priceType: PriceType | null
   amount: number | null
-  townAmounts: Record<string, number>
   ivu: 'included' | 'added' | null
   credited: boolean
   covers: Text
@@ -31,17 +30,10 @@ export interface Price {
   covers: Text
 }
 
-export interface Town {
-  id: string
-  name: string
-  on: boolean
-}
-
 /** One published arrival window. It takes one visit. Times are minutes after midnight. */
 export interface Slot {
   id: string
   date: string
-  town: string
   start: number
   end: number
 }
@@ -69,6 +61,7 @@ export interface Details {
   phone: string
   address: string
   area: string
+  town: string
   landmark: string
   floor: Floor | null
   gate: boolean
@@ -91,7 +84,6 @@ export interface Job extends Details {
   status: Status
   source: 'web' | 'quick' | 'block' | 'call'
   service: string | null
-  town: string
   units: number
   unitType: UnitType | null
   /** Copies of the chosen windows, so a later week edit never moves a visit. */
@@ -181,7 +173,6 @@ export interface Settings {
   /** Months to keep a customer's details. Null until the owner chooses. */
   keepMonths: number | null
   billing: Billing
-  towns: Town[]
   services: Service[]
   priceLog: { at: number; service: string; from: string; to: string }[]
 }

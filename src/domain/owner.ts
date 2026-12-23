@@ -8,8 +8,8 @@ import type { Job, Lang, QuoteResult, Service, Settings, Slot, State } from './t
 
 // Everything the owner can do. The server and the example preview both use this file.
 
-export type JobFields = Partial<Pick<Job, 'name' | 'phone' | 'address' | 'area' | 'landmark' | 'note' | 'pin'>> & { service?: string }
-export type Business = Pick<Settings, 'phone' | 'license' | 'urgentHours' | 'towns' | 'replyBefore' | 'replyBy' | 'replyNextDay' | 'travel' | 'keepMonths'>
+export type JobFields = Partial<Pick<Job, 'name' | 'phone' | 'address' | 'area' | 'town' | 'landmark' | 'note' | 'pin'>> & { service?: string }
+export type Business = Pick<Settings, 'phone' | 'license' | 'urgentHours' | 'replyBefore' | 'replyBy' | 'replyNextDay' | 'travel' | 'keepMonths'>
 
 /** "opening" is the time the owner was looking at. If the customer moved it since, nothing is saved. */
 export type OwnerAction =
@@ -41,7 +41,6 @@ export function ownerAct(input: State, a: OwnerAction, now: number): OwnerResult
   const ok = (next: State): OwnerResult => ({ ok: true, state: next })
   // A phone that lost our answer sends the same thing again. Say yes without doing it twice.
   const done = ok(state)
-  const known = (ids: string[]) => ids.every((id) => state.settings.towns.some((t) => t.id === id))
 
   if ('id' in a) return onJob(state, a, now)
   switch (a.action) {
@@ -61,20 +60,16 @@ export function ownerAct(input: State, a: OwnerAction, now: number): OwnerResult
       return ok(withDraft(state, a.week, null))
     case 'day': {
       const draft = state.drafts[a.week]
-      if (!draft || !known(a.slots.map((s) => s.town))) return no('not-allowed')
+      if (!draft) return no('not-allowed')
       return ok(withDraft(state, a.week, [...draft.filter((s) => s.date !== a.date), ...a.slots]))
     }
     case 'publish':
       // Publishes what the owner saw in the preview, even if another device changed the draft since.
-      return !known(a.slots.map((s) => s.town)) ? no('not-allowed') : ok(publishWeek(withDraft(state, a.week, a.slots), a.week, now))
+      return ok(publishWeek(withDraft(state, a.week, a.slots), a.week, now))
     case 'service':
-      return !known(Object.keys(a.service.townAmounts)) ? no('not-allowed') : ok(saveService(state, a.service, a.lang, now))
-    case 'business': {
-      // Towns can be turned off, never dropped: old visits still name them.
-      const { towns } = a.business
-      if (!state.settings.towns.every((t) => towns.some((x) => x.id === t.id)) || !towns.some((t) => t.on)) return no('not-allowed')
+      return ok(saveService(state, a.service, a.lang, now))
+    case 'business':
       return ok(eraseOld({ ...state, settings: { ...state.settings, ...a.business } }, now))
-    }
     default:
       return invoiceAct(state, a, now)
   }
@@ -105,7 +100,7 @@ function onJob(state: State, a: Extract<OwnerAction, { id: string }>, now: numbe
       if (asked) return no('not-allowed')
       if (a.action === 'offer' ? job.proposal?.slots[0].id === a.opening : job.status === 'confirmed' && job.slots[0].id === a.opening) return done
       const slot = state.published.find((s) => s.id === a.opening)
-      const choice = slot && options(state, { town: slot.town, minutes: jobMinutes(state, job), now, owner: true, exceptJob: job.id }).find((o) => o.slots[0].id === slot.id)
+      const choice = slot && options(state, { minutes: jobMinutes(state, job), now, owner: true, exceptJob: job.id }).find((o) => o.slots[0].id === slot.id)
       if (!choice?.free) return no('taken')
       return (a.action === 'offer' ? offer : schedule)(state, job.id, choice.slots, now)
     }
@@ -145,8 +140,7 @@ function withDraft(state: State, week: string, slots: Slot[] | null): State {
 function saveService(state: State, service: Service, lang: Lang, now: number): State {
   const { settings } = state
   const old = settings.services.find((s) => s.id === service.id)
-  const describe = (s: Service) =>
-    [priceLine(priceFor(s, 1, null), lang), ...Object.entries(s.townAmounts).map(([id, amount]) => `${settings.towns.find((t) => t.id === id)?.name}: ${amount}`)].join('. ')
+  const describe = (s: Service) => priceLine(priceFor(s, 1), lang)
   const [from, to] = [old ? describe(old) : '', describe(service)]
   return {
     ...state,

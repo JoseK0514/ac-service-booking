@@ -48,7 +48,7 @@ export function InvoiceEditor({ id, job, draft, customer, onClose }: { id: strin
     return (
       <Sheet title={tx('Así la recibe el cliente', 'What the customer gets')} onClose={() => setMode('edit')} footer={<><Button look="secondary" onClick={() => setMode('edit')}>{tx('Volver', 'Go back')}</Button><Button onClick={() => save({ action: 'issueInvoice', invoice: id, total })}>{tx(`Emitir factura ${next}`, `Issue invoice ${next}`)}</Button></>}>
         <p className="mb-4">{tx('Después de emitirla no se puede cambiar. Si tiene un error, la anulas y haces otra.', 'Once issued it can’t change. If something is wrong, you void it and make another.')}</p>
-        <InvoicePaper level={3} settings={state.settings} invoice={{ ...body, id, job: job.id, number: next, status: 'draft', lang: job.lang, to: { name: job.name, address: [job.address, job.area, job.address && state.settings.towns.find((t) => t.id === job.town)?.name].filter(Boolean).join(', ') }, issued: null, due: null, payments: [], reminded: null, createdAt: 0 }} />
+        <InvoicePaper level={3} settings={state.settings} invoice={{ ...body, id, job: job.id, number: next, status: 'draft', lang: job.lang, to: { name: job.name, address: [job.address, job.area, job.address && job.town].filter(Boolean).join(', ') }, issued: null, due: null, payments: [], reminded: null, createdAt: 0 }} />
       </Sheet>
     )
 

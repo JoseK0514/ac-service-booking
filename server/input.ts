@@ -2,6 +2,7 @@ import type { CustomerAction } from '../src/domain/customer.ts'
 import type { Business, JobFields, OwnerAction } from '../src/domain/owner.ts'
 import { KEEP_CHOICES } from '../src/domain/privacy.ts'
 import { addDays, monday } from '../src/domain/time.ts'
+import { isTown } from '../src/domain/towns.ts'
 import type { InvoiceAction } from '../src/domain/invoices.ts'
 import type { Billing, Details, Floor, InvoiceBody, Lang, PayMethod, Price, PriceType, QuoteResult, Service, Slot, UnitType } from '../src/domain/types.ts'
 
@@ -42,10 +43,18 @@ function details(value: unknown): Details {
     phone: text(d.phone, 30),
     address: text(d.address, 200),
     area: text(d.area, 120),
+    town: town(d.town),
     landmark: text(d.landmark, 200),
     floor: oneOf<Floor | null>(d.floor, ['first', 'second', 'apartment', null]),
     gate: flag(d.gate),
   }
+}
+
+/** From the list, so nobody can write something else where emails and old records show the town. */
+function town(value: unknown): string {
+  const name = text(value, 40)
+  if (name && !isTown(name)) throw new BadInput('town')
+  return name
 }
 
 /** Only compared with the current price. It is never saved. */
@@ -68,9 +77,9 @@ export function readAction(value: unknown): CustomerAction {
   const v = fields(value)
   switch (v.action) {
     case 'submit':
-      return { action: 'submit', key: key(v.key), lang: lang(v.lang), service: text(v.service, 64), town: text(v.town, 64), units: units(v.units), unitType: unitType(v.unitType), opening: text(v.opening, 64), details: details(v.details), seenPrice: price(v.seenPrice), trap: text(v.trap ?? '', 500) }
+      return { action: 'submit', key: key(v.key), lang: lang(v.lang), service: text(v.service, 64), units: units(v.units), unitType: unitType(v.unitType), opening: text(v.opening, 64), details: details(v.details), seenPrice: price(v.seenPrice), trap: text(v.trap ?? '', 500) }
     case 'call':
-      return { action: 'call', key: key(v.key), lang: lang(v.lang), service: v.service === null ? null : text(v.service, 64), town: text(v.town, 64), units: units(v.units), unitType: unitType(v.unitType), name: text(v.name, 80), phone: text(v.phone, 30), bestTime: oneOf(v.bestTime, ['', 'morning', 'afternoon']), trap: text(v.trap ?? '', 500) }
+      return { action: 'call', key: key(v.key), lang: lang(v.lang), service: v.service === null ? null : text(v.service, 64), units: units(v.units), unitType: unitType(v.unitType), name: text(v.name, 80), phone: text(v.phone, 30), bestTime: oneOf(v.bestTime, ['', 'morning', 'afternoon']), trap: text(v.trap ?? '', 500) }
     case 'answer':
       return { action: 'answer', code: key(v.code), accept: flag(v.accept), opening: text(v.opening, 64) }
     case 'change':
@@ -126,7 +135,7 @@ const amount = (value: unknown) => {
 function slots(value: unknown, from: string, to: string): Slot[] {
   const all = unique(list(value, 100, (v) => {
     const s = fields(v)
-    const slot = { id: id(s.id), date: day(s.date), town: id(s.town), start: whole(s.start, 0, 1439), end: whole(s.end, 1, 1440) }
+    const slot = { id: id(s.id), date: day(s.date), start: whole(s.start, 0, 1439), end: whole(s.end, 1, 1440) }
     if (slot.start >= slot.end || slot.date < from || slot.date > to) throw new BadInput('time')
     return slot
   }))
@@ -145,7 +154,6 @@ function service(value: unknown): Service {
     covers: both(s.covers, 300),
     priceType,
     amount: s.amount === null ? null : amount(s.amount),
-    townAmounts: Object.fromEntries(Object.entries(fields(s.townAmounts)).map(([town, a]) => [id(town), amount(a)])),
     ivu: oneOf<Service['ivu']>(s.ivu, ['included', 'added', null]),
     credited: flag(s.credited),
     minutes: whole(s.minutes, 15, 999),
@@ -153,7 +161,7 @@ function service(value: unknown): Service {
     asksUnits: flag(s.asksUnits),
     urgent: flag(s.urgent),
   }
-  const priced = result.amount !== null || Object.keys(result.townAmounts).length > 0
+  const priced = result.amount !== null
   if (!result.name.es || (priced && !['fixed', 'from', 'perUnit'].includes(priceType!))) throw new BadInput('service')
   return result
 }
@@ -164,12 +172,6 @@ function business(value: unknown): Business {
     phone: ownPhone(b.phone),
     license: text(b.license, 60),
     urgentHours: text(b.urgentHours, 120),
-    towns: unique(list(b.towns, 100, (v) => {
-      const t = fields(v)
-      const town = { id: id(t.id), name: text(t.name, 60), on: flag(t.on) }
-      if (!town.name) throw new BadInput('town')
-      return town
-    })),
     replyBefore: whole(b.replyBefore, 0, 1439),
     replyBy: whole(b.replyBy, 0, 1439),
     replyNextDay: whole(b.replyNextDay, 0, 1439),
@@ -185,7 +187,8 @@ const ownPhone = (value: unknown) => {
 const LIMITS = { name: 80, phone: 30, address: 200, area: 120, landmark: 200, note: 1000, pin: 500, service: 64 }
 function jobFields(value: unknown): JobFields {
   const f = fields(value)
-  return Object.fromEntries(Object.entries(LIMITS).flatMap(([name, max]) => (f[name] === undefined ? [] : [[name, text(f[name], max)]])))
+  const read = Object.fromEntries(Object.entries(LIMITS).flatMap(([name, max]) => (f[name] === undefined ? [] : [[name, text(f[name], max)]])))
+  return f.town === undefined ? read : { ...read, town: town(f.town) }
 }
 
 /** Zero is fine on a line or as a credit. */

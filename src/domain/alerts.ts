@@ -39,12 +39,11 @@ const titles: Record<AlertKind, Record<Lang, string>> = {
 /** Says what and when. Names, phones and addresses stay behind the owner's sign-in. */
 export function alertText(state: State, job: Job, kind: AlertKind, site: string) {
   const service = state.settings.services.find((s) => s.id === job.service)
-  const town = state.settings.towns.find((t) => t.id === job.town)?.name
   const slot = (job.proposal?.slots ?? job.slots)[0]
   const until = deadline(job)
   const write = (lang: Lang) => {
     const what = service?.name[lang] ?? (lang === 'es' ? 'visita' : 'visit')
-    const title = `${titles[kind][lang]}: ${what}${town ? `${lang === 'es' ? ' en' : ' in'} ${town}` : ''}`
+    const title = `${titles[kind][lang]}: ${what}${job.town ? `${lang === 'es' ? ' en' : ' in'} ${job.town}` : ''}`
     const lines = [title]
     if (slot) lines.push(`${longDate(slot.date, lang)}, ${range(slot.start, slot.end)}`)
     if (until) lines.push(`${lang === 'es' ? 'Contesta antes de' : 'Reply before'}: ${longDate(dateOf(until), lang)}, ${clock(minutesOf(until))}`)

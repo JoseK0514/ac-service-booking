@@ -16,12 +16,12 @@ export function Customer({ route }: { route: string }) {
   if (code) return route.startsWith('cambiar') ? <ChangeTime key={code} code={code} /> : <VisitPage key={code} code={code} />
   if (route === 'llamada') return <Call />
   if (route === 'privacidad') return <Privacy />
-  // The owner may have turned off the chosen service or town since then.
+  // The owner may have turned off the chosen service since then.
   const service = state.settings.services.some((s) => s.on && s.id === draft.service)
-  const time = draft.slots.length > 0 && state.settings.towns.some((t) => t.on && t.id === draft.town)
+  const time = draft.slots.length > 0
   // Opening a later step without the earlier answers shows the step that is missing.
   if (route === 'hora' && service) return <TimeStep />
   if (route === 'datos' && service) return time ? <DetailsStep /> : <TimeStep />
-  if (route === 'revisar' && service) return !time ? <TimeStep /> : draft.details.name && draft.details.address ? <Review /> : <DetailsStep />
+  if (route === 'revisar' && service) return !time ? <TimeStep /> : draft.details.name && draft.details.address && draft.details.town ? <Review /> : <DetailsStep />
   return <Start />
 }

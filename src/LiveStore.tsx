@@ -13,7 +13,7 @@ import { remember } from './ui/Photo'
 
 // The customer's side of the real site.
 
-const DRAFT = 'jr-draft-1'
+const DRAFT = 'jr-draft-2'
 
 function loadDraft(): Draft {
   try {

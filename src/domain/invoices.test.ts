@@ -12,7 +12,7 @@ import type { InvoiceBody, Job, Price, State } from './types.ts'
 
 const TODAY = '2027-02-02'
 const now = at(TODAY, 600)
-const job = (id: string, f: Partial<Job> = {}): Job => blankJob(now, { id, name: `${id} Demo`, phone: '+17875550177', address: 'Calle Prueba 5', town: 'caguas', service: 'repair', status: 'completed', ...f })
+const job = (id: string, f: Partial<Job> = {}): Job => blankJob(now, { id, name: `${id} Demo`, phone: '+17875550177', address: 'Calle Prueba 5', town: 'Caguas', service: 'repair', status: 'completed', ...f })
 const body = (f: Partial<InvoiceBody> = {}): InvoiceBody => ({ lines: [{ what: 'Trabajo', qty: 1, price: 100, taxed: true }], ivu: 'none', taxRate: 10, credit: 0, days: 15, payWith: '', note: '', ...f })
 const base = (jobs = [job('ana')]): State => ({ offset: 0, settings: { ...defaultSettings(), billing: { taxRate: 10, merchant: 'M-1', days: 15, firstNumber: 40, howToPay: 'ATH Demo', address: '' } }, published: [], drafts: {}, closed: [], jobs, invoices: [] })
 const must = (s: State, a: InvoiceAction, t = now): State => { const r = invoiceAct(s, a, t); if (!r.ok) throw new Error(r.problem); return r.state }

@@ -15,6 +15,7 @@ import { floors, nextStep, quotes, unitCount, unitTypes } from '../ui/labels'
 import { photoLink } from '../ui/Photo'
 import { PriceTag } from '../ui/PriceTag'
 import { TimePicker } from '../ui/TimePicker'
+import { TownField } from '../ui/TownField'
 import { InvoiceRow } from './Invoices'
 import { InvoiceSheet } from './InvoiceSheet'
 import { Actions, JobMark, useJobText } from './JobRow'
@@ -100,7 +101,7 @@ export function JobSheet({ id, onClose }: { id: string; onClose: () => void }) {
         )}
 
         {job.phone && (
-          <Actions job={job} town={text.town} />
+          <Actions job={job} />
         )}
 
         {job.status === 'confirmed' && s.date <= dateOf(now) && (
@@ -199,10 +200,9 @@ function Messages({ job }: { job: Job }) {
 function PickTime({ job, onDone }: { job: Job; onDone: () => void }) {
   const { tx } = useLang()
   const { state, now, save } = useOwnerStore()
-  const [town, setTown] = useState(job.town || state.settings.towns[0]?.id)
   const [slots, setSlots] = useState<Slot[]>([])
   const direct = job.status === 'call'
-  const list = options(state, { town, minutes: jobMinutes(state, job), now, owner: true, exceptJob: job.id }).filter((o) => o.slots[0].id !== job.slots[0]?.id && (direct || at(o.date, 0) - 6 * 3600_000 > now))
+  const list = options(state, { minutes: jobMinutes(state, job), now, owner: true, exceptJob: job.id }).filter((o) => o.slots[0].id !== job.slots[0]?.id && (direct || at(o.date, 0) - 6 * 3600_000 > now))
   const submit = async () => {
     const saved = await save({ action: direct ? 'schedule' : 'offer', id: job.id, opening: slots[0].id }, direct ? tx('Visita agendada.', 'Visit scheduled.') : tx('Hora guardada. Ahora envíale el mensaje.', 'Time held. Now send the message.'))
     if (saved) onDone()
@@ -211,8 +211,7 @@ function PickTime({ job, onDone }: { job: Job; onDone: () => void }) {
     <Sheet title={direct ? tx('Agendar visita', 'Schedule visit') : tx('Sugerir otra hora', 'Suggest another time')} onClose={onDone} footer={<><Button look="secondary" onClick={onDone}>{tx('Volver', 'Go back')}</Button><Button disabled={!slots.length} onClick={submit}>{direct ? tx('Guardar visita', 'Save visit') : tx('Guardar y proponer', 'Hold and suggest')}</Button></>}>
       <div className="space-y-5">
         {!direct && <p>{job.status === 'confirmed' ? tx('La hora actual se mantiene hasta que el cliente acepte.', 'The current time stays until the customer accepts.') : tx('Guardamos la hora nueva por 4 horas y soltamos la anterior.', 'We hold the new time for 4 hours and release the old one.')}</p>}
-        <Choices legend={tx('Pueblo', 'Town')} items={state.settings.towns.filter((t) => t.on).map((t) => ({ value: t.id, label: t.name }))} value={town} onChange={(t) => { setTown(t); setSlots([]) }} />
-        {list.some((o) => o.free) ? <TimePicker key={town} options={list} value={slots[0] ?? null} onChange={(o) => setSlots(o.slots)} /> : <p className="font-medium">{tx('No hay horas abiertas en este pueblo. Añade horas en Semana.', 'No open times in this town. Add times in Week.')}</p>}
+        {list.some((o) => o.free) ? <TimePicker options={list} value={slots[0] ?? null} onChange={(o) => setSlots(o.slots)} /> : <p className="font-medium">{tx('No hay horas abiertas. Añade horas en Semana.', 'No open times. Add times in Week.')}</p>}
       </div>
     </Sheet>
   )
@@ -221,7 +220,7 @@ function PickTime({ job, onDone }: { job: Job; onDone: () => void }) {
 function EditJob({ job, onDone }: { job: Job; onDone: () => void }) {
   const { tx, pick } = useLang()
   const { state, save } = useOwnerStore()
-  const [first] = useState({ name: job.name, phone: showPhone(job.phone), address: job.address, area: job.area, landmark: job.landmark, note: job.note, pin: job.pin, service: job.service ?? '' })
+  const [first] = useState({ name: job.name, phone: showPhone(job.phone), address: job.address, area: job.area, town: job.town, landmark: job.landmark, note: job.note, pin: job.pin, service: job.service ?? '' })
   const [f, setF] = useState(first)
   const submit = async () => {
     // Sends only what he changed, so a map pin the customer adds meanwhile stays.
@@ -237,6 +236,7 @@ function EditJob({ job, onDone }: { job: Job; onDone: () => void }) {
         <Field label={tx('Nombre', 'Name')} {...text('name')} />
         <PhoneField label={tx('Teléfono', 'Phone')} value={f.phone} onValue={(phone) => setF((now) => ({ ...now, phone }))} />
         <Field label={tx('Dirección', 'Address')} {...text('address')} />
+        <TownField value={f.town} onValue={(town) => setF({ ...f, town })} />
         <Field optional label={tx('Urbanización o barrio', 'Neighborhood or barrio')} {...text('area')} />
         <Field optional label={tx('Punto de referencia', 'Landmark')} {...text('landmark')} />
         <Field optional label={tx('Enlace del mapa', 'Map link')} hint={tx('Pega el que te enviaron por WhatsApp', 'Paste the one they sent on WhatsApp')} {...text('pin')} />

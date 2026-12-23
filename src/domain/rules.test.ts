@@ -15,7 +15,7 @@ const THU = '2027-02-04'
 const now = at(TUE, 9 * 60)
 
 let n = 0
-const slot = (date: string, hour: number, town = 'caguas'): Slot => ({ id: `s${++n}`, date, town, start: hour * 60, end: hour * 60 + 60 })
+const slot = (date: string, hour: number): Slot => ({ id: `s${++n}`, date, start: hour * 60, end: hour * 60 + 60 })
 const day = (date: string) => [8, 10, 13, 15].map((h) => slot(date, h))
 
 let state: State
@@ -30,7 +30,7 @@ beforeEach(() => {
 const form = (slots: Slot[], extra: Partial<b.Submission> = {}): b.Submission => {
   const units = extra.units ?? 1
   const service = extra.service ?? 'install'
-  return { key: b.newCode(), service, town: 'caguas', units, unitType: null, slots, name: 'Ana Demo', phone: `787-555-0${100 + ++n}`, address: 'Calle 1', area: '', landmark: '', floor: null, gate: false, seenPrice: priceFor(state.settings.services.find((s) => s.id === service)!, units, 'caguas'), ...extra }
+  return { key: b.newCode(), service, units, unitType: null, slots, name: 'Ana Demo', phone: `787-555-0${100 + ++n}`, address: 'Calle 1', area: '', town: 'Caguas', landmark: '', floor: null, gate: false, seenPrice: priceFor(state.settings.services.find((s) => s.id === service)!, units), ...extra }
 }
 const must = (r: b.Result) => {
   if (!r.ok) throw new Error(r.problem)
@@ -43,23 +43,22 @@ const get = (id: string) => state.jobs.find((j) => j.id === id)!
 describe('prices', () => {
   const service = () => state.settings.services[0]
   it('ships with no price on any service', () => {
-    for (const s of defaultSettings().services) expect([s.priceType, s.amount, s.townAmounts]).toEqual([null, null, {}])
+    for (const s of defaultSettings().services) expect([s.priceType, s.amount]).toEqual([null, null])
   })
   it('never shows zero or free for a blank price', () => {
     for (const [priceType, amount] of [[null, null], ['fixed', null], ['fixed', 0], ['perUnit', null]] as const) {
-      const text = priceText(priceFor({ ...service(), priceType, amount }, 1, null), 'es')
+      const text = priceText(priceFor({ ...service(), priceType, amount }, 1), 'es')
       expect(text.main).toBe('Le confirmamos el costo antes de la visita.')
       expect(JSON.stringify(text)).not.toMatch(/Gratis|\$/)
     }
   })
-  it('shows free only when the owner picks it', () => expect(priceText(priceFor({ ...service(), priceType: 'free' }, 1, null), 'es').main).toBe('Gratis'))
-  it('multiplies by unit and uses the town amount', () => {
-    const s = { ...service(), priceType: 'perUnit' as const, amount: ANY, townAmounts: { carolina: ANY + 1 } }
-    expect(priceText(priceFor(s, 3, 'caguas'), 'en').notes[0]).toContain(`$${ANY * 3}`)
-    expect(priceText(priceFor(s, 1, 'carolina'), 'en').main).toContain(`$${ANY + 1}`)
+  it('shows free only when the owner picks it', () => expect(priceText(priceFor({ ...service(), priceType: 'free' }, 1), 'es').main).toBe('Gratis'))
+  it('multiplies by unit', () => {
+    const s = { ...service(), priceType: 'perUnit' as const, amount: ANY }
+    expect(priceText(priceFor(s, 3), 'en').notes[0]).toContain(`$${ANY * 3}`)
   })
   it('compares prices by value, whatever order the fields come in', () => {
-    const price = priceFor(service(), 1, null)
+    const price = priceFor(service(), 1)
     expect(samePrice(price, { ...Object.fromEntries(Object.entries(price).reverse()), covers: { en: '', es: '' } } as typeof price)).toBe(true)
     for (const change of [{ type: 'free' }, { amount: ANY }, { units: 2 }, { ivu: 'added' }, { credited: true }, { covers: { es: 'x', en: '' } }]) expect(samePrice(price, { ...price, ...change } as typeof price)).toBe(false)
   })
@@ -83,15 +82,20 @@ describe('windows', () => {
     expect(slotsNeeded(wed, wed[3], 61, s)).toBeNull()
   })
   it('hides times before the reply deadline and past the booking range', () => {
-    const search = { town: 'caguas', minutes: 60 }
+    const search = { minutes: 60 }
     expect(options(state, { ...search, now })[0].date).toBe(WED)
     // Asked after 4 PM: the owner replies by noon Wednesday, so Wednesday morning is off.
     expect(options(state, { ...search, now: at(TUE, 17 * 60) })[0].slots[0].start).toBe(13 * 60)
     expect(options(state, { ...search, now: at('2027-01-04', 540) })).toHaveLength(0)
   })
+  it('offers the same times in every town', () => {
+    expect(b.submit(state, form([wed[1]], { town: '' }), now)).toMatchObject({ problem: 'missing' })
+    expect(b.submit(state, form([wed[1]], { town: 'nowhere' }), now)).toMatchObject({ problem: 'missing' })
+    for (const town of ['Ponce', 'San Juan']) expect(b.submit(state, form([wed[1]], { town }), now).ok).toBe(true)
+  })
   it('frees nothing that a two window visit still uses', () => {
     must(b.submit(state, form([wed[0]], { service: 'clean', units: 2 }), now))
-    const free = options(state, { town: 'caguas', minutes: 60, now }).filter((o) => o.free && o.date === WED)
+    const free = options(state, { minutes: 60, now }).filter((o) => o.free && o.date === WED)
     expect(free.map((o) => o.start / 60)).toEqual([13, 15])
   })
   it('sets the reply deadline', () => {

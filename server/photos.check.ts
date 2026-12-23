@@ -18,7 +18,7 @@ const booking = createApi(pool, createAlerts({ pool, site: 'http://test', owners
 const [ANA, LUIS, BLOCK, OLD] = [newCode(), newCode(), newCode(), newCode()]
 const job = (id: string, code: string, fields: Partial<Job> = {}) => blankJob(now, { id, code, name: id, phone: '+17875550177', status: 'call', ...fields })
 beforeEach(async () => {
-  await pool.query('truncate jobs, openings, draft_weeks, closed_days, price_changes, services, towns cascade')
+  await pool.query('truncate jobs, openings, draft_weeks, closed_days, price_changes, services cascade')
   await update(pool, (s) => ({ ...s, settings: defaultSettings(), published: [], drafts: {}, jobs: [job('ana', ANA), job('luis', LUIS), job('block', BLOCK, { status: 'blocked' }), job('old', OLD, { status: 'canceled' })] }), now)
 })
 

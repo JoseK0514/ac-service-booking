@@ -17,13 +17,13 @@ export function Review() {
   const service = state.settings.services.find((s) => s.id === draft.service)!
   const slot = draft.slots[0]
   const d = draft.details
-  const current = priceFor(service, draft.units, draft.town)
+  const current = priceFor(service, draft.units)
   const [refused, setRefused] = useState(false)
   const changed = !samePrice(current, draft.seenPrice!)
 
   const send = async () => {
     setRefused(false)
-    const sent = await act({ action: 'submit', key: draft.key, lang, service: service.id, town: draft.town!, units: draft.units, unitType: draft.unitType, opening: slot.id, details: d, seenPrice: draft.seenPrice!, trap: draft.trap ?? '' })
+    const sent = await act({ action: 'submit', key: draft.key, lang, service: service.id, units: draft.units, unitType: draft.unitType, opening: slot.id, details: d, seenPrice: draft.seenPrice!, trap: draft.trap ?? '' })
     if (sent.ok) {
       clearDraft()
       replace(`visita-${sent.code}`)
@@ -53,7 +53,7 @@ export function Review() {
           </Fact>
           <Fact label={tx('Dirección', 'Address')} action={change('datos', tx('Dirección y contacto', 'Address and contact'))}>
             {d.address}
-            <span className="block text-soft">{[d.area, state.settings.towns.find((t) => t.id === draft.town)?.name].filter(Boolean).join(', ')}</span>
+            <span className="block text-soft">{[d.area, d.town].filter(Boolean).join(', ')}</span>
             {(d.landmark || d.floor || d.gate) && <span className="block text-soft">{[d.landmark, d.floor && pick(floors[d.floor]), d.gate && tx('Portón o control de acceso', 'Gate or access control')].filter(Boolean).join(', ')}</span>}
           </Fact>
           <Fact label={tx('Contacto', 'Contact')}>{d.name}<span className="block whitespace-nowrap text-soft tabular-nums">{d.phone}</span></Fact>

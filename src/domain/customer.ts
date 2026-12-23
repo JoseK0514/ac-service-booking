@@ -8,8 +8,8 @@ import type { Details, Job, Lang, Price, State, UnitType } from './types.ts'
 // Everything a customer can do and see. The server and the example preview both use this file.
 
 export type CustomerAction =
-  | { action: 'submit'; key: string; lang: Lang; service: string; town: string; units: number; unitType: UnitType | null; opening: string; details: Details; seenPrice: Price; trap: string }
-  | { action: 'call'; key: string; lang: Lang; service: string | null; town: string; units: number; unitType: UnitType | null; name: string; phone: string; bestTime: string; trap: string }
+  | { action: 'submit'; key: string; lang: Lang; service: string; units: number; unitType: UnitType | null; opening: string; details: Details; seenPrice: Price; trap: string }
+  | { action: 'call'; key: string; lang: Lang; service: string | null; units: number; unitType: UnitType | null; name: string; phone: string; bestTime: string; trap: string }
   | { action: 'answer'; code: string; accept: boolean; opening: string }
   | { action: 'change'; code: string; opening: string }
   | { action: 'cancel'; code: string }
@@ -30,14 +30,12 @@ export function customerAct(state: State, input: CustomerAction, now: number): R
   if ('trap' in input && input.trap) return no('refused')
   if (input.action === 'submit') {
     const { action: _, trap: __, details, opening, ...form } = input
-    if (!settings.towns.some((t) => t.id === form.town && t.on)) return no('taken')
     return submit(state, { ...form, ...details, slots: slotsOf(opening) }, now)
   }
   if (input.action === 'call') {
     const { action: _, trap: __, ...form } = input
     const service = settings.services.find((s) => s.id === form.service && s.on)
-    const town = settings.towns.some((t) => t.id === form.town && t.on) ? form.town : ''
-    return requestCall(state, { ...form, service: service?.id ?? null, town, price: service ? priceFor(service, form.units, town || null) : null }, now)
+    return requestCall(state, { ...form, service: service?.id ?? null, price: service ? priceFor(service, form.units) : null }, now)
   }
 
   const job = visitOf(state, input.code)
@@ -78,7 +76,7 @@ export function customerView(state: State, code: string | null, now: number): St
     .filter((j) => j !== own)
     .flatMap(heldBy)
     .filter(soon)
-    .map(({ date, start, end }) => ({ id: '', date, town: '', start, end }))
+    .map(({ date, start, end }) => ({ id: '', date, start, end }))
   const { settings } = state
   // Drafts and reminders belong to the owner.
   const invoices = state.invoices.filter((i) => i.job === own?.id && i.status !== 'draft').map((i) => ({ ...i, reminded: null, createdAt: 0 }))
@@ -86,7 +84,6 @@ export function customerView(state: State, code: string | null, now: number): St
     offset: 0,
     settings: {
       ...settings,
-      towns: settings.towns.filter((t) => t.on || t.id === own?.town),
       services: settings.services.filter((s) => s.on || s.id === own?.service),
       priceLog: [],
       billing: invoices.length ? { ...settings.billing, taxRate: null, howToPay: '', days: null, firstNumber: 1 } : blankBilling(),

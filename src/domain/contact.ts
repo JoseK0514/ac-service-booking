@@ -33,7 +33,7 @@ export function normalizePin(input: string): string | null {
   return null
 }
 
-export const directions = (job: { pin: string; address: string; area: string }, town: string) =>
-  job.pin || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([job.address, job.area, town, 'Puerto Rico'].filter(Boolean).join(', '))}`
+export const directions = (job: { pin: string; address: string; area: string; town: string }) =>
+  job.pin || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([job.address, job.area, job.town, 'Puerto Rico'].filter(Boolean).join(', '))}`
 
 export const whatsapp = (phone: string, text = '') => `https://wa.me/${phone.replace(/\D/g, '')}${text ? `?text=${encodeURIComponent(text)}` : ''}`

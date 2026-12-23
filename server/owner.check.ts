@@ -29,15 +29,15 @@ const options = { pool, site: SITE, secret: `${newCode(40)}`, owners: [OWNER], s
 const auth = createAuth(options)
 const api = createOwnerApi(pool, auth, quiet, () => now)
 
-const slot = (date: string, hour: number): Slot => ({ id: `${date}-${hour}`, date, town: 'caguas', start: hour * 60, end: hour * 60 + 60 })
+const slot = (date: string, hour: number): Slot => ({ id: `${date}-${hour}`, date, start: hour * 60, end: hour * 60 + 60 })
 const [wed10, wed13, thu10] = [slot(WED, 10), slot(WED, 13), slot(THU, 10)]
-const job = (id: string, fields: Partial<Job>): Job => blankJob(now, { id, name: `${id} Demo`, phone: '+17875550177', address: 'Calle Prueba 5', service: 'install', town: 'caguas', replyBy: at(TUE, 19 * 60), ...fields })
+const job = (id: string, fields: Partial<Job>): Job => blankJob(now, { id, name: `${id} Demo`, phone: '+17875550177', address: 'Calle Prueba 5', service: 'install', town: 'Caguas', replyBy: at(TUE, 19 * 60), ...fields })
 const booked = (id: string, s: Slot) => job(id, { status: 'confirmed', slots: [s], replyBy: null })
 
 const start = (change: Partial<State> = {}) => update(pool, (s) => ({ ...s, settings: defaultSettings(), published: [wed10, wed13, thu10], drafts: {}, closed: [], jobs: [], ...change }), now)
 beforeEach(async () => {
   links.length = 0
-  await pool.query('truncate jobs, openings, draft_weeks, closed_days, price_changes, services, towns, auth_users, auth_links, auth_attempts cascade')
+  await pool.query('truncate jobs, openings, draft_weeks, closed_days, price_changes, services, auth_users, auth_links, auth_attempts cascade')
   await start()
 })
 
@@ -205,7 +205,7 @@ it('owner and customer race for the last opening, and one wins', async () => {
   const customer = createApi(pool, quiet, () => now)
   const book = async () => {
     const price = { type: null, amount: null, units: 1, ivu: null, credited: false, covers: { es: '', en: '' } }
-    const body = { action: 'submit', key: newCode(), lang: 'es', service: 'install', town: 'caguas', units: 1, unitType: null, opening: wed10.id, details: { name: 'Ana', phone: '787-555-0166', address: 'x', area: '', landmark: '', floor: null, gate: false }, seenPrice: price }
+    const body = { action: 'submit', key: newCode(), lang: 'es', service: 'install', units: 1, unitType: null, opening: wed10.id, details: { name: 'Ana', phone: '787-555-0166', address: 'x', area: '', town: 'Caguas', landmark: '', floor: null, gate: false }, seenPrice: price }
     return (await customer(new Request(SITE, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }))).json() as Promise<Reply>
   }
   const both = await Promise.all([book(), act(cookie, { action: 'add', key: newCode(), kind: 'block', opening: wed10.id, name: '', phone: '' })])
@@ -261,10 +261,10 @@ it('the owner’s price reaches customers, and old requests keep theirs', async 
   await start({ jobs: [job('ana', { slots: [wed10], price: { type: null, amount: null, units: 1, ivu: null, credited: false, covers: { es: '', en: '' } } })] })
   const cookie = await enter()
   const [service] = (await read(pool)).settings.services
-  const priced: Service = { ...service, priceType: 'fixed', amount: 12.34, ivu: 'added', townAmounts: { caguas: 23.45 } }
+  const priced: Service = { ...service, priceType: 'fixed', amount: 12.34, ivu: 'added' }
   for (let i = 0; i < 2; i++) await act(cookie, { action: 'service', service: priced, lang: 'es' })
   const seen = ((await (await createApi(pool, quiet, () => now)(new Request(SITE))).json()) as Reply).state.settings
-  expect(seen.services[0]).toMatchObject({ priceType: 'fixed', amount: 12.34, townAmounts: { caguas: 23.45 } })
+  expect(seen.services[0]).toMatchObject({ priceType: 'fixed', amount: 12.34 })
   expect(seen.priceLog).toEqual([])
   expect((await read(pool)).settings.priceLog).toHaveLength(1)
   expect((await saved('ana')).price).toMatchObject({ amount: null })
@@ -272,16 +272,14 @@ it('the owner’s price reaches customers, and old requests keep theirs', async 
   expect((await read(pool)).settings.services.at(-1)!.id).toBe('nuevo')
 })
 
-it('business changes keep services, prices and every town', async () => {
+it('business changes keep services, and prices', async () => {
   const cookie = await enter()
   const { settings } = await read(pool)
-  const { license, urgentHours, towns, replyBefore, replyBy, replyNextDay } = settings
-  const business = { phone: '+17875550100', license, urgentHours, towns: [...towns, { id: 'nuevo', name: 'Pueblo Nuevo', on: true }], replyBefore, replyBy, replyNextDay, travel: 45, keepMonths: 24 }
+  const { license, urgentHours, replyBefore, replyBy, replyNextDay } = settings
+  const business = { phone: '+17875550100', license, urgentHours, replyBefore, replyBy, replyNextDay, travel: 45, keepMonths: 24 }
   await act(cookie, { action: 'business', business })
   expect((await read(pool)).settings).toMatchObject({ phone: '+17875550100', travel: 45, services: settings.services, workDays: settings.workDays })
   expect((await act(cookie, { action: 'business', business })).problem).toBeUndefined()
-  expect((await act(cookie, { action: 'business', business: { ...business, towns } })).problem).toBe('not-allowed')
-  expect((await read(pool)).settings.towns.at(-1)!.name).toBe('Pueblo Nuevo')
 })
 
 it('refuses anything unexpected and saves nothing', async () => {
@@ -293,10 +291,9 @@ it('refuses anything unexpected and saves nothing', async () => {
     null, {}, { action: 'submit' }, { action: 'confirm', id: '' }, { action: 'finish', id: 'a', outcome: 'confirmed' }, { action: 'quote', id: 'a', quote: 'x' },
     { action: 'copy', week: WED }, { action: 'copy', week: '2027-02-31' }, { ...day, date: NEXT }, { ...day, slots: [thu10] }, { ...day, slots: [{ ...wed10, end: 600 }] }, { ...day, slots: [wed10, wed10] }, { ...day, slots: [wed10, { ...wed10, id: 'otro' }] },
     { action: 'service', lang: 'es', service: { ...service, priceType: 'fixed', amount: 0, ivu: 'added' } }, { action: 'service', lang: 'es', service: { ...service, priceType: 'fixed', amount: 5, ivu: 'none' } }, { action: 'service', lang: 'es', service: { ...service, priceType: 'free', amount: 5, ivu: 'added' } }, { action: 'service', lang: 'es', service: { ...service, minutes: 1 } }, { action: 'service', lang: 'es', service: { ...service, name: { es: ' ', en: '' } } },
-    { action: 'business', business: { ...before.settings, phone: '123' } }, { action: 'outage', ids: 'all' }, { action: 'add', key: 'x', kind: 'visit', opening: wed10.id, name: 'a', phone: '' },
+    { action: 'business', business: { ...before.settings, phone: '123' } }, { action: 'outage', ids: 'all' }, { action: 'edit', id: 'ana', fields: { town: 'nowhere' } }, { action: 'add', key: 'x', kind: 'visit', opening: wed10.id, name: 'a', phone: '' },
   ]
   for (const body of bad) expect([body, (await raw(cookie, body)).status]).toEqual([body, 400])
-  expect((await act(cookie, { action: 'service', lang: 'es', service: { ...service, priceType: 'fixed', ivu: 'added', townAmounts: { nowhere: 5 } } })).problem).toBe('not-allowed')
   expect((await act(cookie, { action: 'confirm', id: 'nobody', opening: '' })).problem).toBe('not-allowed')
   expect(await read(pool)).toEqual(before)
 })
@@ -345,8 +342,8 @@ it('choosing how long to keep details erases the older ones at once', async () =
   const cookie = await enter()
   const old = now - 200 * 86400_000
   await start({ jobs: [booked('ana', wed10), { ...job('luis', { status: 'completed', slots: [] }), createdAt: old }] })
-  const { phone, license, urgentHours, towns, replyBefore, replyBy, replyNextDay, travel } = (await read(pool)).settings
-  const business = { phone, license, urgentHours, towns, replyBefore, replyBy, replyNextDay, travel }
+  const { phone, license, urgentHours, replyBefore, replyBy, replyNextDay, travel } = (await read(pool)).settings
+  const business = { phone, license, urgentHours, replyBefore, replyBy, replyNextDay, travel }
   await get(cookie)
   expect((await saved('luis')).name).toBe('luis Demo')
   for (const keepMonths of [undefined, 0, 1, '6']) expect((await raw(cookie, { action: 'business', business: { ...business, keepMonths } })).status).toBe(400)

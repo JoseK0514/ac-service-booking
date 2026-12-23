@@ -7,7 +7,7 @@ import type { Job, Slot, Text } from '../domain/types'
 import { useLang } from '../lang'
 import { go, replace } from '../router'
 import { useStore } from '../store'
-import { Button, Choices, Fact, Facts, Field, LinkButton, Sheet } from '../ui/controls'
+import { Button, Fact, Facts, Field, LinkButton, Sheet } from '../ui/controls'
 import { DayTile, type DayLook } from '../ui/DayTile'
 import { Icon } from '../ui/Icon'
 import { unitCount } from '../ui/labels'
@@ -119,7 +119,7 @@ export function VisitPage({ code }: { code: string }) {
           {(service || job.price || job.address) && (
             <Facts className="py-1.5! sm:py-2!">
               {service && <Fact label={tx('Servicio', 'Service')}>{pick(service.name)}{service.asksUnits && <span className="block text-soft">{tx('Unidades', 'Units')}: {unitCount(job.units)}</span>}</Fact>}
-              {job.address && <Fact label={tx('Dirección', 'Address')}>{job.address}<span className="block text-soft">{[job.area, state.settings.towns.find((t) => t.id === job.town)?.name].filter(Boolean).join(', ')}</span></Fact>}
+              {job.address && <Fact label={tx('Dirección', 'Address')}>{job.address}<span className="block text-soft">{[job.area, job.town].filter(Boolean).join(', ')}</span></Fact>}
               {job.price && <Fact label={tx('Precio', 'Price')}><PriceTag price={job.price} /></Fact>}
             </Facts>
           )}
@@ -243,11 +243,10 @@ export function ChangeTime({ code }: { code: string }) {
   const { tx } = useLang()
   const { state, now, act } = useStore()
   const job = visitOf(state, code)
-  const [town, setTown] = useState(job?.town ?? '')
   const [slots, setSlots] = useState<Slot[]>([])
   const [error, setError] = useState(false)
   if (!job) return <Missing />
-  const list = options(state, { town, minutes: jobMinutes(state, job), now, exceptJob: job.id }).filter((o) => o.slots[0].id !== job.slots[0]?.id || job.status === 'late')
+  const list = options(state, { minutes: jobMinutes(state, job), now, exceptJob: job.id }).filter((o) => o.slots[0].id !== job.slots[0]?.id || job.status === 'late')
   const save = async () => {
     if (!slots.length) return setError(true)
     const confirmed = job.status === 'confirmed'
@@ -263,7 +262,6 @@ export function ChangeTime({ code }: { code: string }) {
           <h1 tabIndex={-1}>{tx('Elija otra hora', 'Choose another time')}</h1>
           <p className="mt-1.5 text-soft">{job.status === 'confirmed' ? tx('Su visita actual sigue en pie hasta que aceptemos el cambio.', 'Your current visit stands until we accept the change.') : tx('Le contestamos para confirmar la hora nueva.', 'We reply to confirm the new time.')}</p>
         </div>
-        {!job.address && <Choices legend={tx('Pueblo', 'Town')} items={state.settings.towns.filter((t) => t.on).map((t) => ({ value: t.id, label: t.name }))} value={town} onChange={(t) => { setTown(t); setSlots([]) }} />}
         {list.some((o) => o.free) ? <TimePicker options={list} value={slots[0] ?? null} onChange={(o) => { setSlots(o.slots); setError(false) }} error={error ? tx('Escoja una hora de llegada para continuar.', 'Choose an arrival time to continue.') : undefined} /> : <><p className="font-semibold">{tx('No hay otras horas disponibles. Llámenos o escríbanos.', 'No other times are open. Call us or write.')}</p><Contact /></>}
         <div className="flex flex-wrap gap-3">
           {list.some((o) => o.free) && <Button onClick={save}>{tx('Pedir esta hora', 'Request this time')}</Button>}

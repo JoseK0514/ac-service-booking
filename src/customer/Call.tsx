@@ -19,7 +19,7 @@ export function Call() {
     setTried(true)
     if (!d.name.trim() || !normalizePhone(d.phone)) return
     setRefused(false)
-    const sent = await act({ action: 'call', key: draft.key, lang, name: d.name, phone: d.phone, service: service?.id ?? null, units: draft.units, unitType: draft.unitType, town: draft.town ?? '', bestTime: best ?? '', trap: draft.trap ?? '' })
+    const sent = await act({ action: 'call', key: draft.key, lang, name: d.name, phone: d.phone, service: service?.id ?? null, units: draft.units, unitType: draft.unitType, bestTime: best ?? '', trap: draft.trap ?? '' })
     if (!sent.ok) return setRefused(sent.problem === 'refused')
     clearDraft()
     replace(`visita-${sent.code}`)

@@ -46,7 +46,7 @@ export function Today({ onOpen }: { onOpen: (id: string) => void }) {
           <button className="mt-3 block min-h-11 text-left text-title text-blue underline-offset-4 hover:underline" onClick={() => onOpen(next.id)}>{text(next).title}</button>
           <p>{text(next).service}</p>
           <p className="text-soft">{[next.address, next.area, text(next).town].filter(Boolean).join(', ')}</p>
-          {next.phone && <div className="mt-5"><Actions job={next} town={text(next).town} /></div>}
+          {next.phone && <div className="mt-5"><Actions job={next} /></div>}
         </section>
       )}
 
@@ -162,7 +162,7 @@ function MoveToday({ visits, onClose }: { visits: Job[]; onClose: () => void }) 
       ) : (
         <>
           <p className="mb-3">{tx('Para tormentas o apagones. Se libera la hora y cada cliente escoge otra, sin costo.', 'For storms or power cuts. The time is released and each customer picks another, at no cost.')}</p>
-          {listed.map((job) => <Check key={job.id} label={text(job).title} note={`${text(job).time}, ${text(job).town}`} checked={ids.includes(job.id)} onChange={(on) => setIds(on ? [...ids, job.id] : ids.filter((x) => x !== job.id))} />)}
+          {listed.map((job) => <Check key={job.id} label={text(job).title} note={[text(job).time, job.town].filter(Boolean).join(', ')} checked={ids.includes(job.id)} onChange={(on) => setIds(on ? [...ids, job.id] : ids.filter((x) => x !== job.id))} />)}
         </>
       )}
     </Sheet>

@@ -75,20 +75,19 @@ function Summary() {
   const service = state.settings.services.find((s) => s.id === draft.service)
   if (!service) return null
   const slot = draft.slots[0]
-  const town = state.settings.towns.find((t) => t.id === draft.town)
   return (
     <aside className="card sticky top-6 hidden self-start p-5 lg:block" aria-label={tx('Resumen', 'Summary')}>
       <div className="flex items-center gap-3">
         <ServiceArt id={service.id} className="size-12" />
         <div className="min-w-0"><p className="text-title">{pick(service.name)}</p>{service.asksUnits && <p className="text-soft">{tx('Unidades', 'Units')}: {unitCount(draft.units)}</p>}</div>
       </div>
-      {(slot || town) && (
+      {slot && (
         <div className="mt-4 flex items-center gap-3 border-t border-line pt-4">
-          {slot && <DayTile date={slot.date} look="asked" />}
-          <div className="min-w-0">{slot && <p className="tabular-nums"><span className="block font-semibold first-letter:uppercase">{longDate(slot.date, lang)}</span>{range(slot.start, slot.end)}</p>}{town && <p className="text-soft">{town.name}</p>}</div>
+          <DayTile date={slot.date} look="asked" />
+          <div className="min-w-0"><p className="tabular-nums"><span className="block font-semibold first-letter:uppercase">{longDate(slot.date, lang)}</span>{range(slot.start, slot.end)}</p></div>
         </div>
       )}
-      <div className="mt-4 border-t border-line pt-4 text-soft"><PriceTag price={draft.seenPrice ?? priceFor(service, draft.units, draft.town)} /></div>
+      <div className="mt-4 border-t border-line pt-4 text-soft"><PriceTag price={draft.seenPrice ?? priceFor(service, draft.units)} /></div>
     </aside>
   )
 }

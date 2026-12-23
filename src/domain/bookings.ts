@@ -2,6 +2,7 @@ import { normalizePhone, normalizePin } from './contact.ts'
 import { priceFor, samePrice } from './pricing.ts'
 import { heldBy, isFree, lateCutoff, offerDeadline, options, replyDeadline, visitMinutes } from './schedule.ts'
 import { addDays, at, dateOf } from './time.ts'
+import { isTown } from './towns.ts'
 import type { Details, Job, Lang, Price, QuoteResult, Slot, State, Text, UnitType } from './types.ts'
 
 export type Problem = 'taken' | 'price-changed' | 'too-many' | 'phone' | 'not-allowed' | 'expired' | 'missing' | 'same-day' | 'photo' | 'refused' | 'amount'
@@ -12,7 +13,7 @@ const say = (es: string, en: string): Text => ({ es, en })
 const letters = 'abcdefghjkmnpqrstuvwxyz23456789'
 export const newCode = (length = 16) => Array.from(crypto.getRandomValues(new Uint8Array(length)), (n) => letters[n % letters.length]).join('')
 
-const emptyDetails: Details = { name: '', phone: '', address: '', area: '', landmark: '', floor: null, gate: false }
+const emptyDetails: Details = { name: '', phone: '', address: '', area: '', town: '', landmark: '', floor: null, gate: false }
 
 export function blankJob(now: number, fields: Partial<Job>): Job {
   return {
@@ -24,7 +25,6 @@ export function blankJob(now: number, fields: Partial<Job>): Job {
     status: 'requested',
     source: 'web',
     service: null,
-    town: '',
     units: 1,
     unitType: null,
     slots: [],
@@ -73,7 +73,6 @@ export interface Submission extends Details {
   lang?: Lang
   key: string
   service: string
-  town: string
   units: number
   unitType: UnitType | null
   slots: Slot[]
@@ -91,15 +90,15 @@ export function submit(input: State, form: Submission, now: number): Result {
   const phone = normalizePhone(form.phone)
   if (!service) return fail('not-allowed')
   if (!phone) return fail('phone')
-  if (!form.name.trim() || !form.address.trim()) return fail('missing')
+  if (!form.name.trim() || !form.address.trim() || !isTown(form.town)) return fail('missing')
   if (state.jobs.filter((j) => j.phone === phone && OPEN.includes(j.status)).length >= 2) return fail('too-many')
 
-  const price = priceFor(service, form.units, form.town)
+  const price = priceFor(service, form.units)
   if (!samePrice(price, form.seenPrice)) return fail('price-changed')
 
   // Work out the windows again here. The list the customer saw may be old.
   const start = form.slots[0]
-  const choice = start && options(state, { town: form.town, minutes: visitMinutes(service, form.units), now }).find((o) => o.slots[0].id === start.id)
+  const choice = start && options(state, { minutes: visitMinutes(service, form.units), now }).find((o) => o.slots[0].id === start.id)
   if (!choice?.free) return fail('taken')
 
   const { seenPrice: _, ...fields } = form
@@ -158,7 +157,7 @@ export function offer(input: State, id: string, slots: Slot[], now: number): Res
   const confirmed = job.status === 'confirmed'
   return save(
     state,
-    { ...job, town: confirmed ? job.town : slots[0].town, status: confirmed ? 'confirmed' : 'offered', slots: confirmed ? job.slots : [], replyBy: null, proposal: { by: 'owner', slots, until } },
+    { ...job, status: confirmed ? 'confirmed' : 'offered', slots: confirmed ? job.slots : [], replyBy: null, proposal: { by: 'owner', slots, until } },
     now,
     'owner',
     say('Propusiste otra hora.', 'You suggested another time.'),
@@ -172,7 +171,7 @@ export function answerOffer(input: State, id: string, accept: boolean, now: numb
   if (!accept)
     return save(state, { ...job, status: job.status === 'offered' ? 'followup' : job.status, proposal: null }, now, 'customer', say('El cliente rechazó la hora propuesta.', 'The customer rejected the suggested time.'))
   if (!isFree(state, job.proposal.slots, id)) return fail('taken')
-  return save(state, { ...job, status: 'confirmed', slots: job.proposal.slots, town: job.proposal.slots[0].town, proposal: null, replyBy: null }, now, 'customer', say('El cliente aceptó la hora. Visita confirmada.', 'The customer accepted the time. Visit confirmed.'))
+  return save(state, { ...job, status: 'confirmed', slots: job.proposal.slots, proposal: null, replyBy: null }, now, 'customer', say('El cliente aceptó la hora. Visita confirmada.', 'The customer accepted the time. Visit confirmed.'))
 }
 
 /** The customer picks another time. A confirmed visit stays booked until the owner agrees. */
@@ -181,12 +180,12 @@ export function chooseTime(input: State, id: string, slots: Slot[], now: number)
   const job = find(state, id)
   if (!job || !['requested', 'late', 'offered', 'followup', 'confirmed'].includes(job.status)) return fail('not-allowed')
   if (job.status === 'confirmed' && job.slots[0].date <= dateOf(now)) return fail('same-day')
-  const choice = options(state, { town: slots[0]?.town, minutes: jobMinutes(state, job), now, exceptJob: id }).find((o) => o.slots[0].id === slots[0]?.id)
+  const choice = options(state, { minutes: jobMinutes(state, job), now, exceptJob: id }).find((o) => o.slots[0].id === slots[0]?.id)
   if (!choice?.free) return fail('taken')
   const what = say('El cliente escogió otra hora.', 'The customer chose another time.')
   const until = replyDeadline(state, now)
   if (job.status === 'confirmed') return save(state, { ...job, proposal: { by: 'customer', slots: choice.slots, until } }, now, 'customer', what)
-  return save(state, { ...job, status: 'requested', slots: choice.slots, town: slots[0].town, proposal: null, replyBy: until, priority: false }, now, 'customer', what)
+  return save(state, { ...job, status: 'requested', slots: choice.slots, proposal: null, replyBy: until, priority: false }, now, 'customer', what)
 }
 
 export function cancel(input: State, id: string, who: 'customer' | 'owner', now: number): Result {
@@ -217,7 +216,7 @@ export function quickAdd(input: State, form: { key?: string; kind: 'block' | 'vi
   if (phone === null) return fail('phone')
   if (form.kind === 'visit' && !name && !phone) return fail('missing')
   const block = form.kind === 'block'
-  const job = blankJob(now, { key: form.key ?? '', source: block ? 'block' : 'quick', status: block ? 'blocked' : 'confirmed', slots: form.slots, town: form.slots[0].town, name, phone, note: form.note ?? '' })
+  const job = blankJob(now, { key: form.key ?? '', source: block ? 'block' : 'quick', status: block ? 'blocked' : 'confirmed', slots: form.slots, name, phone, note: form.note ?? '' })
   return save(state, job, now, 'owner', block ? say('Bloqueaste este horario.', 'You blocked this time.') : say('Añadiste una visita rápida.', 'You added a quick visit.'))
 }
 
@@ -227,7 +226,7 @@ export function schedule(input: State, id: string, slots: Slot[], now: number): 
   const job = find(state, id)
   if (!job || !['call', 'followup', 'late', 'offered'].includes(job.status)) return fail('not-allowed')
   if (!isFree(state, slots, id)) return fail('taken')
-  return save(state, { ...job, status: 'confirmed', slots, town: slots[0].town, proposal: null, replyBy: null, priority: false }, now, 'owner', say('Agendaste la visita.', 'You scheduled the visit.'))
+  return save(state, { ...job, status: 'confirmed', slots, proposal: null, replyBy: null, priority: false }, now, 'owner', say('Agendaste la visita.', 'You scheduled the visit.'))
 }
 
 /** Storm or power cut: releases the time and lets the customer choose first. */
@@ -307,7 +306,7 @@ export function publishWeek(input: State, week: string, now: number): State {
   return { ...state, drafts, published: [...state.published.filter((s) => !inWeek(s)), ...kept, ...added] }
 }
 
-/** Copies windows and towns only. Customers, blocks and closed days stay behind. */
+/** Copies windows only. Customers, blocks and closed days stay behind. */
 export function copyWeek(state: State, from: string, to: string): State {
   const shift = (Date.parse(to) - Date.parse(from)) / 86400_000
   const end = addDays(from, 7)

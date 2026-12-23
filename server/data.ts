@@ -13,7 +13,7 @@ type Row = Record<string, any>
 const date = (ms: number | null) => (ms === null ? null : new Date(ms))
 const ms = (value: Date | null) => value && value.getTime()
 
-const toSlot = (r: Row): Slot => ({ id: r.opening ?? r.id, date: r.day, town: r.town, start: r.start_min, end: r.end_min })
+const toSlot = (r: Row): Slot => ({ id: r.opening ?? r.id, date: r.day, start: r.start_min, end: r.end_min })
 
 function groupBy(rows: Row[], key: string) {
   const groups = new Map<string, Row[]>()
@@ -24,9 +24,7 @@ function groupBy(rows: Row[], key: string) {
 async function load(db: pg.ClientBase): Promise<State> {
   const all = async (sql: string): Promise<Row[]> => (await db.query(sql)).rows
   const [business] = await all('select * from business')
-  const towns = await all('select * from towns order by position')
   const services = await all('select * from services order by position')
-  const townPrices = groupBy(await all('select * from town_prices'), 'service')
   const priceLog = await all('select * from price_changes order by id')
   const closed = await all('select day from closed_days order by day')
   const weeks = await all('select week from draft_weeks order by week')
@@ -52,7 +50,6 @@ async function load(db: pg.ClientBase): Promise<State> {
     workDays: business.work_days,
     keepMonths: business.keep_months,
     billing: { taxRate: business.tax_rate, merchant: business.merchant, days: business.days_to_pay, firstNumber: business.first_invoice, howToPay: business.how_to_pay, address: business.billing_address },
-    towns: towns.map((t) => ({ id: t.id, name: t.name, on: t.active })),
     services: services.map((s) => ({
       id: s.id,
       on: s.active,
@@ -61,7 +58,6 @@ async function load(db: pg.ClientBase): Promise<State> {
       covers: s.covers,
       priceType: s.price_type,
       amount: s.amount,
-      townAmounts: Object.fromEntries(townPrices(s.id).map((t) => [t.town, t.amount])),
       ivu: s.ivu,
       credited: s.credited,
       minutes: s.minutes,
@@ -163,8 +159,6 @@ async function saveSettings(db: pg.ClientBase, before: Settings, after: Settings
     how_to_pay: after.billing.howToPay,
     billing_address: after.billing.address,
   }, 'id')
-  for (const [position, t] of after.towns.entries()) await put(db, 'towns', { id: t.id, position, name: t.name, active: t.on }, 'id')
-  await db.query('delete from town_prices')
   for (const [position, s] of after.services.entries()) {
     await put(db, 'services', {
       id: s.id,
@@ -182,15 +176,13 @@ async function saveSettings(db: pg.ClientBase, before: Settings, after: Settings
       asks_units: s.asksUnits,
       urgent: s.urgent,
     }, 'id')
-    for (const [town, amount] of Object.entries(s.townAmounts)) await put(db, 'town_prices', { service: s.id, town, amount })
   }
-  // The database refuses to delete a service or town that a job uses.
+  // The database refuses to delete a service that a job uses.
   await db.query('delete from services where id <> all($1)', [after.services.map((s) => s.id)])
-  await db.query('delete from towns where id <> all($1)', [after.towns.map((t) => t.id)])
   for (const p of after.priceLog.slice(before.priceLog.length)) await put(db, 'price_changes', { at: date(p.at), service: p.service, old_price: p.from, new_price: p.to })
 }
 
-const slotRow = (s: Slot) => ({ day: s.date, town: s.town, start_min: s.start, end_min: s.end })
+const slotRow = (s: Slot) => ({ day: s.date, start_min: s.start, end_min: s.end })
 
 async function saveOpenings(db: pg.ClientBase, draft: boolean, slots: Slot[]) {
   await db.query('delete from openings where draft = $1', [draft])

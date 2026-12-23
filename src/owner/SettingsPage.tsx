@@ -13,7 +13,7 @@ import { ServiceArt } from '../ui/ServiceArt'
 import { BillingSettings } from './BillingSheet'
 import { Access } from './Access'
 
-const blankService = (): Service => ({ id: newCode(8), on: true, name: { es: '', en: '' }, about: { es: '', en: '' }, priceType: null, amount: null, townAmounts: {}, ivu: null, credited: false, covers: { es: '', en: '' }, minutes: 60, extraUnitMinutes: 0, asksUnits: false, urgent: false })
+const blankService = (): Service => ({ id: newCode(8), on: true, name: { es: '', en: '' }, about: { es: '', en: '' }, priceType: null, amount: null, ivu: null, credited: false, covers: { es: '', en: '' }, minutes: 60, extraUnitMinutes: 0, asksUnits: false, urgent: false })
 
 export function SettingsPage() {
   const { tx, pick, lang } = useLang()
@@ -29,7 +29,7 @@ export function SettingsPage() {
         <p className="mt-1.5 mb-4 max-w-[60ch] text-soft">{tx('Tú pones los precios. Si uno está en blanco, el cliente ve que le confirmas el costo antes de la visita.', 'You set the prices. If one is blank, customers see that you confirm the cost before the visit.')}</p>
         <ul className="card divide-y divide-line overflow-clip">
           {settings.services.map((s) => {
-            const price = priceFor(s, 1, null)
+            const price = priceFor(s, 1)
             return (
               <li key={s.id}>
                 <button className="flex w-full items-center gap-4 px-4 py-2.5 text-left transition-colors duration-160 hover:bg-canvas active:bg-tint sm:px-5" onClick={() => setService(s)}>
@@ -57,7 +57,6 @@ export function SettingsPage() {
         <Facts className="card px-4 sm:px-5">
           {[
             [tx('Teléfono', 'Phone'), showPhone(settings.phone) || tx('Falta', 'Missing')],
-            [tx('Pueblos', 'Towns'), settings.towns.filter((t) => t.on).map((t) => t.name).join(', ')],
             [tx('Licencia', 'License'), settings.license || tx('Falta', 'Missing')],
             [tx('Emergencias', 'Emergencies'), settings.urgentHours || tx('Sin horario', 'Not set')],
             [tx('Contestas', 'You reply'), tx(`Antes de ${clock(settings.replyBefore)}: ese día a las ${clock(settings.replyBy)}. Después: a las ${clock(settings.replyNextDay)} del próximo día laborable.`, `Before ${clock(settings.replyBefore)}: that day by ${clock(settings.replyBy)}. After: by ${clock(settings.replyNextDay)} the next working day.`)],
@@ -83,7 +82,6 @@ function ServiceSheet({ service, onClose }: { service: Service; onClose: () => v
   const { state, save } = useOwnerStore()
   const [s, setS] = useState(service)
   const [amount, setAmount] = useState(show(service.amount))
-  const [towns, setTowns] = useState<Record<string, string>>(Object.fromEntries(Object.entries(service.townAmounts).map(([k, v]) => [k, String(v)])))
   const [minutes, setMinutes] = useState({ first: String(service.minutes), extra: String(service.extraUnitMinutes) })
   const [step, setStep] = useState<'edit' | 'preview'>('edit')
   const [tried, setTried] = useState(false)
@@ -93,14 +91,12 @@ function ServiceSheet({ service, onClose }: { service: Service; onClose: () => v
   const badAmount = (text: string) => { const n = parseAmount(text); return n === undefined || n === 0 }
   const badMinutes = (text: string, min: number) => !/^\d{1,3}$/.test(text) || Number(text) < min
   const amountError = wantsAmount(s.priceType) && badAmount(amount) ? tx('Escribe una cantidad mayor de cero. Si no cobras, escoge Gratis.', 'Enter an amount above zero. If you don’t charge, choose Free.') : ''
-  const townError = (id: string) => (wantsAmount(s.priceType) && badAmount(towns[id] ?? '') ? tx('Escribe una cantidad mayor de cero.', 'Enter an amount above zero.') : '')
-  const errors = [s.name.es.trim() ? '' : 'x', amountError, ...state.settings.towns.map((t) => townError(t.id)), badMinutes(minutes.first, 15) ? 'x' : '', badMinutes(minutes.extra, 0) ? 'x' : '']
+  const errors = [s.name.es.trim() ? '' : 'x', amountError, badMinutes(minutes.first, 15) ? 'x' : '', badMinutes(minutes.extra, 0) ? 'x' : '']
 
   const built: Service = {
     ...s,
     name: { es: s.name.es.trim(), en: s.name.en.trim() || s.name.es.trim() },
     amount: wantsAmount(s.priceType) ? (parseAmount(amount) ?? null) : null,
-    townAmounts: wantsAmount(s.priceType) ? Object.fromEntries(Object.entries(towns).flatMap(([k, v]) => { const n = parseAmount(v); return n ? [[k, n]] : [] })) : {},
     minutes: Number(minutes.first),
     extraUnitMinutes: Number(minutes.extra),
   }
@@ -115,10 +111,9 @@ function ServiceSheet({ service, onClose }: { service: Service; onClose: () => v
         <div className="card p-4">
           <p className="text-title">{built.name[lang]}</p>
           <p className="mb-1.5 text-soft">{built.about[lang]}</p>
-          <PriceTag price={priceFor(built, 1, null)} />
+          <PriceTag price={priceFor(built, 1)} />
         </div>
-        {built.priceType === 'perUnit' && built.asksUnits && <div className="mt-4"><p className="font-medium">{tx('Con 3 unidades', 'With 3 units')}</p><PriceTag price={priceFor(built, 3, null)} /></div>}
-        {Object.keys(built.townAmounts).map((id) => <div key={id} className="mt-4"><p className="font-medium">{state.settings.towns.find((t) => t.id === id)?.name}</p><PriceTag price={priceFor(built, 1, id)} /></div>)}
+        {built.priceType === 'perUnit' && built.asksUnits && <div className="mt-4"><p className="font-medium">{tx('Con 3 unidades', 'With 3 units')}</p><PriceTag price={priceFor(built, 3)} /></div>}
         <p className="mt-5 text-soft">{tx('Las solicitudes que ya recibiste mantienen su precio.', 'Requests you already received keep their price.')}</p>
       </Sheet>
     )
@@ -139,16 +134,12 @@ function ServiceSheet({ service, onClose }: { service: Service; onClose: () => v
           value={s.priceType}
           onChange={(priceType) => set({ priceType, asksUnits: priceType === 'perUnit' ? true : s.asksUnits })}
         />
-        {s.priceType && <Button look="quiet" className="-mt-4!" onClick={() => { set({ priceType: null }); setAmount(''); setTowns({}) }}>{tx('Dejar sin precio', 'Leave without a price')}</Button>}
+        {s.priceType && <Button look="quiet" className="-mt-4!" onClick={() => { set({ priceType: null }); setAmount('') }}>{tx('Dejar sin precio', 'Leave without a price')}</Button>}
         {wantsAmount(s.priceType) && (
           <>
             <Field label={tx('Cantidad en dólares', 'Amount in dollars')} hint={tx('En blanco: el cliente ve que le confirmas el costo.', 'Blank: customers see that you confirm the cost.')} inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} error={amountError} />
             <Choices legend="IVU" items={[{ value: 'none' as const, label: tx('Sin IVU', 'No IVU') }, { value: 'added' as const, label: tx('Se añade', 'Added') }, { value: 'included' as const, label: tx('Incluido', 'Included') }]} value={s.ivu ?? 'none'} onChange={(ivu) => set({ ivu: ivu === 'none' ? null : ivu })} />
             <Check label={tx('Se acredita al trabajo', 'Credited to the job')} note={tx('Si el cliente te contrata', 'If the customer hires you')} checked={s.credited} onChange={(credited) => set({ credited })} />
-            <details open={Object.keys(towns).length > 0}>
-              <summary className="min-h-11 py-2 font-medium">{tx('Otro precio por pueblo', 'Different price by town')}</summary>
-              <div className="mt-2 grid gap-4 sm:grid-cols-2">{state.settings.towns.filter((t) => t.on).map((t) => <Field key={t.id} optional label={t.name} inputMode="decimal" value={towns[t.id] ?? ''} onChange={(e) => setTowns({ ...towns, [t.id]: e.target.value })} error={townError(t.id)} />)}</div>
-            </details>
           </>
         )}
         <div className="grid gap-4 sm:grid-cols-2">
@@ -187,14 +178,8 @@ function BusinessSheet({ onClose }: { onClose: () => void }) {
   const { state, save } = useOwnerStore()
   const [f, setF] = useState<Settings>(state.settings)
   const [phone, setPhone] = useState(showPhone(f.phone))
-  const [town, setTown] = useState('')
   const bad = phone.trim() !== '' && !normalizePhone(phone)
   const set = (change: Partial<Settings>) => setF({ ...f, ...change })
-  const addTown = () => {
-    if (!town.trim()) return
-    set({ towns: [...f.towns, { id: newCode(8), name: town.trim(), on: true }] })
-    setTown('')
-  }
   const hours = (label: string, key: 'replyBefore' | 'replyBy' | 'replyNextDay', from: number, to: number) => (
     <div>
       <label htmlFor={key} className="mb-1.5 block text-label font-medium">{label}</label>
@@ -204,22 +189,17 @@ function BusinessSheet({ onClose }: { onClose: () => void }) {
     </div>
   )
   const publish = async () => {
-    const { license, urgentHours, towns, replyBefore, replyBy, replyNextDay, travel, keepMonths } = f
-    if (await save({ action: 'business', business: { phone: normalizePhone(phone) ?? '', license, urgentHours, towns, replyBefore, replyBy, replyNextDay, travel, keepMonths } }, tx('Cambios publicados.', 'Changes published.'))) onClose()
+    const { license, urgentHours, replyBefore, replyBy, replyNextDay, travel, keepMonths } = f
+    if (await save({ action: 'business', business: { phone: normalizePhone(phone) ?? '', license, urgentHours, replyBefore, replyBy, replyNextDay, travel, keepMonths } }, tx('Cambios publicados.', 'Changes published.'))) onClose()
   }
   return (
-    <Sheet title={tx('Editar negocio', 'Edit business')} onClose={onClose} footer={<><Button look="secondary" onClick={onClose}>{tx('Volver', 'Go back')}</Button><Button disabled={bad || !f.towns.some((t) => t.on)} onClick={publish}>{tx('Publicar cambios', 'Publish changes')}</Button></>}>
+    <Sheet title={tx('Editar negocio', 'Edit business')} onClose={onClose} footer={<><Button look="secondary" onClick={onClose}>{tx('Volver', 'Go back')}</Button><Button disabled={bad} onClick={publish}>{tx('Publicar cambios', 'Publish changes')}</Button></>}>
       <div className="space-y-6">
         <div className="space-y-4">
         <PhoneField label={tx('Teléfono y WhatsApp', 'Phone and WhatsApp')} value={phone} onValue={setPhone} error={bad ? tx('El teléfono debe tener 10 números.', 'The phone needs 10 digits.') : ''} />
         <Field optional label={tx('Número de licencia', 'License number')} value={f.license} onChange={(e) => set({ license: e.target.value })} />
         <Field optional label={tx('Horario de emergencias', 'Emergency hours')} value={f.urgentHours} onChange={(e) => set({ urgentHours: e.target.value })} />
         </div>
-        <fieldset>
-          <legend className="text-label font-medium">{tx('Pueblos', 'Towns')}</legend>
-          {f.towns.map((t) => <Check key={t.id} label={t.name} checked={t.on} onChange={(on) => set({ towns: f.towns.map((x) => (x.id === t.id ? { ...x, on } : x)) })} />)}
-          <div className="mt-2 flex items-end gap-2 *:first:grow"><Field label={tx('Otro pueblo', 'Another town')} value={town} onChange={(e) => setTown(e.target.value)} /><Button look="secondary" onClick={addTown}>{tx('Añadir', 'Add')}</Button></div>
-        </fieldset>
         <div className="grid gap-4 sm:grid-cols-2">
           {hours(tx('Solicitudes antes de', 'Requests before'), 'replyBefore', 10, 18)}
           {hours(tx('Contestas ese día a las', 'You reply that day by'), 'replyBy', 17, 21)}

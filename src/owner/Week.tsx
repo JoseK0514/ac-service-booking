@@ -5,7 +5,7 @@ import { addDays, at, clock, dateOf, dayName, dayNumber, longDate, monday, range
 import type { Slot } from '../domain/types'
 import { useLang } from '../lang'
 import { useOwnerStore } from '../store'
-import { Button, Choices, Sheet, Status } from '../ui/controls'
+import { Button, Sheet, Status } from '../ui/controls'
 import { Icon } from '../ui/Icon'
 import { nextStep } from '../ui/labels'
 import { TimePicker } from '../ui/TimePicker'
@@ -26,7 +26,6 @@ export function Week({ onOpen }: { onOpen: (id: string) => void }) {
   const inWeek = state.published.filter((s) => s.date >= week && s.date < end)
   const shown = draft ?? inWeek
   const days = Array.from({ length: 7 }, (_, i) => addDays(week, i)).filter((d) => state.settings.workDays.includes(new Date(d).getUTCDay()) || shown.some((s) => s.date === d)).filter((d) => d >= dateOf(now))
-  const town = (id: string) => state.settings.towns.find((t) => t.id === id)?.name ?? ''
 
   return (
     <>
@@ -72,11 +71,11 @@ export function Week({ onOpen }: { onOpen: (id: string) => void }) {
                   const booked = job && job.status !== 'blocked'
                   return (
                     <li key={s.id}>
-                      <button disabled={(past && !job) || (!!draft && !job)} className={`press flex min-h-18 w-full flex-wrap items-baseline justify-between gap-x-4 rounded-control border px-4 py-3 text-left disabled:cursor-default xl:min-h-24 xl:flex-col xl:justify-start xl:px-3 ${booked ? 'border-rule bg-wash hover:border-edge' : `border-line enabled:hover:border-edge ${job ? 'hatch' : 'bg-white'} ${past ? 'text-soft' : ''}`}`} onClick={() => (job ? onOpen(job.id) : setAdding(s))}>
+                      <button disabled={(past && !job) || (!!draft && !job)} className={`press flex min-h-12 w-full flex-wrap items-baseline justify-between gap-x-4 rounded-control border px-4 py-3 text-left disabled:cursor-default xl:min-h-24 xl:flex-col xl:justify-start xl:px-3 ${booked ? 'border-rule bg-wash hover:border-edge' : `border-line enabled:hover:border-edge ${job ? 'hatch' : 'bg-white'} ${past ? 'text-soft' : ''}`}`} onClick={() => (job ? onOpen(job.id) : setAdding(s))}>
                         <span className="min-w-0 max-w-full">
                           <span className="block font-semibold tabular-nums">{range(s.start, s.end)}</span>
                           {booked && <span className="block truncate font-medium">{text(job).title}</span>}
-                          <span className="block truncate text-soft">{town(s.town)}</span>
+                          {booked && job.town && <span className="block truncate text-soft">{job.town}</span>}
                         </span>
                         {step && <Status tone={step.tone}>{pick(step.text)}</Status>}
                         {!job && !past && <span className="text-label text-soft">{tx('Abierta', 'Open')}</span>}
@@ -100,7 +99,6 @@ export function Week({ onOpen }: { onOpen: (id: string) => void }) {
 function DaySheet({ date, slots, onClose, onSave }: { date: string; slots: Slot[]; onClose: () => void; onSave: (slots: Slot[]) => void }) {
   const { tx, lang } = useLang()
   const { state } = useOwnerStore()
-  const towns = state.settings.towns.filter((t) => t.on)
   const [list, setList] = useState(slots)
   const starts = Array.from({ length: (state.settings.closing - 420) / 60 }, (_, i) => 420 + i * 60)
   const has = (start: number) => list.find((s) => s.start < start + 60 && start < s.end)
@@ -108,22 +106,17 @@ function DaySheet({ date, slots, onClose, onSave }: { date: string; slots: Slot[
   const toggle = (start: number) => {
     const slot = has(start)
     if (locked(slot)) return
-    // A new time takes the town already set for that half of the day.
-    const half = list.find((s) => s.start < 720 === start < 720)
-    setList(slot ? list.filter((s) => s !== slot) : [...list, { id: newCode(8), date, town: half?.town ?? towns[0].id, start, end: start + 60 }])
+    setList(slot ? list.filter((s) => s !== slot) : [...list, { id: newCode(8), date, start, end: start + 60 }])
   }
-  const setTown = (morning: boolean, town: string) => setList(list.map((s) => (s.start < 720 === morning && !locked(s) ? { ...s, town } : s)))
   const tight = [...list].sort((a, b) => a.start - b.start).some((s, i, all) => i > 0 && s.start - all[i - 1].start < 60 + state.settings.travel)
 
   return (
     <Sheet title={longDate(date, lang)} onClose={onClose} footer={<><Button look="secondary" onClick={() => setList(list.filter(locked))}>{tx('Cerrar el día', 'Close the day')}</Button><Button onClick={() => onSave(list)}>{tx('Guardar borrador', 'Save draft')}</Button></>}>
       <div className="space-y-6">
         {[true, false].map((morning) => {
-          const half = list.filter((s) => s.start < 720 === morning)
           return (
             <section key={String(morning)} className="space-y-3">
               <h3>{morning ? tx('Mañana', 'Morning') : tx('Tarde', 'Afternoon')}</h3>
-              {half.length > 0 && <Choices hideLegend legend={tx('Pueblo', 'Town')} items={towns.map((t) => ({ value: t.id, label: t.name }))} value={half.find((s) => !locked(s))?.town ?? half[0].town} onChange={(t) => setTown(morning, t)} className="flex flex-wrap" />}
               <div className="grid grid-cols-[repeat(auto-fill,minmax(6.5rem,1fr))] gap-2">
                 {starts.filter((s) => s < 720 === morning).map((start) => {
                   const slot = has(start)
@@ -148,15 +141,12 @@ function DaySheet({ date, slots, onClose, onSave }: { date: string; slots: Slot[
 function Preview({ week, draft, onClose, onPublish }: { week: string; draft: Slot[]; onClose: () => void; onPublish: () => void }) {
   const { tx } = useLang()
   const { state, now } = useOwnerStore()
-  const towns = state.settings.towns.filter((t) => t.on)
-  const [town, setTown] = useState(towns[0]?.id)
   const after = publishWeek({ ...state, drafts: { [week]: draft } }, week, now)
-  const open = after.published.filter((s) => s.date >= week && s.date < addDays(week, 7) && s.town === town && at(s.date, s.start) > now).sort((a, b) => a.date.localeCompare(b.date) || a.start - b.start)
+  const open = after.published.filter((s) => s.date >= week && s.date < addDays(week, 7) && at(s.date, s.start) > now).sort((a, b) => a.date.localeCompare(b.date) || a.start - b.start)
   return (
     <Sheet title={tx('Lo que verán los clientes', 'What customers will see')} onClose={onClose} footer={<><Button look="secondary" onClick={onClose}>{tx('Seguir editando', 'Keep editing')}</Button><Button onClick={onPublish}>{tx('Publicar semana', 'Publish week')}</Button></>}>
       <div className="space-y-5">
-        <Choices legend={tx('Pueblo', 'Town')} items={towns.map((t) => ({ value: t.id, label: t.name }))} value={town} onChange={setTown} />
-        {open.length ? <TimePicker key={town} options={open.map((s) => ({ slots: [s], date: s.date, start: s.start, end: s.end, free: !holderOf(state, s) }))} value={null} onChange={() => {}} /> : <p className="font-medium">{tx('No hay horas en este pueblo esta semana.', 'No times in this town this week.')}</p>}
+        {open.length ? <TimePicker options={open.map((s) => ({ slots: [s], date: s.date, start: s.start, end: s.end, free: !holderOf(state, s) }))} value={null} onChange={() => {}} /> : <p className="font-medium">{tx('No hay horas abiertas esta semana.', 'No open times this week.')}</p>}
         <p className="text-soft">{tx('Las visitas confirmadas y los horarios guardados no cambian.', 'Confirmed visits and held times don’t change.')}</p>
       </div>
     </Sheet>

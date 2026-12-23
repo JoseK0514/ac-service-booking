@@ -19,7 +19,7 @@ export function useJobText() {
     return {
       title: job.name || (job.phone ? showPhone(job.phone) : isErased(job) ? tx('Cliente borrado', 'Erased customer') : tx('Horario bloqueado', 'Blocked time')),
       service: service ? pick(service.name) : job.status === 'blocked' ? job.note : job.slots.length ? tx('Visita rápida', 'Quick visit') : tx('Solo factura', 'Invoice only'),
-      town: state.settings.towns.find((t) => t.id === job.town)?.name ?? '',
+      town: job.town,
       when: slot ? `${shortDate(slot.date, lang)}, ${range(slot.start, slot.end)}` : '',
       time: slot ? range(slot.start, slot.end) : '',
     }
@@ -61,14 +61,14 @@ export function JobRow({ job, onOpen, note, timeOnly }: { job: Job; onOpen: (id:
 }
 
 /** Call, write and drive, as one row of large buttons. */
-export function Actions({ job, town }: { job: Job; town: string }) {
+export function Actions({ job }: { job: Job }) {
   const { tx } = useLang()
   const map = job.address || job.pin
   return (
     <div className="flex flex-wrap gap-2 *:grow *:basis-28">
       <LinkButton look="secondary" icon="phone" href={`tel:${job.phone}`}>{tx('Llamar', 'Call')}</LinkButton>
       <LinkButton look="secondary" icon="whatsapp" href={whatsapp(job.phone)}>WhatsApp</LinkButton>
-      {map && <LinkButton look="secondary" icon="map" className="max-sm:basis-full!" href={directions(job, town)}>{tx('Cómo llegar', 'Directions')}</LinkButton>}
+      {map && <LinkButton look="secondary" icon="map" className="max-sm:basis-full!" href={directions(job)}>{tx('Cómo llegar', 'Directions')}</LinkButton>}
     </div>
   )
 }

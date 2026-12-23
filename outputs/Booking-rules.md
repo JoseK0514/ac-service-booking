@@ -6,7 +6,7 @@ This file is the only source for booking rules. If the plan, the PDF or the rese
 
 ## 1. The owner controls the business details
 
-Prices, services, towns, visit lengths, reply times and contact numbers are settings. Never write them into code, designs or sample data. The owner changes them from his phone, previews the customer page and publishes.
+Prices, services, visit lengths, reply times and contact numbers are settings. Never write them into code, designs or sample data. The owner changes them from his phone, previews the customer page and publishes.
 
 ### Services and prices
 
@@ -17,7 +17,6 @@ Prices, services, towns, visit lengths, reply times and contact numbers are sett
 | Amount | Typed by the owner |
 | IVU | Included or added. The owner chooses, with no default. |
 | What it covers | Short text, plus whether the visit fee is credited to the job |
-| Town adjustment | Optional different amount for a town |
 | Visit length | Minutes, plus extra minutes for each additional unit |
 
 Price rules:
@@ -33,9 +32,9 @@ Price rules:
 
 ## 2. The week
 
-- The owner publishes **arrival windows**. Each one has a date, town, start and end, work length and status.
+- The owner publishes **arrival windows**. Each one has a date, start and end, work length and status.
 - Each window takes **one visit**. The customer sees the arrival range. The owner also sees the time reserved.
-- Copying a week brings over windows and towns. It leaves out customers, blocks and one-time closures.
+- Copying a week brings over the windows. It leaves out customers, blocks and one-time closures.
 - A draft stays private until the owner previews and publishes it. Publishing never changes a held or confirmed visit.
 - Default booking range: one working day's notice, up to three weeks ahead.
 
@@ -48,7 +47,7 @@ The arrival window absorbs delays. Don't add it to every visit as dead time.
 - **Example:** with windows at 9–10 and 11–12, he arrives at 10:00, the latest time allowed. He works 60 minutes, drives 25 and arrives at 11:25, inside the second window.
 - **Before a fixed start,** such as an installation at 1:00, reserve through the end of the arrival window plus work and travel.
 - **Last visit:** the window's end plus work time must fit before closing.
-- Offer one town per half day.
+- Hours and prices are the same in every town. The town is part of the customer's address.
 
 ### Jobs with several units
 
@@ -107,8 +106,8 @@ An exported calendar feed won't stop customers from booking over his personal ap
 | Step | Fields |
 | --- | --- |
 | Service | Service. Units for cleaning, repair and installation. Unit type, optional: Mini split, Central, Consola o ventana, No sé. |
-| Time | Town with none preselected, day, arrival window, or "Ninguna me sirve" |
-| Details | Name, phone, address, urbanización or barrio. Optional: landmark, floor, and gate or access control. |
+| Time | Day, arrival window, or "Ninguna me sirve" |
+| Details | Name, phone, address, town, urbanización or barrio. Optional: landmark, floor, and gate or access control. |
 | Review | Everything above, the price text and how the business uses the data |
 | After sending | Optional photos and location pin |
 

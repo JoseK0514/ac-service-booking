@@ -55,8 +55,9 @@ Jose rejects generic or templated UI. No yellow or tinted alert boxes, gradients
 Show the phone number itself on the call button.
 Every wait shows itself. A Button whose onClick returns a promise shows the thin moving line and ignores more taps; a form's button takes `busy`. Loading pages use the outlines in src/ui/Loading.tsx. Update them when a page's layout changes.
 Motion stays under 0.3 seconds and stops when the phone asks for less motion. Never put `enter` around the fixed main button.
-Jose removed the towns and veteran lines from the first page. Do not add them back. The logo already says veteran owned, and step 2 asks for the town.
-Use service names the owner verifies. The sample mark, towns, hours and installation photo are illustrative.
+Jose removed the towns and veteran lines from the first page. Do not add them back. The logo already says veteran owned.
+The owner has no service towns and no hours or prices by town. The early prototype made those up. The town is only part of the address, in step 3. Do not build a rule on an example value before the owner confirms it.
+Use service names the owner verifies. The sample mark, hours and installation photo are illustrative.
 Use plain language about what the visit covers and who confirms it.
 An estimate appointment and the later installation are separate commitments.
 
@@ -64,7 +65,7 @@ An estimate appointment and the later installation are separate commitments.
 
 - Never write prices into code, designs or sample data. The owner enters them in settings, and the booking pages show his values.
 - Start with one schedule and an owner who confirms incoming requests.
-- Publish available windows for a service and area. Keep drafts private.
+- Publish available windows for a service. Keep drafts private.
 - Let the owner copy open hours into a draft. Recheck exceptions and existing work before publication.
 - Hold one chosen window on submission while the owner reviews it. Set an expiry.
 - A customer request may become a confirmed visit, an alternate offer or a closed request.
@@ -76,7 +77,7 @@ An estimate appointment and the later installation are separate commitments.
 
 ## Before implementation
 
-Establish the real service menu, service areas, arrival windows, crew capacity and travel allowance.
+Establish the real service menu, arrival windows, crew capacity and travel allowance.
 Confirm the language, visit fee policy, normal reply time, cancellation terms and contact channel.
 Ask which calendar contains current commitments before proposing synchronization.
 Inspect the target repository and its local agreements before selecting libraries or running scripts.
