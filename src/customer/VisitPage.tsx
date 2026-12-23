@@ -18,7 +18,7 @@ import { TimePicker } from '../ui/TimePicker'
 import { TopBar } from '../ui/TopBar'
 import { Breeze, useFirstTime } from './Breeze'
 import { VisitInvoices } from './InvoicePage'
-import { Contact, Track } from './Shell'
+import { Contact, Legal, Track } from './Shell'
 
 /** One time of a visit. The leaf is an outline until both sides agree. `from` is how it looked before, and the new look rises over it. */
 function When({ slot, look, from, note }: { slot: Slot; look: DayLook; from?: DayLook; note?: ReactNode }) {
@@ -98,7 +98,7 @@ export function VisitPage({ code }: { code: string }) {
   return (
     <>
       <TopBar />
-      <main className="enter mx-auto max-w-[37.5rem] space-y-8 px-4 pt-6 pb-16 sm:pt-10">
+      <main className="enter mx-auto max-w-[37.5rem] space-y-8 px-4 pt-6 pb-4 sm:pt-10">
         <article className="card divide-y divide-line *:p-5 sm:*:p-6">
           <header className="overflow-clip">
             {good && <Breeze key={`air ${news}`} play={play} snow={confirmed} />}
@@ -152,6 +152,7 @@ export function VisitPage({ code }: { code: string }) {
           <Contact />
           {!active && <LinkButton look="quiet" className="mt-2" href="#inicio">{tx('Pedir otra visita', 'Request another visit')}</LinkButton>}
         </section>
+        <footer className="border-t border-line pt-2"><Legal /></footer>
       </main>
       {canceling && (
         <Sheet

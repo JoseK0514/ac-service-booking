@@ -46,7 +46,7 @@ export const LinkButton = ({ look = 'secondary', icon, className, children, ...r
 
 /** The main step on a customer page. It stays in reach at the bottom of the window, and the page passes under it. The note is what they must know before they press. */
 export const Action = ({ note, ...rest }: ComponentProps<'button'> & Wait & { note?: ReactNode }) => (
-  <div className="fixed inset-x-0 bottom-0 z-10 tight:static! tight:mt-6 tight:border-0 tight:bg-transparent tight:px-0 border-t border-ink/8 bg-white/90 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-lg sm:sticky sm:mt-2 sm:border-0 sm:bg-canvas sm:px-0 sm:py-5 sm:backdrop-blur-none sm:before:pointer-events-none sm:before:absolute sm:before:inset-x-0 sm:before:bottom-full sm:before:h-6 sm:before:bg-linear-to-t sm:before:from-canvas sm:before:to-transparent">
+  <div className="fixed inset-x-0 bottom-0 z-10 tight:static! tight:mt-6 tight:border-0 tight:bg-transparent tight:px-0 border-t border-ink/8 bg-white px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:sticky sm:mt-2 sm:border-0 sm:bg-canvas sm:px-0 sm:py-5 sm:before:pointer-events-none sm:before:absolute sm:before:inset-x-0 sm:before:bottom-full sm:before:h-6 sm:before:bg-linear-to-t sm:before:from-canvas sm:before:to-transparent">
     {note && <p className="mb-3 text-label sm:mb-4 sm:text-body">{note}</p>}
     <Button {...rest} className="w-full min-h-13!" />
   </div>

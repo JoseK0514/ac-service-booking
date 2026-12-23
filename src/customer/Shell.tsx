@@ -66,7 +66,17 @@ export function CallInstead() {
 
 export function PrivacyLink() {
   const { tx } = useLang()
-  return <a href="#privacidad" className="inline-flex min-h-11 items-center text-label font-medium text-blue underline-offset-4 hover:underline in-[.on-dark]:text-white">{tx('Cómo cuidamos sus datos', 'How we handle your information')}</a>
+  return <a href="#privacidad" className="inline-flex min-h-11 items-center text-meta text-soft underline underline-offset-4 hover:text-ink in-[.on-dark]:hover:text-white">{tx('Política de privacidad', 'Privacy policy')}</a>
+}
+
+/** The small line that closes a page. */
+export function Legal() {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-x-6 text-meta text-soft">
+      <p>© {new Date().getFullYear()} JR Climate Solutions</p>
+      <PrivacyLink />
+    </div>
+  )
 }
 
 function Summary() {

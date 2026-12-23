@@ -10,7 +10,7 @@ import { unitCount, unitTypes } from '../ui/labels'
 import { PriceTag } from '../ui/PriceTag'
 import { ServiceArt } from '../ui/ServiceArt'
 import { TopBar } from '../ui/TopBar'
-import { Contact, PrivacyLink } from './Shell'
+import { Contact, Legal } from './Shell'
 
 export function Start() {
   const { tx, pick, lang } = useLang()
@@ -87,9 +87,9 @@ export function Start() {
         </div>
       </main>
       <footer className="on-dark bg-night text-white">
-        <div className="mx-auto flex max-w-[60rem] flex-wrap items-center justify-between gap-x-12 gap-y-4 px-4 pt-8 pb-28 sm:pb-8">
+        <div className="mx-auto max-w-[60rem] px-4 pt-8 pb-24 sm:pb-4">
           <img src={logo} alt="JR Climate Solutions, Air Conditioning, Veteran Owned Company" width={720} height={261} loading="lazy" className="w-52 max-w-full" />
-          <PrivacyLink />
+          <div className="mt-6 border-t border-night-edge/40 pt-2"><Legal /></div>
         </div>
       </footer>
     </>

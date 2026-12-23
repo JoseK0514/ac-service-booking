@@ -53,6 +53,7 @@ Take colors, sizes, corners and shadows from the tokens in src/styles.css. Use i
 Every control in a customer step fills the same column. The main button (Action) stays in view and is never cut.
 Jose rejects generic or templated UI. No yellow or tinted alert boxes, gradients or pills. Write a notice as a plain sentence.
 Show the phone number itself on the call button.
+The privacy link always reads "Política de privacidad" / "Privacy policy". It stays a small line at the bottom of the page (Legal in src/customer/Shell.tsx).
 Every wait shows itself. A Button whose onClick returns a promise shows the thin moving line and ignores more taps; a form's button takes `busy`. Loading pages use the outlines in src/ui/Loading.tsx. Update them when a page's layout changes.
 Motion stays under 0.3 seconds, with one exception that Jose asked for: the air that crosses the card once when a request is received or a visit is confirmed (src/customer/Breeze.tsx). It never delays the words. Snowflakes and a solid date only mean confirmed. All motion stops when the phone asks for less motion. Never put `enter` around the fixed main button.
 Jose removed the towns and veteran lines from the first page. Do not add them back. The logo already says veteran owned.
