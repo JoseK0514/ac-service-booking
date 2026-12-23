@@ -1,58 +1,160 @@
-# Booking rules for a small AC installer
+# Booking rules for JR Climate Solutions
 
-## Recommendation
+Version 2 • 23 December 2026 • Proposed, the owner confirms the values
 
-Let customers choose a service and request an arrival window from the owner's published week. Give the owner the final say on routing. Use one calendar for website requests and the work he arranges by phone or chat. Start with one crew and one service time zone.
+This file is the only source for booking rules. If the plan, the PDF or the research report says something different, follow this file. Nothing here is built yet.
 
-A callback form can collect leads when the schedule is full. Instant confirmation could work for repeatable visits once the owner knows their duration, keeps the calendar current and checks route feasibility. Start with owner approval. Let a customer who needs a new unit or a replacement request an estimate visit. The owner books the installation after the customer accepts the scope and the owner checks equipment and crew time.
+## 1. The owner controls the business details
 
-Jose suggested a service menu and a weekly schedule. The owner has yet to verify the proposed services, approval policy and possible use of WhatsApp. Alero AC, locations, people, fees and windows in the drawings are examples. The model below describes proposed behavior. The team has yet to build or test the service.
+Prices, services, towns, visit lengths, reply times and contact numbers are settings. Never write them into code, designs or sample data. The owner changes them from his phone, previews the customer page and publishes.
 
-## Weekly setup
+### Services and prices
 
-- The owner edits the public service name, scope, visit type, duration, price or estimate fee disclosure, service towns and active flag. Include a route for people who need help choosing. Publish verified services only.
-- Define local working days, notice period, last bookable date, review hours and deadline, travel buffer and exceptions. Use explicit weekly publication. Keep future weeks closed until publication. Let the owner publish capacity while arranging private jobs outside public hours.
-- Copy a previous week's opening pattern and service-area rules to a draft. Exclude customers, jobs, holds, outdated closures and one-off exceptions. Overlay the target week's existing commitments, closures and blocks. A draft never changes public availability.
-- Preview by service and town, then publish the difference against the latest schedule version. If the owner edited the week in another tab, ask them to review the changed dates again. Save atomically. Preserve existing appointments and live holds. Surface affected jobs for personal contact before closing an occupied period.
-- Represent each offer with a local arrival range and an internal occupied interval. A safe default reserves from the earliest arrival through the latest arrival plus duration and trailing travel buffer. One crew cannot have overlapping occupied intervals. Use the end as an exclusive boundary. Store instants with the business time zone and render a named local date and zone.
-- For example, arrival between 9 and 10, a 45-minute visit and 15 minutes of travel consume 9 through 11. The next start is 11. Adjust minutes to actual work and route. Apply the same rules to every intake channel. Owner can block time for an installation with its own duration.
-- Offer only windows for which a review can finish before the notice cutoff. One possible default is two working hours for review. Calculate the deadline using open office hours, show the exact deadline to both people, and stop offering times that cannot accommodate it. Owner confirms final settings before any public launch.
+| Setting | Choices |
+| --- | --- |
+| Service | Name and description in Spanish and English, on or off |
+| Price type | Fixed, starting at, per unit, quoted after the visit, or free |
+| Amount | Typed by the owner |
+| IVU | Included or added |
+| What it covers | Short text, plus whether the visit fee is credited to the job |
+| Town adjustment | Optional different amount for a town |
+| Visit length | Minutes, plus extra minutes for each additional unit |
 
-## Customer journey
+Price rules:
 
-1. Open the service link. Carry a valid service choice forward, including from a shared link. Explain the price or assessment fee and what the visit covers before asking for personal details. Use verified business contact information.
-2. Choose town. Offer useful alternatives outside coverage, including contacting the company if the town is missing. For a covered town show a short list of available dates and arrival windows. If none suit, collect a callback request with name, phone, town, service and contact permission. This consumes no booking capacity.
-3. Choose a window. Keep it available to other people until submission. Collect name, phone and service address for route review, with optional access notes. Offer a phone call or an approved chat channel. State how the business will use the details. Carry choices through Back, Edit, validation and retries.
-4. Review service, address, date, arrival range, estimate fee, contact method and cancellation terms. Use “Request visit”. On submit, recheck permissions, service, town, address, calendar revision, lead time and capacity on the server. Use a stable submission key to return the same result after a timeout. If the slot has gone, retain the details and show fresh options.
-5. Save a request and an exclusive pending hold in one transaction. Show “Request received”, the promised review deadline and a private status link. A request number helps the owner find a record and grants no access. Display the link on success and support sharing by the customer's chosen channel.
-6. Show “Visit confirmed” only after owner approval. Include arrival range, visit purpose, terms and actions to change or cancel. Provide Add to calendar only for confirmed visits. For a pending request, allow withdrawal. Offer a call if the link expires or the customer needs help.
+- **Empty price:** the customer sees "Le confirmamos el costo antes de la visita." Never show $0 or "Gratis" because a field is blank.
+- **Free:** shown only when the owner chooses it. It must mean no charge under any condition.
+- **Where it appears:** the service card, the review step, the visit page and the prepared WhatsApp messages. All of them read the same setting.
+- **Price changes:** each request keeps the price the customer saw when sending it. A new price applies to new requests only.
+- **Change during booking:** if the price changes before the customer sends, show the new one on the review step and ask them to accept it.
+- **Per unit:** show the calculation as an estimate. The final amount comes from the owner's quote.
+- **Rebates:** never subtract one from a price.
+- **History:** save who changed a price and when.
 
-## Owner workflow
+## 2. The week
 
-Use three destinations. Today lists the next stop, approvals due and follow-ups. Week edits availability and blocks. Jobs finds a record by name, town or phone. Put Add job within thumb reach. An existing contact can have several jobs.
+- The owner publishes **arrival windows**. Each one has a date, town, start and end, work length and status.
+- Each window takes **one visit**. The customer sees the arrival range. The owner also sees the time reserved.
+- Copying a week brings over windows and towns. It leaves out customers, blocks and one-time closures.
+- A draft stays private until the owner previews and publishes it. Publishing never changes a held or confirmed visit.
+- Default booking range: one working day's notice, up to three weeks ahead.
 
-- On a new request, show its deadline, neighboring visits, travel allowance, scope, area and direct contact. Allow confirm, suggest another time or decline with a reason. Confirmation converts the hold into a booked interval. Decline and withdrawal free it.
-- At expiry, stop accepting approvals, release the interval and put the lead on the owner's callback list. Tell the customer how to choose again. Release expired holds during availability checks even if the scheduled cleanup ran late.
-- For an alternate offer on a pending job, swap the hold atomically, give the customer an explicit reply deadline and ask them to accept or decline. On expiry or rejection, return the request to follow-up. Limit the job to one active alternative.
-- Keep the existing appointment when either party requests a change. To move a confirmed visit, hold the replacement until the other party agrees. Atomically release the original on acceptance. If the replacement expires or is declined, retain the original and flag it for contact. Overlapping replacements may use the same crew's original interval only for that same visit, while protecting both intervals against other jobs.
-- Before cancellation, show the exact visit and applicable terms, then ask for confirmation. Close pending alternatives, release the affected time and invalidate reminders. Only reopen capacity that still fits published hours, lead time and blocks. For late changes, offer direct contact and keep the appointment until a person resolves it.
-- When running late, let the owner open an editable message with a revised ETA. Show affected stops. A new arrival window requires agreement. Never shift the remaining visits silently.
-- Capture calls and messages in Add job with service, customer, town and next action. Check for possible matches without merging by phone. Require an address and a free interval to schedule a job. A manual entry may record an agreed time directly. It cannot bypass conflicts.
-- After an estimate, record the quote version, amount, work included, exclusions, validity and next follow-up. Use an existing quote file or a reference in the pilot. Record acceptance of the current version with date and channel. A revised quote requires fresh acceptance.
-- For installation, check scope approval, equipment, access and crew time. Record a separate installation visit under the same job. On completion record equipment model, serial number and warranty documents as applicable, plus any balance handled in the existing payment process. Provide the customer a copy of the handoff. Close or schedule the next action. A no-show returns to follow-up, not completed work.
+### Spacing between windows
 
-## Delivery and access
+The arrival window absorbs delays. Don't add it to every visit as dead time.
 
-Use the owner-approved phone or messaging channel. Start with a manual contact queue. A draft opens the user's messaging app. The owner must record the outcome. A draft is never proof of delivery. Show unsent confirmations, cancellations and follow-ups until resolved. When a visit changes, retire the old reminder and link any new task to the current revision. Use the booking record as the source of truth. A message failure must not roll back a visit.
+- **Space window starts by work time plus travel time.** For 60 minutes of work and 30 of travel, starts need at least 90 minutes between them.
+- **Suggested day:** 8–9, 10–11, 1–2 and 3–4. That fits four estimate visits with lunch. The old rule fit three.
+- **Example:** with windows at 9–10 and 11–12, he arrives at 10:00, the latest time allowed. He works 60 minutes, drives 25 and arrives at 11:25, inside the second window.
+- **Before a fixed start,** such as an installation at 1:00, reserve through the end of the arrival window plus work and travel.
+- **Last visit:** the window's end plus work time must fit before closing.
+- Offer one town per half day.
 
-Require signed-in owner access and server-side authorization. Use unguessable, revocable, expiring customer links restricted to one job and approved operations. Avoid personal details in URLs and logs. Require a deliberate confirmation for a change. Rate-limit public submissions and link recovery. Verify the contact before reissuing a link. Keep private notes, costs and other clients off customer views. Agree on retention, deletion, backups and recovery before using real contact data. Store an audit history of who changed the visit and when.
+### Jobs with several units
 
-For each create, update, reschedule or cancellation, validate the prior version and enforce capacity at the datastore. Deduplicate retries by intent and reject reuse with different data. Write the action history and contact task with the booking in one transaction. Read the current result after uncertain network completion. If outbound delivery is automated later, deduplicate by visit, version, event and channel. Cancel stale tasks, verify webhook signatures and handle repeated or out-of-order callbacks.
+Ask for the number of units: 1, 2, 3 or 4 or more. Work out the length from the owner's settings. If the job needs more than one window, show only starts with enough open windows in a row and reserve all of them. If none fit, offer a call.
 
-## Pilot and decision points
+## 3. Request statuses
 
-Start with the service picker, draft week, preview and publish, request and withdrawal, owner approval, customer status, changes, contact queue and manual entry. Store the quote outcome and installation block on the job. Defer payments, automatic messages, multiple crews and route optimization until the pilot shows the owner needs them.
+| Status | Slot | Customer sees | Leads to |
+| --- | --- | --- | --- |
+| Requested | Held | Not confirmed yet, with the reply deadline | Confirmed, Offer sent, Late reply, Declined, Withdrawn |
+| Late reply | Released | "Aún no hemos confirmado su visita. Puede esperar nuestra respuesta o elegir otra hora." | Confirmed if still free, Offer sent, Requested with a new time |
+| Offer sent | One offered time held | The new time, with accept and reject buttons and a deadline | Confirmed, Needs follow-up |
+| Confirmed | Booked | Visit confirmed | Completed, Moved, Canceled, Customer not available |
+| Needs follow-up | None | Choose another time or contact us | Requested, Offer sent, Closed |
+| Call requested | None | We will call. No visit is reserved. | Requested, Confirmed, Closed |
+| Completed | Finished | Visit complete | Quote result |
 
-Before implementation confirm the actual service menu and which visits the owner offers online, service area, duration, buffers, time zone, crew count, review hours and response deadline. Before launch verify the company identity, working languages, visit charges and change terms, existing schedule, recovery contact and messaging channel. The development team can choose the stack, database and hosting after it confirms the target repository and costs.
+### Reply deadline
 
-Run a fictional week with three customers and the owner. Observe completion without coaching. Target a request in 90 seconds, a copied and updated week in two minutes and finding the next stop in five seconds. Ask each customer whether the appointment is confirmed. Treat any misunderstanding, lost visit or double booking as a reason to revise before the pilot. Test keyboard focus, screen readers, phone zoom, narrow and wide screens, empty schedules, outdated links, retries and concurrent submissions. These are targets, not recorded results.
+Default: reply by 7 PM for requests before 4 PM, otherwise by noon the next working day. Remind the owner one hour before. The owner can change both times.
+
+### Late reply
+
+1. At the deadline, release the slot so other customers can take it.
+2. Keep the request at the top of the owner's Today screen.
+3. Tell the customer on the visit page. They can wait or choose another time.
+4. **Slot still free:** Confirm books it again and confirms it in one step.
+5. **Slot taken:** turn Confirm off and open Suggest another time.
+6. **Customer already chose another time:** show only the new request.
+7. **After 6 PM the day before the visit:** Confirm turns off, and the owner must call the customer.
+
+### Suggest another time
+
+- **One time per offer, and hold it.** Holding several would tie up a one-person calendar.
+- **Deadline:** four hours, counted from 8 AM to 8 PM. An offer sent at 7 PM ends at 11 AM the next day. It never runs past 6 PM the day before the offered visit.
+- **For a request that isn't confirmed,** release the original time when the offer goes out.
+- **For a confirmed visit,** keep the original time until the customer accepts the new one.
+- **Customer accepts:** confirm at once. The owner doesn't approve his own offer.
+- **Offer expired or time taken:** say so clearly, then show open times and a WhatsApp button.
+
+## 4. Quick block and quick visit
+
+Most double bookings will start with a WhatsApp message or a call, so these are the most important owner actions.
+
+- Tap an open window, then choose **Bloquear** or **Visita rápida**.
+- Bloquear needs nothing else. A reason is optional.
+- Visita rápida needs a name or a phone number. Everything else can wait.
+- Goal: under 15 seconds, with one hand.
+- Mark quick visits as incomplete until they have an address.
+- With a weak signal, show "Sin guardar" until the server confirms. Never show a block as saved when it isn't.
+
+An exported calendar feed won't stop customers from booking over his personal appointments. If he uses Google Calendar, plan to read his busy times into the site. Confirm this with him before the build.
+
+## 5. What the customer enters
+
+| Step | Fields |
+| --- | --- |
+| Service | Service. Units for cleaning, repair and installation. Unit type, optional: Mini split, Central, Consola o ventana, No sé. |
+| Time | Town with none preselected, day, arrival window, or "Ninguna me sirve" |
+| Details | Name, phone, address, urbanización or barrio. Optional: landmark, floor, and gate or access control. |
+| Review | Everything above, the price text and how the business uses the data |
+| After sending | Optional photos and location pin |
+
+- **Floor choices:** Primer piso, Segundo piso o techo, Apartamento.
+- **Location pin:** ask "¿Está en la casa ahora?" before using the phone's location. Directions uses the pin when there is one. A pin sent by WhatsApp stays in the chat, so give the owner a place to paste it.
+- **Photos:** shrink them on the phone before upload, keep the unit label readable and remove hidden location data. A failed photo never affects the request.
+- **Phone numbers:** save every number in one format, +1 and ten digits, so the limit on open requests can't be avoided with spaces or dashes.
+- **Spam:** use a hidden trap field and request limits first. Add a challenge only if spam gets through.
+- **Urgent help:** if the owner offers repairs, show "¿Emergencia o unidad botando agua? Llame o escriba por WhatsApp." State the hours someone answers.
+
+## 6. The day of the visit
+
+- **Prepared WhatsApp messages:** Confirm, Suggest another time, On my way with arrival time, and Resend visit link. Opening one isn't proof it was sent, so the owner marks it as sent.
+- **Mover visitas de hoy:** for storms and power cuts. The owner picks which visits to move, and the site prepares a message for each. Those customers choose first from the next openings, at no charge.
+- **Customer changes:** free by private link. For a visit that day, ask them to call.
+- **Result:** one tap after each visit: Cotización enviada, Aprobada, Perdida or Sin respuesta. Show a reminder when a sent quote has no answer after two days.
+- **Installation:** only the owner books it, after the customer accepts the quote and the equipment, access and cancellation period are checked.
+
+## 7. Technical rules
+
+- Visits, quick visits and blocks share one table, so one database rule covers all of them.
+- The database rejects overlapping times for the same crew when the status is held, confirmed or blocked.
+- Compare **different job numbers** in that rule. This lets one job keep its original time while holding a replacement that overlaps it.
+- Give every block its own job number. In testing, a block without one didn't stop an overlapping visit.
+- The rule doesn't stop two confirmed times on the same job. Mark the old one as replaced in the same transaction that confirms the new one.
+- The database can't watch the clock. Each booking first releases holds past their deadline, then saves.
+- Give each submission a retry key, so a dropped connection can't create two requests.
+- Private links are long, random, limited to one job and can be canceled. Opening a link never changes a visit, because chat apps open links to build previews.
+- Save an action history: who changed what, and when.
+- Use Atlantic time for every date shown.
+
+I tested these database rules on 23 December 2026 in a temporary PostgreSQL 16 database:
+
+| Case | Result |
+| --- | --- |
+| Move a visit onto part of its own time | Works |
+| Hold an overlapping replacement for the same job, without comparing job numbers | Rejected |
+| The same, comparing job numbers | Works |
+| Late confirm, slot still free | Works |
+| Late confirm, slot taken by another customer | Rejected |
+| Visit over a block that has a job number | Rejected |
+| Visit over a block with no job number | **Allowed, so every block needs one** |
+
+## 8. Owner access and alerts
+
+- Sign in with a passkey. Keep an email link as backup for a lost phone, and protect that email account with two-step sign-in.
+- Email the owner about each new request. If he hasn't opened it after 30 minutes, alert him a second way.
+- Alert the person maintaining the site when an email fails. The Today screen always shows every request, even if messages fail.
+- Back up the database daily and test restoring it before launch.

@@ -39,6 +39,7 @@ An estimate appointment and the later installation are separate commitments.
 
 ## Proposed booking rules
 
+- Never write prices into code, designs or sample data. The owner enters them in settings, and the booking pages show his values.
 - Start with one schedule and an owner who confirms incoming requests.
 - Publish available windows for a service and area. Keep drafts private.
 - Let the owner copy open hours into a draft. Recheck exceptions and existing work before publication.

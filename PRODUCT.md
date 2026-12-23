@@ -24,7 +24,7 @@ Give this company its own identity. Jose specifically rejected the use of visual
 
 ## Evidence on hand
 
-Two earlier sketches explored inquiry intake and a day sheet. Neither establishes a brand standard. The business name, approved photography, full menu, languages, service area and pricing are open.
+Two earlier sketches explored inquiry intake and a day sheet. Neither establishes a brand standard. The business is JR Climate Solutions, and Jose supplied its logo on December 23, 2026. Approved photography, the full menu, languages and service area are open. The owner will enter prices himself, so no price belongs in the design or code.
 
 ## Assumptions to validate
 
