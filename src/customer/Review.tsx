@@ -5,7 +5,7 @@ import { longDate, moment, range } from '../domain/time'
 import { useLang } from '../lang'
 import { go, replace } from '../router'
 import { useStore } from '../store'
-import { Action, Button, Slab } from '../ui/controls'
+import { Action, Button } from '../ui/controls'
 import { floors, unitCount, unitTypes } from '../ui/labels'
 import { PriceTag } from '../ui/PriceTag'
 import { CallInstead, PrivacyLink, Step } from './Shell'
@@ -33,44 +33,46 @@ export function Review() {
   }
 
   const Row = ({ label, to, children }: { label: string; to: string; children: ReactNode }) => (
-    <div className="border-b border-line py-4 break-words">
-      <dt className="text-soft">{label}</dt>
+    <div className="py-4 break-words">
+      <dt className="text-label text-soft">{label}</dt>
       <dd className="flex items-start justify-between gap-4">
         <div className="min-w-0">{children}</div>
-        <a href={`#${to}`} className="-my-2 flex min-h-11 items-center font-bold underline decoration-2 underline-offset-[0.35em]" aria-label={`${tx('Cambiar', 'Change')}: ${label}`}>{tx('Cambiar', 'Change')}</a>
+        <a href={`#${to}`} className="-my-2.5 flex min-h-11 items-center text-label font-medium text-blue underline-offset-4 hover:underline" aria-label={`${tx('Cambiar', 'Change')}: ${label}`}>{tx('Cambiar', 'Change')}</a>
       </dd>
     </div>
   )
 
+  const by = replyDeadline(state, now)
+  const note = tx(`Es una solicitud, todavía no está confirmada. Le contestamos a más tardar ${moment(by, now, 'es')}.`, `This is a request, not confirmed yet. We reply no later than ${moment(by, now, 'en')}.`)
+
   return (
-    <Step n={4} back="datos" title={tx('Revise su solicitud', 'Review your request')} action={<Action disabled={changed} aria-busy={sending} onClick={send}>{sending ? tx('Enviando', 'Sending') : tx('Enviar solicitud', 'Send request')}</Action>}>
-      <dl className="border-t-2 border-ink">
+    <Step n={4} back="datos" title={tx('Revise su solicitud', 'Review your request')} action={<Action note={note} disabled={changed} aria-busy={sending} onClick={send}>{sending ? tx('Enviando', 'Sending') : tx('Enviar solicitud', 'Send request')}</Action>}>
+      <dl className="card divide-y divide-line px-4 sm:px-5">
         <Row label={tx('Servicio', 'Service')} to="inicio">
-          <span className="wide text-lg">{pick(service.name)}</span>
+          <span className="font-semibold">{pick(service.name)}</span>
           {service.asksUnits && <span className="block">{tx('Unidades', 'Units')}: {unitCount(draft.units)}</span>}
           {draft.unitType && <span className="block">{pick(unitTypes[draft.unitType])}</span>}
         </Row>
         <Row label={tx('Llegada del técnico', 'Technician arrives')} to="hora">
-          <span className="wide block text-lg first-letter:uppercase">{longDate(slot.date, lang)}</span>
+          <span className="block font-semibold first-letter:uppercase">{longDate(slot.date, lang)}</span>
           {range(slot.start, slot.end)}
         </Row>
         <Row label={tx('Dirección y contacto', 'Address and contact')} to="datos">
-          <span className="wide block text-lg">{d.address}</span>
+          <span className="block font-semibold">{d.address}</span>
           {[d.area, state.settings.towns.find((t) => t.id === draft.town)?.name].filter(Boolean).join(', ')}
           {d.landmark && <span className="block">{d.landmark}</span>}
           {(d.floor || d.gate) && <span className="block">{[d.floor && pick(floors[d.floor]), d.gate && tx('Portón o control de acceso', 'Gate or access control')].filter(Boolean).join(', ')}</span>}
-          <span className="mt-2 block">{d.name}, {d.phone}</span>
+          <span className="mt-2 block">{d.name}, <span className="whitespace-nowrap tabular-nums">{d.phone}</span></span>
         </Row>
-        <div className="border-b border-line py-4"><dt className="text-soft">{tx('Precio', 'Price')}</dt><dd><PriceTag large price={current} /></dd></div>
+        <div className="py-4"><dt className="text-label text-soft">{tx('Precio', 'Price')}</dt><dd><PriceTag price={current} /></dd></div>
       </dl>
       {changed && (
-        <Slab>
-          <p className="mb-4 text-lg font-bold">{tx('El precio cambió mientras llenaba la solicitud. Este es el precio actual.', 'The price changed while you filled out the request. This is the current price.')}</p>
+        <section role="alert">
+          <p className="mb-3 font-semibold">{tx('El precio cambió mientras llenaba la solicitud. Este es el precio actual.', 'The price changed while you filled out the request. This is the current price.')}</p>
           <Button onClick={() => setDraft({ seenPrice: current })}>{tx('Aceptar este precio', 'Accept this price')}</Button>
-        </Slab>
+        </section>
       )}
-      <p className="text-lg font-bold">{tx(`Esto es una solicitud. Le contestamos a más tardar ${moment(replyDeadline(state, now), now, 'es')} para confirmar.`, `This is a request. We reply no later than ${moment(replyDeadline(state, now), now, 'en')} to confirm.`)}</p>
-      <div className="text-soft">
+      <div className="text-label text-soft">
         <p>{tx('Usamos su teléfono y dirección solo para esta visita.', 'We use your phone and address only for this visit.')}</p>
         <PrivacyLink />
       </div>

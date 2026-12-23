@@ -24,18 +24,18 @@ export function Access() {
   const name = (d: Device) => d.name || tx('Equipo guardado', 'Saved device')
   return (
     <section>
-      <h2 className="mb-3 text-2xl">{tx('Tu acceso', 'Your access')}</h2>
-      <ul className="border-t-2 border-ink">
+      <h2 className="mb-3">{tx('Tu acceso', 'Your access')}</h2>
+      <ul className="card divide-y divide-line px-4 sm:px-5">
         {list?.map((d) => (
-          <li key={d.id} className="flex flex-wrap items-center justify-between gap-x-6 border-b border-line py-2">
-            <span><span className="font-semibold">{name(d)}</span> <span className="text-soft">{tx('Guardado', 'Saved')}: {shortDate(dateOf(new Date(d.createdAt).getTime()), lang)}</span></span>
-            <Button look="quiet" aria-label={`${tx('Quitar', 'Remove')} ${name(d)}`} onClick={() => setRemoving(d)}>{tx('Quitar', 'Remove')}</Button>
+          <li key={d.id} className="flex flex-wrap items-center justify-between gap-x-6 py-2">
+            <span><span className="font-medium">{name(d)}</span> <span className="text-soft">{tx('Guardado', 'Saved')}: {shortDate(dateOf(new Date(d.createdAt).getTime()), lang)}</span></span>
+            <Button look="remove" aria-label={`${tx('Quitar', 'Remove')} ${name(d)}`} onClick={() => setRemoving(d)}>{tx('Quitar', 'Remove')}</Button>
           </li>
         ))}
-        {list?.length === 0 && <li className="border-b border-line py-4 text-soft">{tx('Entras con un enlace por correo. Guarda este equipo para usar Face ID o huella.', 'You sign in with a link by email. Save this device to use Face ID or fingerprint.')}</li>}
-        {list === null && <li className="border-b border-line py-4 text-soft">{tx('Buscando tus equipos', 'Looking for your devices')}</li>}
+        {list?.length === 0 && <li className="py-3.5 text-soft">{tx('Entras con un enlace por correo. Guarda este equipo para usar Face ID o huella.', 'You sign in with a link by email. Save this device to use Face ID or fingerprint.')}</li>}
+        {list === null && <li className="py-3.5 text-soft">{tx('Buscando tus equipos', 'Looking for your devices')}</li>}
       </ul>
-      <div className="mt-4 flex flex-wrap gap-x-7">
+      <div className="mt-4 flex flex-wrap gap-2">
         {canSave && <Button look="secondary" onClick={async () => report(await saveDevice(), tx('Equipo guardado.', 'Device saved.'))}>{tx('Guardar este equipo', 'Save this device')}</Button>}
         <Button look="secondary" onClick={async () => { const answer = await signOut(); if (answer === 'ok') location.href = '/'; else await report(answer, '') }}>{tx('Cerrar sesión', 'Sign out')}</Button>
       </div>

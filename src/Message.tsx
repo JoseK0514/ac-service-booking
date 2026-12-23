@@ -12,7 +12,7 @@ export function Message() {
   }, [message])
   return (
     <>
-      <div popover="manual" ref={ref} className="fixed inset-x-4 bottom-auto top-16 mx-auto w-fit max-w-md bg-blue px-5 py-3 font-bold text-white">{message}</div>
+      <div popover="manual" ref={ref} className="fixed inset-x-4 top-20 bottom-auto mx-auto w-fit max-w-md rounded-control bg-ink px-4 py-3 font-medium text-white shadow-[0_8px_24px_rgb(15_23_42/0.18)]">{message}</div>
       <p role="status" className="sr-only">{message}</p>
     </>
   )

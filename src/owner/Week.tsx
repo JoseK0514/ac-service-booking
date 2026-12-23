@@ -5,7 +5,7 @@ import { addDays, at, clock, dateOf, dayName, dayNumber, longDate, monday, range
 import type { Slot } from '../domain/types'
 import { useLang } from '../lang'
 import { useOwnerStore } from '../store'
-import { Button, Choices, Sheet, Slab, Status } from '../ui/controls'
+import { Button, Choices, Sheet, Status } from '../ui/controls'
 import { Icon } from '../ui/Icon'
 import { nextStep } from '../ui/labels'
 import { TimePicker } from '../ui/TimePicker'
@@ -31,24 +31,24 @@ export function Week({ onOpen }: { onOpen: (id: string) => void }) {
   return (
     <>
       <div className="mb-5 flex items-center justify-between gap-2">
-        <h1 tabIndex={-1} className="text-[min(1.875rem,9vw)] sm:text-4xl">{weekRange(week, addDays(week, 6), lang)}</h1>
+        <h1 tabIndex={-1}>{weekRange(week, addDays(week, 6), lang)}</h1>
         <div className="flex">
-          <button className="grid size-12 place-items-center hover:bg-wash disabled:text-line" disabled={week <= thisWeek} aria-label={tx('Semana anterior', 'Previous week')} onClick={() => setWeek(addDays(week, -7))}><Icon name="back" /></button>
-          <button className="grid size-12 place-items-center hover:bg-wash" aria-label={tx('Semana siguiente', 'Next week')} onClick={() => setWeek(end)}><Icon name="next" /></button>
+          <button className="press grid size-11 place-items-center rounded-control hover:bg-wash disabled:text-rule" disabled={week <= thisWeek} aria-label={tx('Semana anterior', 'Previous week')} onClick={() => setWeek(addDays(week, -7))}><Icon name="back" /></button>
+          <button className="press grid size-11 place-items-center rounded-control hover:bg-wash" aria-label={tx('Semana siguiente', 'Next week')} onClick={() => setWeek(end)}><Icon name="next" /></button>
         </div>
       </div>
 
       {draft ? (
-        <Slab className="mb-8">
-          <p className="max-w-2xl text-lg font-bold">{tx('Borrador. Los clientes todavía ven la semana anterior a estos cambios.', 'Draft. Customers still see the week without these changes.')}</p>
-          <div className="mt-4 flex flex-wrap gap-x-7 gap-y-2">
+        <section className="card mb-8 p-5">
+          <p className="max-w-2xl font-medium">{tx('Borrador. Los clientes todavía ven la semana anterior a estos cambios.', 'Draft. Customers still see the week without these changes.')}</p>
+          <div className="mt-4 flex flex-wrap gap-2">
             <Button onClick={() => setPreview(true)}>{tx('Ver como cliente y publicar', 'Preview and publish')}</Button>
             <Button look="secondary" onClick={() => save({ action: 'copy', week })}>{tx('Copiar la semana pasada', 'Copy last week')}</Button>
             <Button look="secondary" onClick={() => save({ action: 'discard', week })}>{tx('Descartar', 'Discard')}</Button>
           </div>
-        </Slab>
+        </section>
       ) : (
-        <div className="mb-6 flex flex-wrap items-center gap-x-6">
+        <div className="mb-6 flex flex-wrap items-center gap-x-4 gap-y-2">
           <Button look="secondary" onClick={() => save({ action: 'draft', week })}>{tx('Editar horario', 'Edit hours')}</Button>
           <p className="text-soft">{tx('Toca una hora abierta para bloquearla o añadir una visita.', 'Tap an open time to block it or add a visit.')}</p>
         </div>
@@ -59,27 +59,27 @@ export function Week({ onOpen }: { onOpen: (id: string) => void }) {
           const slots = shown.filter((s) => s.date === date).sort((a, b) => a.start - b.start)
           return (
             <section key={date} className="min-w-0">
-              <div className="flex min-h-12 items-center justify-between gap-2 border-b-2 border-ink">
-                <h2 className="text-xl first-letter:uppercase"><span className="xl:hidden">{longDate(date, lang)}</span><span className="hidden capitalize xl:inline">{dayName(date, lang)} {dayNumber(date)}</span>{date === dateOf(now) && <span className="text-blue"> {tx('hoy', 'today')}</span>}</h2>
-                {draft && <Button look="secondary" aria-label={`${tx('Cambiar', 'Change')} ${longDate(date, lang)}`} onClick={() => setDay(date)}>{tx('Cambiar', 'Change')}</Button>}
+              <div className="mb-1 flex min-h-11 items-center justify-between gap-2">
+                <h2 className="text-title first-letter:uppercase"><span className="xl:hidden">{longDate(date, lang)}</span><span className="hidden capitalize xl:inline">{dayName(date, lang)} {dayNumber(date)}</span>{date === dateOf(now) && <span className="text-blue"> {tx('hoy', 'today')}</span>}</h2>
+                {draft && <Button look="quiet" aria-label={`${tx('Cambiar', 'Change')} ${longDate(date, lang)}`} onClick={() => setDay(date)}>{tx('Cambiar', 'Change')}</Button>}
               </div>
-              {slots.length === 0 && <p className="py-3 text-soft">{state.closed.includes(date) ? tx('Feriado, cerrado', 'Holiday, closed') : tx('Cerrado', 'Closed')}</p>}
-              <ul>
+              {slots.length === 0 && <p className="text-soft">{state.closed.includes(date) ? tx('Feriado, cerrado', 'Holiday, closed') : tx('Cerrado', 'Closed')}</p>}
+              <ul className="space-y-2">
                 {slots.map((s) => {
                   const job = holderOf(state, s)
                   const past = at(s.date, s.end) <= now
                   const step = job && nextStep(job, now)
                   const booked = job && job.status !== 'blocked'
                   return (
-                    <li key={s.id} className="-mt-px first:mt-0">
-                      <button disabled={(past && !job) || (!!draft && !job)} className={`relative flex min-h-18 w-full flex-wrap items-baseline justify-between gap-x-4 border px-4 py-3 text-left hover:z-1 disabled:cursor-default xl:min-h-36 xl:flex-col xl:justify-start xl:px-3 ${booked ? 'on-dark border-coal bg-night text-white hover:border-ice' : `border-edge enabled:hover:border-ink ${job ? 'hatch' : ''} ${past ? 'text-soft' : ''}`}`} onClick={() => (job ? onOpen(job.id) : setAdding(s))}>
+                    <li key={s.id}>
+                      <button disabled={(past && !job) || (!!draft && !job)} className={`press flex min-h-18 w-full flex-wrap items-baseline justify-between gap-x-4 rounded-control border px-4 py-3 text-left disabled:cursor-default xl:min-h-32 xl:flex-col xl:justify-start xl:px-3 ${booked ? 'border-rule bg-wash hover:border-edge' : `border-line enabled:hover:border-edge ${job ? 'hatch' : 'bg-white'} ${past ? 'text-soft' : ''}`}`} onClick={() => (job ? onOpen(job.id) : setAdding(s))}>
                         <span className="min-w-0 max-w-full">
-                          <span className="block text-lg font-extrabold tabular-nums xl:text-base">{range(s.start, s.end)}</span>
-                          {booked && <span className="block truncate font-semibold">{text(job).title}</span>}
+                          <span className="block font-semibold tabular-nums">{range(s.start, s.end)}</span>
+                          {booked && <span className="block truncate font-medium">{text(job).title}</span>}
                           <span className="block truncate text-soft">{town(s.town)}</span>
                         </span>
                         {step && <Status tone={step.tone}>{pick(step.text)}</Status>}
-                        {!job && !past && <span className="text-soft">{tx('Abierta', 'Open')}</span>}
+                        {!job && !past && <span className="text-label text-soft">{tx('Abierta', 'Open')}</span>}
                       </button>
                     </li>
                   )
@@ -122,15 +122,15 @@ function DaySheet({ date, slots, onClose, onSave }: { date: string; slots: Slot[
           const half = list.filter((s) => s.start < 720 === morning)
           return (
             <section key={String(morning)} className="space-y-3">
-              <h3 className="text-lg">{morning ? tx('Mañana', 'Morning') : tx('Tarde', 'Afternoon')}</h3>
-              {half.length > 0 && <Choices hideLegend legend={tx('Pueblo', 'Town')} items={towns.map((t) => ({ value: t.id, label: t.name }))} value={half.find((s) => !locked(s))?.town ?? half[0].town} onChange={(t) => setTown(morning, t)} />}
-              <div className="joined grid grid-cols-2">
+              <h3>{morning ? tx('Mañana', 'Morning') : tx('Tarde', 'Afternoon')}</h3>
+              {half.length > 0 && <Choices hideLegend legend={tx('Pueblo', 'Town')} items={towns.map((t) => ({ value: t.id, label: t.name }))} value={half.find((s) => !locked(s))?.town ?? half[0].town} onChange={(t) => setTown(morning, t)} className="flex flex-wrap" />}
+              <div className="grid grid-cols-2 gap-2">
                 {starts.filter((s) => s < 720 === morning).map((start) => {
                   const slot = has(start)
                   return (
-                    <label key={start} className="tile gap-2! px-2.5! text-base">
+                    <label key={start} className="tile gap-2! px-2.5! text-label">
                       <input type="checkbox" className="size-5 shrink-0 accent-blue" checked={!!slot} disabled={locked(slot)} onChange={() => toggle(start)} />
-                      <span className="tabular-nums">{range(start, start + 60)}{locked(slot) && <span className="block">{tx('Ocupada', 'Taken')}</span>}</span>
+                      <span className="tabular-nums">{range(start, start + 60)}{locked(slot) && <span className="block text-label">{tx('Ocupada', 'Taken')}</span>}</span>
                     </label>
                   )
                 })}
@@ -138,7 +138,7 @@ function DaySheet({ date, slots, onClose, onSave }: { date: string; slots: Slot[
             </section>
           )
         })}
-        {tight && <p className="font-bold text-bad">{tx(`Hay horas muy seguidas. Una visita de 60 minutos más ${state.settings.travel} de viaje necesita ${(60 + state.settings.travel) / 60} horas entre comienzos.`, `Some times are too close. A 60-minute visit plus ${state.settings.travel} of travel needs ${(60 + state.settings.travel) / 60} hours between starts.`)}</p>}
+        {tight && <p className="font-medium text-bad">{tx(`Hay horas muy seguidas. Una visita de 60 minutos más ${state.settings.travel} de viaje necesita ${(60 + state.settings.travel) / 60} horas entre comienzos.`, `Some times are too close. A 60-minute visit plus ${state.settings.travel} of travel needs ${(60 + state.settings.travel) / 60} hours between starts.`)}</p>}
         <p className="text-soft">{tx('Cada hora recibe una visita.', 'Each time takes one visit.')} {tx('Cierre', 'Closing')}: {clock(state.settings.closing)}.</p>
       </div>
     </Sheet>
@@ -156,7 +156,7 @@ function Preview({ week, draft, onClose, onPublish }: { week: string; draft: Slo
     <Sheet title={tx('Lo que verán los clientes', 'What customers will see')} onClose={onClose} footer={<><Button look="secondary" onClick={onClose}>{tx('Seguir editando', 'Keep editing')}</Button><Button onClick={onPublish}>{tx('Publicar semana', 'Publish week')}</Button></>}>
       <div className="space-y-5">
         <Choices legend={tx('Pueblo', 'Town')} items={towns.map((t) => ({ value: t.id, label: t.name }))} value={town} onChange={setTown} />
-        {open.length ? <TimePicker key={town} options={open.map((s) => ({ slots: [s], date: s.date, start: s.start, end: s.end, free: !holderOf(state, s) }))} value={null} onChange={() => {}} /> : <p className="font-bold">{tx('No hay horas en este pueblo esta semana.', 'No times in this town this week.')}</p>}
+        {open.length ? <TimePicker key={town} options={open.map((s) => ({ slots: [s], date: s.date, start: s.start, end: s.end, free: !holderOf(state, s) }))} value={null} onChange={() => {}} /> : <p className="font-medium">{tx('No hay horas en este pueblo esta semana.', 'No times in this town this week.')}</p>}
         <p className="text-soft">{tx('Las visitas confirmadas y los horarios guardados no cambian.', 'Confirmed visits and held times don’t change.')}</p>
       </div>
     </Sheet>

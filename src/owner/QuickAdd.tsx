@@ -33,7 +33,7 @@ export function QuickAdd({ slot, onClose }: { slot?: Slot; onClose: () => void }
 
   return (
     <Sheet title={slot ? `${shortDate(slot.date, lang)}, ${range(slot.start, slot.end)}` : tx('Añadir', 'Add')} onClose={onClose}>
-      {!picked && <p className="font-bold">{tx('No quedan horas abiertas. Añade horas en Semana.', 'No open times left. Add times in Week.')}</p>}
+      {!picked && <p className="font-medium">{tx('No quedan horas abiertas. Añade horas en Semana.', 'No open times left. Add times in Week.')}</p>}
       {!slot && free.length > 0 && (
         <>
           <Choices legend={tx('¿Cuándo?', 'When?')} className="grid grid-cols-2" value={id} onChange={setId} items={free.slice(0, count).map((s) => ({ value: s.id, label: <span className="block first-letter:uppercase">{shortDate(s.date, lang)}</span>, note: <>{range(s.start, s.end)}<span className="block">{town(s)}</span></> }))} />
@@ -43,7 +43,7 @@ export function QuickAdd({ slot, onClose }: { slot?: Slot; onClose: () => void }
       {picked && (
         <form className="mt-6 space-y-4" onSubmit={(e) => { e.preventDefault(); void submit('visit') }}>
           <Field label={tx('Nombre o teléfono', 'Name or phone')} hint={tx('Solo para una visita rápida', 'Only for a quick visit')} value={who} onChange={(e) => { setWho(e.target.value); setError('') }} error={error} />
-          <div className="flex flex-wrap gap-x-7 gap-y-2">
+          <div className="flex flex-wrap gap-2">
             <Button type="submit">{tx('Visita rápida', 'Quick visit')}</Button>
             <Button look="secondary" icon="lock" onClick={() => submit('block')}>{tx('Bloquear', 'Block')}</Button>
           </div>

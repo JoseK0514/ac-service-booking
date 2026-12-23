@@ -19,7 +19,7 @@ const format = (date: string, lang: Lang, options: Intl.DateTimeFormatOptions) =
 export const longDate = (date: string, lang: Lang) => format(date, lang, { weekday: 'long', day: 'numeric', month: 'long' })
 export const shortDate = (date: string, lang: Lang) => format(date, lang, { weekday: 'short', day: 'numeric', month: 'short' }).replace('.', '')
 export const dayName = (date: string, lang: Lang) => format(date, lang, { weekday: 'short' }).replace('.', '')
-export const monthName = (date: string, lang: Lang) => format(date, lang, { month: 'long' })
+export const shortMonth = (date: string, lang: Lang) => format(date, lang, { month: 'short' }).replace('.', '')
 /** "21–27 dic", or "28 dic – 3 ene" across two months. */
 export const weekRange = (from: string, to: string, lang: Lang) =>
   new Intl.DateTimeFormat(locale(lang), { timeZone: 'UTC', day: 'numeric', month: 'short' }).formatRange(new Date(`${from}T00:00:00Z`), new Date(`${to}T00:00:00Z`))

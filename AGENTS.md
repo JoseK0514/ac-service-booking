@@ -43,10 +43,13 @@ Keep the customer's view and the owner's draft and published hours distinct.
 
 Design for a person scheduling field visits from a phone and a customer using a shared link.
 Give this business an independent identity. Jose rejected the visual overlap with Yavi and NEVORA.
-The look comes from the logo: black, wide heavy lettering (Archivo), hard edges and one slant.
-Black marks what is chosen or booked. Blue marks what to press. Red marks a problem.
-Jose rejects generic or templated UI. No tinted alert boxes, pastel fills, pills, rounded cards or boxes inside boxes.
-Write a notice as a plain sentence. Show the phone number itself instead of a pair of contact buttons.
+Jose replaced the first hard-edged black look on 23 December 2026. The current look is calm and light: cool page, white cards, soft lines, normal-width Archivo.
+Black belongs to the brand bar, the footer and the owner's sign-in page only. The name goes next to the mark, which reads "JRO" alone.
+Blue marks what is chosen and what to press. A chosen thing always has the pale blue fill and blue border. Red marks a problem. Booked time in the owner's week is gray.
+Take colors, sizes, corners and shadows from the tokens in src/styles.css. Use its card, tile, field and press utilities.
+Every control in a customer step fills the same column. The main button (Action) stays in view and is never cut.
+Jose rejects generic or templated UI. No yellow or tinted alert boxes, gradients or pills. Write a notice as a plain sentence.
+Show the phone number itself on the call button.
 Use service names the owner verifies. The sample mark, towns, hours and installation photo are illustrative.
 Use plain language about what the visit covers and who confirms it.
 An estimate appointment and the later installation are separate commitments.

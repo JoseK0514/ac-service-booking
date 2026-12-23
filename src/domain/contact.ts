@@ -6,6 +6,14 @@ export function normalizePhone(input: string): string | null {
   return /^(\d)\1{9}$/.test(digits) ? null : `+1${digits}`
 }
 
+/** What the person has typed so far, with dashes: 787-555-01. Anything that is not a local number stays as typed. */
+export function typePhone(text: string): string {
+  if (/[^\d\s().+-]/.test(text)) return text
+  const digits = text.replace(/\D/g, '').replace(/^1/, '')
+  if (digits.length > 10) return text
+  return [digits.slice(0, 3), digits.slice(3, 6), digits.slice(6)].filter(Boolean).join('-')
+}
+
 export const showPhone = (phone: string) => phone.replace(/^\+1(\d{3})(\d{3})(\d{4})$/, '$1-$2-$3')
 
 const MAP_HOSTS = ['maps.google.com', 'www.google.com', 'google.com', 'maps.app.goo.gl', 'maps.apple.com', 'waze.com', 'www.waze.com', 'ul.waze.com']

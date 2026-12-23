@@ -2,7 +2,8 @@ import type { ReactNode } from 'react'
 import { longDate } from '../domain/time'
 import { useLang } from '../lang'
 import { useStore } from '../store'
-import { Contact, Header } from './Shell'
+import { TopBar } from '../ui/TopBar'
+import { Contact } from './Shell'
 
 /**
  * The first day of this approved text. When the text changes, get it approved again and change the date.
@@ -11,8 +12,8 @@ import { Contact, Header } from './Shell'
 const SINCE = '2026-12-23'
 
 const Part = ({ title, children }: { title: string; children: ReactNode }) => (
-  <section className="border-t-2 border-ink pt-4">
-    <h2 className="mb-2 text-xl">{title}</h2>
+  <section>
+    <h2 className="mb-1.5">{title}</h2>
     <div className="space-y-3">{children}</div>
   </section>
 )
@@ -24,10 +25,10 @@ export function Privacy() {
   const time = keepMonths && (keepMonths < 12 ? tx(`${keepMonths} meses`, `${keepMonths} months`) : keepMonths === 12 ? tx('un año', 'one year') : tx(`${keepMonths / 12} años`, `${keepMonths / 12} years`))
   return (
     <>
-      <Header narrow back={draft.service && draft.slots.length ? 'datos' : 'inicio'} />
-      <main className="mx-auto max-w-2xl space-y-8 px-4 pb-16 pt-6 sm:pt-10">
+      <TopBar back={draft.service && draft.slots.length ? 'datos' : 'inicio'} />
+      <main className="mx-auto max-w-[60ch] space-y-7 px-4 pt-6 pb-16 sm:pt-10">
         <div>
-          <h1 tabIndex={-1} className="text-[min(1.875rem,9vw)] sm:text-4xl">{tx('Sus datos', 'Your information')}</h1>
+          <h1 tabIndex={-1}>{tx('Sus datos', 'Your information')}</h1>
           <p className="mt-2 text-soft">{tx(`Política de privacidad de JR Climate Solutions. Vigente desde el ${longDate(SINCE, 'es')} de ${SINCE.slice(0, 4)}.`, `Privacy policy of JR Climate Solutions. In effect since ${longDate(SINCE, 'en')}, ${SINCE.slice(0, 4)}.`)}</p>
         </div>
         <Part title={tx('Qué guardamos', 'What we keep')}>
@@ -61,7 +62,7 @@ export function Privacy() {
         <Part title={tx('Si esto cambia', 'If this changes')}>
           <p>{tx('Ponemos la versión nueva en esta página, con la fecha en que empieza, antes de aplicarla.', 'We put the new version on this page, with the date it starts, before we apply it.')}</p>
         </Part>
-        <p className="border-t border-line pt-4"><a href="#inicio" className="inline-flex min-h-11 items-center font-bold underline decoration-2 underline-offset-[0.35em]">{tx('Ir al inicio', 'Go to the start')}</a></p>
+        <p className="border-t border-line pt-4"><a href="#inicio" className="inline-flex min-h-11 items-center font-medium text-blue underline-offset-4 hover:underline">{tx('Ir al inicio', 'Go to the start')}</a></p>
       </main>
     </>
   )

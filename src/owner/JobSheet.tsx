@@ -9,7 +9,7 @@ import type { Job, QuoteResult, Slot } from '../domain/types'
 import { useLang } from '../lang'
 import { message, type MessageKind } from '../messages'
 import { DEMO, useOwnerStore } from '../store'
-import { Button, Choices, Field, LinkButton, Sheet, Status } from '../ui/controls'
+import { Button, Choices, Field, LinkButton, PhoneField, Sheet, Status } from '../ui/controls'
 import { floors, nextStep, quotes, unitCount, unitTypes } from '../ui/labels'
 import { photoLink } from '../ui/Photo'
 import { PriceTag } from '../ui/PriceTag'
@@ -55,7 +55,7 @@ export function JobSheet({ id, onClose }: { id: string; onClose: () => void }) {
   if (job.status === 'blocked')
     return (
       <Sheet title={tx('Horario bloqueado', 'Blocked time')} onClose={onClose} footer={<Button look="secondary" onClick={async () => { if (await save({ action: 'cancel', id, opening }, tx('Horario abierto otra vez.', 'Time open again.'))) onClose() }}>{tx('Quitar bloqueo', 'Remove block')}</Button>}>
-        <p className="wide text-xl first-letter:uppercase">{longDate(s.date, lang)}, {range(s.start, s.end)}</p>
+        <p className="text-title tabular-nums first-letter:uppercase">{longDate(s.date, lang)}, {range(s.start, s.end)}</p>
       </Sheet>
     )
 
@@ -74,14 +74,14 @@ export function JobSheet({ id, onClose }: { id: string; onClose: () => void }) {
       <div className="space-y-6">
         <div>
           <p><Status tone={step.tone}>{pick(step.text)}</Status></p>
-          {s && <p className="mt-1 text-lg tabular-nums"><span className="wide block text-2xl leading-tight first-letter:uppercase">{longDate(s.date, lang)}</span>{range(s.start, s.end)}{job.slots.length > 1 && <span className="block text-sm text-soft">{tx(`Reserva ${job.slots.length} horarios seguidos`, `Reserves ${job.slots.length} windows in a row`)}</span>}</p>}
+          {s && <p className="mt-1 tabular-nums"><span className="block text-h2 first-letter:uppercase">{longDate(s.date, lang)}</span>{range(s.start, s.end)}{job.slots.length > 1 && <span className="block text-label text-soft">{tx(`Reserva ${job.slots.length} horarios seguidos`, `Reserves ${job.slots.length} windows in a row`)}</span>}</p>}
           {job.status === 'requested' && <p className="text-soft">{tx('Contesta antes de', 'Reply before')}: {moment(job.replyBy!, now, lang)}</p>}
         </div>
-        {block && <p className="font-bold text-bad">{block === 'taken' ? tx('Otra persona tomó esta hora. Sugiere otra.', 'Someone else took this time. Suggest another.') : tx('Ya pasaron las 6 PM del día antes. Llama al cliente antes de ir.', 'It is past 6 PM the day before. Call the customer before going.')}</p>}
+        {block && <p className="font-medium text-bad">{block === 'taken' ? tx('Otra persona tomó esta hora. Sugiere otra.', 'Someone else took this time. Suggest another.') : tx('Ya pasaron las 6 PM del día antes. Llama al cliente antes de ir.', 'It is past 6 PM the day before. Call the customer before going.')}</p>}
         {job.proposal && (
-          <section className="border-t-2 border-ink pt-3">
+          <section className="border-t border-line pt-4">
             <p>{change ? tx('Quiere cambiar a:', 'Wants to change to:') : tx('Le propusiste:', 'You suggested:')}</p>
-            <p className="wide text-xl first-letter:uppercase">{longDate(job.proposal.slots[0].date, lang)}, {range(job.proposal.slots[0].start, job.proposal.slots[0].end)}</p>
+            <p className="text-title tabular-nums first-letter:uppercase">{longDate(job.proposal.slots[0].date, lang)}, {range(job.proposal.slots[0].start, job.proposal.slots[0].end)}</p>
             <p className="text-soft">{tx('Guardada hasta', 'Held until')}: {moment(job.proposal.until, now, lang)}</p>
           </section>
         )}
@@ -91,14 +91,14 @@ export function JobSheet({ id, onClose }: { id: string; onClose: () => void }) {
         )}
 
         {job.status === 'confirmed' && s.date <= dateOf(now) && (
-          <div className="flex flex-wrap gap-x-7 gap-y-2">
+          <div className="flex flex-wrap gap-2">
             <Button onClick={() => save({ action: 'finish', id, outcome: 'completed' }, tx('Visita completada.', 'Visit completed.'))}>{tx('Visita completada', 'Visit completed')}</Button>
             <Button look="secondary" onClick={() => save({ action: 'finish', id, outcome: 'noshow' })}>{tx('Cliente no estaba', 'Not available')}</Button>
           </div>
         )}
         {job.status === 'completed' && <Choices<QuoteResult> legend={tx('Cotización', 'Quote')} items={(Object.keys(quotes) as QuoteResult[]).map((q) => ({ value: q, label: pick(quotes[q]) }))} value={job.quote} onChange={(q) => save({ action: 'quote', id, quote: q })} />}
 
-        <dl className="divide-y divide-line border-b border-t-2 border-line border-t-ink *:py-3">
+        <dl className="divide-y divide-line border-y border-line *:py-3">
           <Row label={tx('Servicio', 'Service')}>{[text.service, job.service && `${tx('unidades', 'units')}: ${unitCount(job.units)}`, job.unitType && pick(unitTypes[job.unitType])].filter(Boolean).join(', ')}</Row>
           {!erased && <Row label={tx('Dirección', 'Address')}>{[job.address, job.area, text.town].filter(Boolean).join(', ') || tx('Falta', 'Missing')}</Row>}
           {(job.landmark || job.floor || job.gate) && <Row label={tx('Acceso', 'Access')}>{[job.landmark, job.floor && pick(floors[job.floor]), job.gate && tx('Portón o control de acceso', 'Gate or access control')].filter(Boolean).join(', ')}</Row>}
@@ -107,24 +107,24 @@ export function JobSheet({ id, onClose }: { id: string; onClose: () => void }) {
           {job.price && <Row label={tx('Precio que vio el cliente', 'Price the customer saw')}><PriceTag price={job.price} /></Row>}
           {job.note && <Row label={tx('Nota', 'Note')}>{job.note}</Row>}
         </dl>
-        {job.photos.length > 0 && <div className="grid grid-cols-2 gap-px">{job.photos.map((photo, i) => {
-          const image = <img src={photoLink(photo)} alt={tx(`Foto ${i + 1} del cliente`, `Customer photo ${i + 1}`)} loading="lazy" className="aspect-square w-full object-cover" />
+        {job.photos.length > 0 && <div className="grid grid-cols-2 gap-2">{job.photos.map((photo, i) => {
+          const image = <img src={photoLink(photo)} alt={tx(`Foto ${i + 1} del cliente`, `Customer photo ${i + 1}`)} loading="lazy" className="aspect-square w-full rounded-control object-cover outline-1 -outline-offset-1 outline-black/10" />
           // Opens whole, to zoom in on the unit's label. A browser does not open the example's pictures alone.
           return DEMO ? <div key={photo}>{image}</div> : <a key={photo} href={photoLink(photo)} target="_blank" rel="noreferrer">{image}</a>
         })}</div>}
 
         {job.phone && <Messages job={job} />}
 
-        <div className="flex flex-wrap gap-x-7">
+        <div className="flex flex-wrap gap-x-6">
           {!erased && <><Button look="quiet" onClick={() => setMode('edit')}>{tx('Editar detalles', 'Edit details')}</Button>
           <LinkButton look="quiet" href={`#visita-${job.code}`}>{tx('Ver página del cliente', 'See customer page')}</LinkButton></>}
-          {canErase(job) && <Button look="quiet" className="text-bad!" onClick={() => setMode('erase')}>{tx('Borrar datos del cliente', 'Erase customer details')}</Button>}
-          {(reschedule && !change) && <Button look="quiet" className="text-bad!" onClick={() => setMode('cancel')}>{job.status === 'confirmed' ? tx('Cancelar visita', 'Cancel visit') : tx('Rechazar', 'Decline')}</Button>}
+          {canErase(job) && <Button look="remove" onClick={() => setMode('erase')}>{tx('Borrar datos del cliente', 'Erase customer details')}</Button>}
+          {(reschedule && !change) && <Button look="remove" onClick={() => setMode('cancel')}>{job.status === 'confirmed' ? tx('Cancelar visita', 'Cancel visit') : tx('Rechazar', 'Decline')}</Button>}
         </div>
 
         {job.history.length > 0 && (
           <details>
-            <summary className="min-h-11 py-2 font-semibold">{tx('Historial', 'History')}</summary>
+            <summary className="min-h-11 py-2 font-medium">{tx('Historial', 'History')}</summary>
             <ol className="space-y-2">{job.history.map((h, i) => <li key={i}>{pick(h.what)} <span className="text-soft first-letter:uppercase">{moment(h.at, now, lang)}</span></li>)}</ol>
           </details>
         )}
@@ -133,7 +133,7 @@ export function JobSheet({ id, onClose }: { id: string; onClose: () => void }) {
   )
 }
 
-const Row = ({ label, children }: { label: string; children: ReactNode }) => <div className="break-words"><dt className="text-soft">{label}</dt><dd>{children}</dd></div>
+const Row = ({ label, children }: { label: string; children: ReactNode }) => <div className="break-words"><dt className="text-label text-soft">{label}</dt><dd>{children}</dd></div>
 
 /** Opening a draft proves nothing, so he marks each message himself. */
 function Messages({ job }: { job: Job }) {
@@ -153,14 +153,14 @@ function Messages({ job }: { job: Job }) {
   if (!kinds.length) return null
   return (
     <section>
-      <h3 className="text-lg">{tx('Mensajes listos', 'Ready messages')}</h3>
-      <p className="mb-3 text-soft">{tx('Se abren en WhatsApp. Tú los envías.', 'They open in WhatsApp. You send them.')}</p>
-      <ul className="divide-y divide-line border-b border-t-2 border-line border-t-ink">
+      <h3>{tx('Mensajes listos', 'Ready messages')}</h3>
+      <p className="mb-2 text-soft">{tx('Se abren en WhatsApp. Tú los envías.', 'They open in WhatsApp. You send them.')}</p>
+      <ul className="divide-y divide-line border-y border-line">
         {kinds.map(([kind, label]) => (
           <li key={kind} className="py-2.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="font-semibold">{label}</span>
-              <span className="flex items-center gap-6">
+              <span className="font-medium">{label}</span>
+              <span className="flex items-center gap-4">
                 {job.sent.includes(kind) ? <Status>{tx('Enviado', 'Sent')}</Status> : opened.includes(kind) && <Button look="quiet" onClick={() => save({ action: 'sent', id: job.id, message: kind })}>{tx('Ya lo envié', 'I sent it')}</Button>}
                 <LinkButton href={whatsapp(job.phone, message(kind, job, now, minutesOf(now) + minutes))} onClick={() => setOpened([...opened, kind])} aria-label={`${tx('Abrir', 'Open')}: ${label}`}>{tx('Abrir', 'Open')}</LinkButton>
               </span>
@@ -189,7 +189,7 @@ function PickTime({ job, onDone }: { job: Job; onDone: () => void }) {
       <div className="space-y-5">
         {!direct && <p>{job.status === 'confirmed' ? tx('La hora actual se mantiene hasta que el cliente acepte.', 'The current time stays until the customer accepts.') : tx('Guardamos la hora nueva por 4 horas y soltamos la anterior.', 'We hold the new time for 4 hours and release the old one.')}</p>}
         <Choices legend={tx('Pueblo', 'Town')} items={state.settings.towns.filter((t) => t.on).map((t) => ({ value: t.id, label: t.name }))} value={town} onChange={(t) => { setTown(t); setSlots([]) }} />
-        {list.some((o) => o.free) ? <TimePicker key={town} options={list} value={slots[0] ?? null} onChange={(o) => setSlots(o.slots)} /> : <p className="font-bold">{tx('No hay horas abiertas en este pueblo. Añade horas en Semana.', 'No open times in this town. Add times in Week.')}</p>}
+        {list.some((o) => o.free) ? <TimePicker key={town} options={list} value={slots[0] ?? null} onChange={(o) => setSlots(o.slots)} /> : <p className="font-medium">{tx('No hay horas abiertas en este pueblo. Añade horas en Semana.', 'No open times in this town. Add times in Week.')}</p>}
       </div>
     </Sheet>
   )
@@ -210,9 +210,9 @@ function EditJob({ job, onDone }: { job: Job; onDone: () => void }) {
     <Sheet title={tx('Editar detalles', 'Edit details')} onClose={onDone} footer={<><Button look="secondary" onClick={onDone}>{tx('Volver', 'Go back')}</Button><Button onClick={submit}>{tx('Guardar', 'Save')}</Button></>}>
       <div className="space-y-6">
         {!job.price && <Choices legend={tx('Servicio', 'Service')} items={state.settings.services.filter((s) => s.on).map((s) => ({ value: s.id, label: pick(s.name) }))} value={f.service} onChange={(service) => setF({ ...f, service })} />}
-        <div className="joined">
+        <div className="space-y-4">
         <Field label={tx('Nombre', 'Name')} {...text('name')} />
-        <Field label={tx('Teléfono', 'Phone')} type="tel" {...text('phone')} />
+        <PhoneField label={tx('Teléfono', 'Phone')} value={f.phone} onValue={(phone) => setF((now) => ({ ...now, phone }))} />
         <Field label={tx('Dirección', 'Address')} {...text('address')} />
         <Field optional label={tx('Urbanización o barrio', 'Neighborhood or barrio')} {...text('area')} />
         <Field optional label={tx('Punto de referencia', 'Landmark')} {...text('landmark')} />

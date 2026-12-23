@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import * as b from './bookings.ts'
-import { normalizePhone, normalizePin } from './contact.ts'
+import { normalizePhone, normalizePin, typePhone } from './contact.ts'
 import { priceFor, priceText, samePrice } from './pricing.ts'
 import { heldBy, offerDeadline, options, replyDeadline, slotsNeeded } from './schedule.ts'
 import { defaultSettings } from './seed.ts'
@@ -122,6 +122,13 @@ describe('requests', () => {
     for (const bad of ['javascript:alert(1)', 'https://evil.example/maps', 'https://www.google.com/search', '99,999']) expect(normalizePin(bad)).toBeNull()
     expect(normalizePin('18.2341, -66.0485')).toContain('18.2341,-66.0485')
     expect(normalizePin('https://maps.app.goo.gl/abc')).toBe('https://maps.app.goo.gl/abc')
+  })
+  it('adds dashes to a phone while someone types it', () => {
+    const typed = { '7': '7', '787': '787', '7875': '787-5', '787555': '787-555', '7875550': '787-555-0', '(787) 555-0177': '787-555-0177', '+1 787 555 0177': '787-555-0177' }
+    for (const [from, to] of Object.entries(typed)) expect(typePhone(from)).toBe(to)
+    // Taking the last digit away does not bring the dash back.
+    expect(typePhone('787-')).toBe('787')
+    for (const kept of ['+34 600 123 456 78', 'Ana', '']) expect(typePhone(kept)).toBe(kept)
   })
 })
 

@@ -4,7 +4,7 @@ import type { Details, Floor } from '../domain/types'
 import { useLang } from '../lang'
 import { go } from '../router'
 import { useStore } from '../store'
-import { Action, Check, Choices, Field } from '../ui/controls'
+import { Action, Check, Choices, Field, PhoneField } from '../ui/controls'
 import { floors } from '../ui/labels'
 import { PrivacyLink, Step, Trap } from './Shell'
 
@@ -29,16 +29,22 @@ export function DetailsStep() {
 
   return (
     <Step n={3} back="hora" title={tx('¿A dónde vamos?', 'Where are we going?')} action={<Action type="submit" form="details">{tx('Revisar', 'Review')}</Action>}>
-      <form id="details" ref={form} noValidate className="max-w-xl space-y-7" onSubmit={(e) => { e.preventDefault(); next() }}>
-        <div className="joined">
+      <form id="details" ref={form} noValidate className="space-y-8" onSubmit={(e) => { e.preventDefault(); next() }}>
+        <div className="space-y-4">
         <Field label={tx('Nombre', 'Name')} autoComplete="name" value={d.name} onChange={(e) => set({ name: e.target.value })} error={show('name')} />
-        <Field label={tx('Teléfono', 'Phone')} type="tel" inputMode="tel" autoComplete="tel" value={d.phone} onChange={(e) => set({ phone: e.target.value })} error={show('phone')} />
+        <PhoneField label={tx('Teléfono', 'Phone')} autoComplete="tel" value={d.phone} onValue={(phone) => set({ phone })} error={show('phone')} />
         <Field label={tx('Dirección', 'Address')} autoComplete="street-address" value={d.address} onChange={(e) => set({ address: e.target.value })} error={show('address')} />
-        <Field optional label={tx('Urbanización o barrio', 'Neighborhood or barrio')} value={d.area} onChange={(e) => set({ area: e.target.value })} />
-        <Field optional label={tx('Punto de referencia', 'Landmark')} value={d.landmark} onChange={(e) => set({ landmark: e.target.value })} />
         </div>
-        <Choices<Floor> optional legend={tx('¿Dónde está la unidad?', 'Where is the unit?')} items={(Object.keys(floors) as Floor[]).map((v) => ({ value: v, label: pick(floors[v]) }))} className="grid sm:grid-cols-3" value={d.floor} onChange={(floor) => set({ floor })} />
+        <section className="space-y-4 border-t border-line pt-6">
+        <div>
+          <h2>{tx('Para llegar más fácil', 'To find you easily')}</h2>
+          <p className="text-soft">{tx('Todo esto es opcional.', 'All of this is optional.')}</p>
+        </div>
+        <Field label={tx('Urbanización o barrio', 'Neighborhood or barrio')} value={d.area} onChange={(e) => set({ area: e.target.value })} />
+        <Field label={tx('Punto de referencia', 'Landmark')} value={d.landmark} onChange={(e) => set({ landmark: e.target.value })} />
+        <Choices<Floor> legend={tx('¿Dónde está la unidad?', 'Where is the unit?')} items={(Object.keys(floors) as Floor[]).map((v) => ({ value: v, label: pick(floors[v]) }))} className="grid sm:grid-cols-[1fr_1.3fr_1fr] sm:*:justify-center sm:*:px-2!" value={d.floor} onChange={(floor) => set({ floor })} />
         <Check label={tx('Hay portón o control de acceso', 'There is a gate or access control')} checked={d.gate} onChange={(gate) => set({ gate })} />
+        </section>
         <Trap />
         <PrivacyLink />
       </form>

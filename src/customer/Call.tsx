@@ -3,8 +3,9 @@ import { normalizePhone } from '../domain/contact'
 import { useLang } from '../lang'
 import { replace } from '../router'
 import { useStore } from '../store'
-import { Action, Choices, Field } from '../ui/controls'
-import { CallInstead, Header, PrivacyLink, Trap } from './Shell'
+import { Action, Choices, Field, PhoneField } from '../ui/controls'
+import { TopBar } from '../ui/TopBar'
+import { CallInstead, PrivacyLink, Trap } from './Shell'
 
 export function Call() {
   const { tx, lang, pick } = useLang()
@@ -25,16 +26,16 @@ export function Call() {
   }
   return (
     <>
-      <Header narrow back={service ? 'hora' : 'inicio'} />
-      <main className="mx-auto max-w-2xl px-4 pb-32 pt-6 sm:pt-10">
-        <h1 tabIndex={-1} className="text-[min(1.875rem,9vw)] sm:text-4xl">{tx('Le llamamos', 'We’ll call you')}</h1>
-        <p className="mb-7 mt-2">{service && <><strong>{pick(service.name)}.</strong> </>}{tx('Buscamos una hora con usted. La llamada no reserva una visita.', 'We will find a time with you. The call does not reserve a visit.')}</p>
-        <form noValidate className="max-w-xl space-y-7" onSubmit={(e) => { e.preventDefault(); send() }}>
-          <div className="joined">
+      <TopBar back={service ? 'hora' : 'inicio'} />
+      <main className="mx-auto max-w-[37.5rem] px-4 pt-6 pb-32 sm:pt-10">
+        <h1 tabIndex={-1}>{tx('Le llamamos', 'We’ll call you')}</h1>
+        <p className="mt-1.5 mb-6 text-soft">{service && <><strong className="font-semibold text-ink">{pick(service.name)}.</strong> </>}{tx('Buscamos una hora con usted. La llamada no reserva una visita.', 'We will find a time with you. The call does not reserve a visit.')}</p>
+        <form noValidate className="space-y-6" onSubmit={(e) => { e.preventDefault(); send() }}>
+          <div className="space-y-4">
           <Field label={tx('Nombre', 'Name')} autoComplete="name" value={d.name} onChange={(e) => setDraft({ details: { ...d, name: e.target.value } })} error={tried && !d.name.trim() ? tx('Escriba su nombre.', 'Enter your name.') : ''} />
-          <Field label={tx('Teléfono', 'Phone')} type="tel" autoComplete="tel" value={d.phone} onChange={(e) => setDraft({ details: { ...d, phone: e.target.value } })} error={tried && !normalizePhone(d.phone) ? tx('Escriba un teléfono de 10 números, como 787-555-0100.', 'Enter a 10-digit phone number, such as 787-555-0100.') : ''} />
+          <PhoneField label={tx('Teléfono', 'Phone')} autoComplete="tel" value={d.phone} onValue={(phone) => setDraft({ details: { ...d, phone } })} error={tried && !normalizePhone(d.phone) ? tx('Escriba un teléfono de 10 números, como 787-555-0100.', 'Enter a 10-digit phone number, such as 787-555-0100.') : ''} />
           </div>
-          <Choices optional legend={tx('Mejor hora para llamar', 'Best time to call')} items={[{ value: 'morning', label: tx('Mañana', 'Morning') }, { value: 'afternoon', label: tx('Tarde', 'Afternoon') }]} value={best} onChange={setBest} />
+          <Choices optional legend={tx('Mejor hora para llamar', 'Best time to call')} items={[{ value: 'morning', label: tx('Mañana', 'Morning') }, { value: 'afternoon', label: tx('Tarde', 'Afternoon') }]} value={best} onChange={setBest} className="grid grid-cols-2 *:justify-center" />
           <Trap />
           <PrivacyLink />
           {refused && <CallInstead />}

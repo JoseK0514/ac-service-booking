@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
-import mark from './assets/logo-mark.webp'
 import type { Reply } from '../server/api'
 import { newCode } from './domain/bookings'
 import type { CustomerAction } from './domain/customer'
-import { LangSwitch, useLang } from './lang'
+import { useLang } from './lang'
 import { useLive } from './live'
 import { visitCode } from './router'
 import { newDraft, StoreContext, useMessage, useProblem, type Draft, type Outcome, type Store } from './store'
 import { Button } from './ui/controls'
+import { TopBar } from './ui/TopBar'
 import { remember } from './ui/Photo'
 
 // The customer's side of the real site.
@@ -88,27 +88,25 @@ export function LiveStore({ route, children }: { route: string; children: ReactN
     <Plain>
       {failure ? (
         <NoSignal retry={() => { setFailure(null); void refresh() }}>{tx('No pudimos abrir la página. Revise su señal.', 'We could not open the page. Check your signal.')}</NoSignal>
-      ) : <p role="status" className="text-lg text-frost">{tx('Buscando las horas disponibles', 'Looking for open times')}</p>}
+      ) : <p role="status" className="text-soft">{tx('Buscando las horas disponibles', 'Looking for open times')}</p>}
     </Plain>
   )
 }
 
-/** A black page with the logo, for when there is no data to show. */
+/** For when there is no data to show. */
 export const Plain = ({ children }: { children: ReactNode }) => (
-  <div className="on-dark min-h-dvh bg-night text-white">
-    <div className="mx-auto max-w-2xl px-4 py-3">
-      <div className="flex items-center justify-between"><img src={mark} alt="JR Climate Solutions" width={610} height={173} className="h-8 w-auto" /><LangSwitch /></div>
-      <main className="mt-16">{children}</main>
-    </div>
-  </div>
+  <>
+    <TopBar />
+    <main className="mx-auto max-w-[37.5rem] px-4 pt-10">{children}</main>
+  </>
 )
 
 export function NoSignal({ retry, children }: { retry: () => void; children: ReactNode }) {
   const { tx } = useLang()
   return (
     <div role="alert">
-      <h1 className="text-[min(1.875rem,9vw)]">{tx('No hay conexión', 'No connection')}</h1>
-      <p className="mb-6 mt-2 text-lg text-frost">{children}</p>
+      <h1>{tx('No hay conexión', 'No connection')}</h1>
+      <p className="mt-1.5 mb-6 text-soft">{children}</p>
       <Button onClick={retry}>{tx('Intentar otra vez', 'Try again')}</Button>
     </div>
   )

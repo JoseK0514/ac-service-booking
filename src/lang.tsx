@@ -26,7 +26,7 @@ export function LangSwitch() {
   const { lang, setLang } = useLang()
   const other = lang === 'es' ? 'en' : 'es'
   return (
-    <button lang={other} className="min-h-11 px-3 font-semibold text-white underline decoration-1 underline-offset-4 hover:decoration-2" onClick={() => setLang(other)}>
+    <button lang={other} className="press min-h-11 rounded-control px-3 text-label font-medium text-white hover:bg-night-field" onClick={() => setLang(other)}>
       {other === 'en' ? 'English' : 'Español'}
     </button>
   )

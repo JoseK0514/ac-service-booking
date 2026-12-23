@@ -1,10 +1,26 @@
 import { useState, type ReactNode } from 'react'
-import { useLang } from '../lang'
+import logo from '../assets/logo-full.webp'
+import { LangSwitch, useLang } from '../lang'
 import { Button, Field } from '../ui/controls'
 import { enterWithDevice, openLink, saveDevice, sendLink, type Answer } from './auth'
 
-const Title = ({ children }: { children: ReactNode }) => <h1 tabIndex={-1} className="text-[min(1.875rem,9vw)] sm:text-4xl">{children}</h1>
-const Problem = ({ children }: { children: ReactNode }) => <p role="alert" className="mt-4 max-w-md font-bold empty:mt-0">{children}</p>
+/** Dark, so the whole metallic logo can stand on it. */
+const Door = ({ title, children }: { title: string; children: ReactNode }) => {
+  const { tx } = useLang()
+  return (
+    <div className="on-dark flex min-h-dvh flex-col bg-night px-4 pb-10 text-white">
+      <div className="-mr-1 flex min-h-16 items-center justify-end"><LangSwitch /></div>
+      <main className="mx-auto w-full max-w-[26rem] sm:my-auto">
+        <a href="#inicio" className="mx-auto mb-7 block w-fit"><img src={logo} alt={tx('JR Climate Solutions, inicio', 'JR Climate Solutions, home')} width={720} height={261} className="w-60 max-w-full" /></a>
+        <div className="rounded-card border border-white/10 bg-night-card p-5 sm:p-7">
+          <h1 tabIndex={-1}>{title}</h1>
+          {children}
+        </div>
+      </main>
+    </div>
+  )
+}
+const Problem = ({ children }: { children: ReactNode }) => <p role="alert" className="mt-3 font-medium empty:mt-0">{children}</p>
 
 export function useAnswer() {
   const { tx } = useLang()
@@ -37,24 +53,23 @@ export function SignIn({ onDone }: { onDone: () => void }) {
     setBusy(false)
   }
   return (
-    <>
-      <Title>{tx('Entra a tu agenda', 'Open your schedule')}</Title>
-      <p className="mb-6 mt-2 text-lg text-frost">{tx('Solo para el dueño del negocio.', 'For the business owner only.')}</p>
-      <Button disabled={busy} onClick={enter}>{tx('Entrar con Face ID o huella', 'Sign in with Face ID or fingerprint')}</Button>
+    <Door title={tx('Entra a tu agenda', 'Open your schedule')}>
+      <p className="mt-1.5 mb-5 text-frost">{tx('Solo para el dueño del negocio.', 'For the business owner only.')}</p>
+      <Button className="w-full" disabled={busy} onClick={enter}>{tx('Entrar con Face ID o huella', 'Sign in with Face ID or fingerprint')}</Button>
       <Problem>{explain(device, tx('No se pudo entrar así. Pide un enlace por correo.', 'That didn’t work. Ask for a link by email.'))}</Problem>
-      <section className="mt-12 border-t border-coal pt-6">
-        <h2 className="text-xl">{tx('¿Es tu primera vez en este equipo?', 'First time on this device?')}</h2>
+      <section className="mt-6 border-t border-white/10 pt-5">
+        <h2 className="text-title">{tx('¿Es tu primera vez en este equipo?', 'First time on this device?')}</h2>
         {link === 'ok' ? (
-          <p role="status" className="mt-2 max-w-md text-lg">{tx('Si ese es el correo del negocio, el enlace va en camino. Dura 10 minutos y sirve una sola vez.', 'If that is the business email, the link is on its way. It lasts 10 minutes and works once.')}</p>
+          <p role="status" className="mt-2">{tx('Si ese es el correo del negocio, el enlace va en camino. Dura 10 minutos y sirve una sola vez.', 'If that is the business email, the link is on its way. It lasts 10 minutes and works once.')}</p>
         ) : (
-          <form className="mt-4 max-w-md space-y-4" onSubmit={(e) => { e.preventDefault(); void send() }}>
+          <form className="mt-3 space-y-3" onSubmit={(e) => { e.preventDefault(); void send() }}>
             <Field label={tx('Tu correo', 'Your email')} type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
-            <Button look="secondary" type="submit" disabled={busy}>{tx('Enviarme un enlace', 'Send me a link')}</Button>
+            <Button look="secondary" className="w-full" type="submit" disabled={busy}>{tx('Enviarme un enlace', 'Send me a link')}</Button>
             <Problem>{explain(link, tx('Revisa el correo.', 'Check the email address.'))}</Problem>
           </form>
         )}
       </section>
-    </>
+    </Door>
   )
 }
 
@@ -72,13 +87,12 @@ export function OpenLink({ token, onDone, onRetry }: { token: string; onDone: ()
     if (result === 'ok') onDone()
   }
   return (
-    <>
-      <Title>{tx('Entra a tu agenda', 'Open your schedule')}</Title>
+    <Door title={tx('Entra a tu agenda', 'Open your schedule')}>
       <Problem>{explain(answer, tx('Este enlace ya se usó o venció.', 'This link was used or has expired.'))}</Problem>
-      <div className="mt-6">
+      <div className="mt-5 *:w-full">
         {answer === 'refused' ? <Button onClick={onRetry}>{tx('Pedir otro enlace', 'Ask for another link')}</Button> : <Button disabled={busy} onClick={enter}>{tx('Entrar', 'Sign in')}</Button>}
       </div>
-    </>
+    </Door>
   )
 }
 
@@ -96,14 +110,13 @@ export function SaveDevice({ onDone }: { onDone: () => void }) {
     if (result === 'ok') onDone()
   }
   return (
-    <>
-      <Title>{tx('Guarda este equipo', 'Save this device')}</Title>
-      <p className="mb-6 mt-2 max-w-md text-lg text-frost">{tx('La próxima vez entras con Face ID o huella, sin esperar un correo.', 'Next time you sign in with Face ID or fingerprint, without waiting for an email.')}</p>
-      <div className="flex flex-wrap gap-x-7 gap-y-2">
+    <Door title={tx('Guarda este equipo', 'Save this device')}>
+      <p className="mt-1.5 mb-5 text-frost">{tx('La próxima vez entras con Face ID o huella, sin esperar un correo.', 'Next time you sign in with Face ID or fingerprint, without waiting for an email.')}</p>
+      <div className="flex flex-wrap gap-2">
         <Button disabled={busy} onClick={save}>{tx('Guardar este equipo', 'Save this device')}</Button>
         <Button look="secondary" onClick={onDone}>{tx('Ahora no', 'Not now')}</Button>
       </div>
       <Problem>{explain(answer, tx('No se guardó. Inténtalo otra vez o déjalo para después en Ajustes.', 'Not saved. Try again, or do it later in Settings.'))}</Problem>
-    </>
+    </Door>
   )
 }

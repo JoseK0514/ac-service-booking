@@ -62,10 +62,10 @@ export default function OwnerSite({ route }: { route: string }) {
   const value = useMemo<OwnerStore | null>(() => state && { state, now, mailFailing, sending, message, notify, save }, [state, now, mailFailing, sending, message, notify, save])
   const enter = () => { setFailure(null); void refresh() }
 
-  if (token) return <Plain><OpenLink token={token} onRetry={() => replace('hoy')} onDone={async () => { setOffer(await canSaveDevice()); setFailure(null); replace('hoy') }} /></Plain>
-  if (failure === 'signed-out') return <Plain><SignIn onDone={enter} /></Plain>
-  if (!value) return <Plain>{failure ? <NoSignal retry={enter}>{tx('No pudimos abrir tu agenda. Revisa tu señal.', 'We could not open your schedule. Check your signal.')}</NoSignal> : <p role="status" className="text-lg text-frost">{tx('Abriendo tu agenda', 'Opening your schedule')}</p>}</Plain>
-  if (offer) return <Plain><SaveDevice onDone={() => setOffer(false)} /></Plain>
+  if (token) return <OpenLink token={token} onRetry={() => replace('hoy')} onDone={async () => { setOffer(await canSaveDevice()); setFailure(null); replace('hoy') }} />
+  if (failure === 'signed-out') return <SignIn onDone={enter} />
+  if (!value) return <Plain>{failure ? <NoSignal retry={enter}>{tx('No pudimos abrir tu agenda. Revisa tu señal.', 'We could not open your schedule. Check your signal.')}</NoSignal> : <p role="status" className="text-soft">{tx('Abriendo tu agenda', 'Opening your schedule')}</p>}</Plain>
+  if (offer) return <SaveDevice onDone={() => setOffer(false)} />
   return (
     <StoreContext value={value}>
       <Owner route={route} />

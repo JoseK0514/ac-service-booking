@@ -30,7 +30,7 @@ In the example preview, the bar at the top switches between **Cliente** and **Du
 
 | To change | Edit |
 | --- | --- |
-| Colors, lettering and the slanted button | `src/styles.css`. The rules for the look are at the top. |
+| Colors, lettering, corners and motion | `src/styles.css`. The rules for the look are at the top. |
 | Wording on a screen | That screen's file. Spanish and English sit side by side in `tx('...', '...')`. |
 | WhatsApp messages | `src/messages.ts` |
 | Example services, towns, hours and people | `src/domain/seed.ts` |

@@ -31,12 +31,12 @@ export function JobRow({ job, onOpen, note, timeOnly }: { job: Job; onOpen: (id:
   const step = nextStep(job, now)
   return (
     <li>
-      <button className="flex w-full flex-wrap items-baseline justify-between gap-x-4 border-b border-line py-4 text-left hover:bg-wash" onClick={() => onOpen(job.id)}>
+      <button className="flex w-full flex-wrap items-baseline justify-between gap-x-4 px-4 py-3.5 text-left transition-colors duration-160 hover:bg-canvas active:bg-tint sm:px-5" onClick={() => onOpen(job.id)}>
         <span className="min-w-0 grow basis-48">
-          <span className="wide block text-xl">{text.title}</span>
+          <span className="block text-title">{text.title}</span>
           <span className="block text-soft">{[text.service, text.town].filter(Boolean).join(', ')}</span>
           {text.when && <span className="block tabular-nums">{timeOnly ? text.time : text.when}</span>}
-          {note && <span className="block text-soft">{note}</span>}
+          {note && <span className="block text-label text-soft">{note}</span>}
         </span>
         <Status tone={step.tone}>{pick(step.text)}</Status>
       </button>
@@ -44,15 +44,15 @@ export function JobRow({ job, onOpen, note, timeOnly }: { job: Job; onOpen: (id:
   )
 }
 
-/** Call, write and drive, as one row of large cells. */
+/** Call, write and drive, as one row of large buttons. */
 export function Actions({ job, town }: { job: Job; town: string }) {
   const { tx } = useLang()
   const map = job.address || job.pin
   return (
-    <div className="joined flex flex-wrap *:grow *:basis-28">
-      <LinkButton look="cell" icon="phone" href={`tel:${job.phone}`}>{tx('Llamar', 'Call')}</LinkButton>
-      <LinkButton look="cell" icon="chat" href={whatsapp(job.phone)}>WhatsApp</LinkButton>
-      {map && <LinkButton look="cell" icon="map" className="max-sm:basis-full!" href={directions(job, town)}>{tx('Cómo llegar', 'Directions')}</LinkButton>}
+    <div className="flex flex-wrap gap-2 *:grow *:basis-28">
+      <LinkButton look="secondary" icon="phone" href={`tel:${job.phone}`}>{tx('Llamar', 'Call')}</LinkButton>
+      <LinkButton look="secondary" icon="chat" href={whatsapp(job.phone)}>WhatsApp</LinkButton>
+      {map && <LinkButton look="secondary" icon="map" className="max-sm:basis-full!" href={directions(job, town)}>{tx('Cómo llegar', 'Directions')}</LinkButton>}
     </div>
   )
 }
