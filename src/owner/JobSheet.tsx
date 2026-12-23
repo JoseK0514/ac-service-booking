@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { confirmBlock, jobMinutes } from '../domain/bookings'
 import { showPhone, whatsapp } from '../domain/contact'
+import { owes } from '../domain/invoices'
 import { openingOf, type JobFields } from '../domain/owner'
 import { canErase, isErased } from '../domain/privacy'
 import { options } from '../domain/schedule'
@@ -14,12 +15,15 @@ import { floors, nextStep, quotes, unitCount, unitTypes } from '../ui/labels'
 import { photoLink } from '../ui/Photo'
 import { PriceTag } from '../ui/PriceTag'
 import { TimePicker } from '../ui/TimePicker'
+import { InvoiceRow } from './Invoices'
+import { InvoiceSheet } from './InvoiceSheet'
 import { Actions, JobMark, useJobText } from './JobRow'
 
 export function JobSheet({ id, onClose }: { id: string; onClose: () => void }) {
   const { tx, lang, pick } = useLang()
   const { state, now, save } = useOwnerStore()
   const [mode, setMode] = useState<'view' | 'time' | 'edit' | 'cancel' | 'erase'>('view')
+  const [bill, setBill] = useState<{ invoice?: string; job?: Job } | null>(null)
   /** The tapped answer shows at once and goes back if it was not saved. */
   const [quote, setQuote] = useState<QuoteResult | null>(null)
   const describe = useJobText()
@@ -32,6 +36,7 @@ export function JobSheet({ id, onClose }: { id: string; onClose: () => void }) {
   const opening = openingOf(job)
   const change = job.proposal?.by === 'customer' ? job.proposal : null
 
+  if (bill) return <InvoiceSheet {...bill} onClose={() => setBill(null)} />
   if (mode === 'time') return <PickTime job={job} onDone={() => setMode('view')} />
   if (mode === 'edit') return <EditJob job={job} onDone={() => setMode('view')} />
   if (mode === 'cancel') {
@@ -49,12 +54,14 @@ export function JobSheet({ id, onClose }: { id: string; onClose: () => void }) {
       <Sheet title={tx('¿Borrar los datos de este cliente?', 'Erase this customer’s details?')} onClose={() => setMode('view')} footer={<><Button look="secondary" onClick={() => setMode('view')}>{tx('No, guardarlos', 'No, keep them')}</Button><Button look="danger" onClick={async () => { await save({ action: 'erase', id }, tx('Datos borrados.', 'Details erased.')); setMode('view') }}>{tx('Borrar datos', 'Erase details')}</Button></>}>
         <div className="space-y-3">
           <p>{tx(`Se borran el nombre, el teléfono, la dirección, las notas y las fotos de ${text.title}. Su enlace deja de abrir.`, `This erases the name, phone, address, notes and photos of ${text.title}. Their link stops working.`)}</p>
-          <p>{tx('Se quedan el servicio, el pueblo, la fecha, el precio y la cotización. No se puede deshacer.', 'The service, town, date, price and quote stay. You cannot undo this.')}</p>
+          <p>{tx('Se quedan el servicio, el pueblo, la fecha, el precio, la cotización y las facturas sin su nombre. No se puede deshacer.', 'The service, town, date, price, quote and invoices without the name stay. You cannot undo this.')}</p>
         </div>
       </Sheet>
     )
 
   const erased = isErased(job)
+  const invoices = state.invoices.filter((i) => i.job === id)
+  const billable = job.status === 'completed' && !erased
   if (job.status === 'blocked')
     return (
       <Sheet title={tx('Horario bloqueado', 'Blocked time')} onClose={onClose} footer={<Button look="secondary" onClick={async () => { if (await save({ action: 'cancel', id, opening }, tx('Horario abierto otra vez.', 'Time open again.'))) onClose() }}>{tx('Quitar bloqueo', 'Remove block')}</Button>}>
@@ -102,9 +109,17 @@ export function JobSheet({ id, onClose }: { id: string; onClose: () => void }) {
             <Button look="secondary" onClick={() => save({ action: 'finish', id, outcome: 'noshow' })}>{tx('Cliente no estaba', 'Not available')}</Button>
           </div>
         )}
-        {job.status === 'completed' && <Choices<QuoteResult> legend={tx('Cotización', 'Quote')} items={(Object.keys(quotes) as QuoteResult[]).map((q) => ({ value: q, label: pick(quotes[q]) }))} value={quote ?? job.quote} onChange={async (q) => { setQuote(q); await save({ action: 'quote', id, quote: q }); setQuote(null) }} />}
+        {job.status === 'completed' && job.slots.length > 0 && <Choices<QuoteResult> legend={tx('Cotización', 'Quote')} items={(Object.keys(quotes) as QuoteResult[]).map((q) => ({ value: q, label: pick(quotes[q]) }))} value={quote ?? job.quote} onChange={async (q) => { setQuote(q); await save({ action: 'quote', id, quote: q }); setQuote(null) }} />}
 
         {job.phone && <Messages job={job} />}
+
+        {(invoices.length > 0 || billable) && (
+          <section>
+            <h3 className="mb-2">{tx('Facturas', 'Invoices')}</h3>
+            {invoices.length > 0 && <ul className="-mx-5 mb-3 divide-y divide-line border-y border-line">{invoices.map((i) => <InvoiceRow key={i.id} hideWho invoice={i} onOpen={() => setBill({ invoice: i.id })} />)}</ul>}
+            {billable && <Button look="secondary" icon={invoices.length ? 'plus' : 'bill'} onClick={() => setBill({ job })}>{invoices.length ? tx('Otra factura', 'Another invoice') : tx('Crear factura', 'Create invoice')}</Button>}
+          </section>
+        )}
 
         <Facts className="border-y border-line">
           <Fact label={tx('Servicio', 'Service')}>{text.service}{(job.service || job.unitType) && <span className="block text-soft">{[job.service && `${tx('Unidades', 'Units')}: ${unitCount(job.units)}`, job.unitType && pick(unitTypes[job.unitType])].filter(Boolean).join(', ')}</span>}</Fact>
@@ -124,9 +139,11 @@ export function JobSheet({ id, onClose }: { id: string; onClose: () => void }) {
         <div className="flex flex-wrap gap-x-6">
           {!erased && <><Button look="quiet" onClick={() => setMode('edit')}>{tx('Editar detalles', 'Edit details')}</Button>
           <LinkButton look="quiet" href={`#visita-${job.code}`}>{tx('Ver página del cliente', 'See customer page')}</LinkButton></>}
-          {canErase(job) && <Button look="remove" onClick={() => setMode('erase')}>{tx('Borrar datos del cliente', 'Erase customer details')}</Button>}
+          {canErase(job) && !owes(state, id) && <Button look="remove" onClick={() => setMode('erase')}>{tx('Borrar datos del cliente', 'Erase customer details')}</Button>}
           {(reschedule && !change) && <Button look="remove" onClick={() => setMode('cancel')}>{job.status === 'confirmed' ? tx('Cancelar visita', 'Cancel visit') : tx('Rechazar', 'Decline')}</Button>}
         </div>
+
+        {canErase(job) && owes(state, id) && <p className="text-soft">{tx('Tiene una factura sin pagar. Anota el pago o anúlala antes de borrar sus datos.', 'There is an unpaid invoice. Record the payment or void it before erasing their details.')}</p>}
 
         {job.history.length > 0 && (
           <details>

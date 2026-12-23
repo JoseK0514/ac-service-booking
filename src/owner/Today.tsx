@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import { confirmBlock, needsFollowUp } from '../domain/bookings'
 import { whatsapp } from '../domain/contact'
+import { owed } from '../domain/invoices'
 import { openingOf } from '../domain/owner'
+import { dollars } from '../domain/pricing'
 import { at, dateOf, longDate, moment, range } from '../domain/time'
 import type { Job } from '../domain/types'
 import { useLang } from '../lang'
@@ -22,6 +24,7 @@ export function Today({ onOpen }: { onOpen: (id: string) => void }) {
   const waiting = state.jobs.filter((j) => ['requested', 'late', 'call'].includes(j.status) || j.proposal?.by === 'customer').sort((a, b) => urgency(a) - urgency(b))
   const follow = state.jobs.filter((j) => needsFollowUp(j, now) || j.status === 'followup')
 
+  const late = owed(state, today).overdue
   /** Confirmed a moment ago from this list. The row stays and asks for the next step: telling the customer. */
   const [agreed, setAgreed] = useState<string[]>([])
   const list = [...waiting, ...agreed.flatMap((id) => state.jobs.filter((j) => j.id === id && j.status === 'confirmed' && !waiting.includes(j)))]
@@ -32,6 +35,7 @@ export function Today({ onOpen }: { onOpen: (id: string) => void }) {
       <div className="lg:col-span-2">
         <h1 tabIndex={-1} className="first-letter:uppercase">{longDate(today, lang)}</h1>
         <p className="mt-1 text-soft">{visits.length === 1 ? tx('1 visita hoy', '1 visit today') : tx(`${visits.length} visitas hoy`, `${visits.length} visits today`)}{waiting.length > 0 && `, ${tx(`${waiting.length} por contestar`, `${waiting.length} to answer`)}`}</p>
+        {late > 0 && <p className="mt-1"><a href="#facturas" className="inline-flex min-h-11 items-center font-medium text-bad underline-offset-4 hover:underline">{tx(`Te deben ${dollars(late)} de facturas vencidas`, `You are owed ${dollars(late)} on overdue invoices`)}</a></p>}
         {mailFailing && <p className="mt-3 max-w-[60ch] font-medium text-bad">{tx('El último aviso por correo no salió. Entra aquí a menudo para ver solicitudes nuevas.', 'The last email alert did not go out. Check here often for new requests.')}</p>}
       </div>
 

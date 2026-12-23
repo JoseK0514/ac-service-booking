@@ -1,3 +1,4 @@
+import { blankBilling } from './invoices.ts'
 import { blankJob, newCode } from './bookings.ts'
 import { priceFor } from './pricing.ts'
 import { isWorkDay, nextWorkDay } from './schedule.ts'
@@ -37,6 +38,7 @@ export const defaultSettings = (): Settings => ({
   weeksAhead: 3,
   workDays: [1, 2, 3, 4, 5],
   keepMonths: null,
+  billing: blankBilling(),
   towns: [
     { id: 'caguas', name: 'Caguas', on: true },
     { id: 'carolina', name: 'Carolina', on: true },
@@ -74,7 +76,7 @@ export function seed(realNow: number): State {
   const now = at(day, 8 * 60 + 40)
   const first = monday(day)
   const published = [0, 7, 14, 21].flatMap((n) => weekOf(addDays(first, n), closed))
-  const state: State = { offset: now - realNow, settings, published, drafts: {}, closed, jobs: [] }
+  const state: State = { offset: now - realNow, settings, published, drafts: {}, closed, jobs: [], invoices: [] }
 
   const slot = (date: string, i: number) => published.find((s) => s.date === date && s.start === WINDOWS[i][0])!
   const next = nextWorkDay(base, day)

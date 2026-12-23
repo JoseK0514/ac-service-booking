@@ -34,7 +34,7 @@ export function Privacy() {
         <Part title={tx('Qué guardamos', 'What we keep')}>
           <p>{tx('Lo que usted escribe: nombre, teléfono, dirección, cómo llegar y el servicio que pide.', 'What you type: name, phone, address, how to get there and the service you ask for.')}</p>
           <p>{tx('Si usted los añade, las fotos de la unidad y el punto en el mapa. Su teléfono quita la ubicación de cada foto antes de enviarla.', 'If you add them, photos of the unit and the point on the map. Your phone removes the location from each photo before sending it.')}</p>
-          <p>{tx('También las notas del dueño sobre el trabajo.', 'Also the owner’s notes about the job.')}</p>
+          <p>{tx('También las notas del dueño sobre el trabajo. Si le hacemos una factura, guardamos su nombre y dirección en ella, el trabajo, las cantidades y los pagos.', 'Also the owner’s notes about the job. If we make you an invoice, we keep your name and address on it, the work, the amounts and the payments.')}</p>
         </Part>
         <Part title={tx('Para qué', 'What it is for')}>
           <p>{tx('Para confirmar su visita, llegar a su casa y hacer el trabajo o la cotización. No vendemos sus datos ni los usamos para anuncios.', 'To confirm your visit, get to your home and do the job or the quote. We do not sell your information or use it for ads.')}</p>
@@ -48,10 +48,11 @@ export function Privacy() {
           <p>{time
             ? tx(`Borramos su nombre, teléfono, dirección, notas y fotos cuando pasa ${time} sin actividad en su visita. Se quedan el servicio, el pueblo, la fecha y el precio, sin su nombre.`, `We erase your name, phone, address, notes and photos after ${time} without activity on your visit. The service, town, date and price stay, without your name.`)
             : tx('Hasta que usted nos pida borrarlos. Al borrarlos se quedan el servicio, el pueblo, la fecha y el precio, sin su nombre.', 'Until you ask us to erase it. After that, the service, town, date and price stay, without your name.')}</p>
+          <p>{tx('Las facturas y los pagos se quedan sin su nombre ni dirección. Si tiene una factura sin pagar, guardamos sus datos hasta que se pague o la anulemos.', 'Invoices and payments stay without your name or address. If you have an unpaid invoice, we keep your information until it is paid or we void it.')}</p>
           <p>{tx('Una copia de seguridad puede tenerlos unos días más.', 'A backup may hold it for a few more days.')}</p>
         </Part>
         <Part title={tx('Ver, corregir o borrar sus datos', 'See, correct or erase your information')}>
-          <p>{phone ? tx('Llámenos o escríbanos por WhatsApp. Si tiene una visita pendiente, primero hay que cancelarla.', 'Call us or write on WhatsApp. If you have a visit pending, we need to cancel it first.') : tx('Pídaselo al dueño. Si tiene una visita pendiente, primero hay que cancelarla.', 'Ask the owner. If you have a visit pending, we need to cancel it first.')}</p>
+          <p>{phone ? tx('Llámenos o escríbanos por WhatsApp. Si tiene una visita pendiente, primero hay que cancelarla. Si debe una factura, primero hay que pagarla.', 'Call us or write on WhatsApp. If you have a visit pending, we need to cancel it first. If you owe an invoice, it needs to be paid first.') : tx('Pídaselo al dueño. Si tiene una visita pendiente, primero hay que cancelarla. Si debe una factura, primero hay que pagarla.', 'Ask the owner. If you have a visit pending, we need to cancel it first. If you owe an invoice, it needs to be paid first.')}</p>
           <Contact />
         </Part>
         <Part title={tx('En su teléfono', 'On your phone')}>

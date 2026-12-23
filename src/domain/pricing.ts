@@ -24,6 +24,9 @@ export const samePrice = (a: Price, b: Price) =>
 export const money = (amount: number) =>
   amount.toLocaleString('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: Number.isInteger(amount) ? 0 : 2 })
 
+/** With cents, so amounts in a column line up. */
+export const dollars = (amount: number) => amount.toLocaleString('en-US', { style: 'currency', currency: 'USD' })
+
 /** The only place that turns a price into words. Every screen and message uses it. */
 export function priceText(price: Price, lang: Lang): { main: string; notes: string[] } {
   const es = lang === 'es'

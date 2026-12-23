@@ -79,7 +79,7 @@
   button, summary, label:has(input) { cursor: pointer; }
   :focus-visible { outline: 3px solid var(--color-blue); outline-offset: 2px; }
   .on-dark :focus-visible { outline-color: var(--color-white); }
-  h1:focus { outline: none; }
+  h1:focus, .sheet h2:focus { outline: none; }
   dialog { color: inherit; }
   input, textarea, select { font: inherit; }
 }
@@ -192,4 +192,13 @@ select.field { appearance: none; padding-right: 2.75rem; background: #fff url("d
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after, ::backdrop { animation: none !important; transition: none !important; }
   .press:active { scale: none !important; }
+}
+
+/* An invoice on paper: no frame, black ink, and the logo keeps its dark plate. */
+@media print {
+  @page { margin: 14mm; }
+  html, body { background: #fff; }
+  .paper { border: 0; box-shadow: none; print-color-adjust: exact; -webkit-print-color-adjust: exact; break-inside: auto; }
+  .paper tr, .paper section { break-inside: avoid; }
+  .message { display: none !important; transition: none !important; }
 }

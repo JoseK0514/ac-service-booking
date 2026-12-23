@@ -24,7 +24,7 @@ let thu: Slot[]
 beforeEach(() => {
   wed = day(WED)
   thu = day(THU)
-  state = { offset: 0, settings: defaultSettings(), published: [...wed, ...thu], drafts: {}, closed: [], jobs: [] }
+  state = { offset: 0, settings: defaultSettings(), published: [...wed, ...thu], drafts: {}, closed: [], jobs: [], invoices: [] }
 })
 
 const form = (slots: Slot[], extra: Partial<b.Submission> = {}): b.Submission => {

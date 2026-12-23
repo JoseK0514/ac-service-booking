@@ -15,7 +15,7 @@ npm run demo
 | --- | --- |
 | `npm run demo` | Opens the example preview with both sides, customer and owner. Needs no database. |
 | `npm run dev` | Opens the real site with its server and a database |
-| `npm test` | Checks the booking and price rules |
+| `npm test` | Checks the booking, price and invoice rules |
 | `npm run test:db` | Checks sign-in, double bookings, saving, photos, alerts, spam limits, erasing and customer privacy on a temporary Postgres. Needs Postgres 15 or later installed. |
 | `npm run build` | Checks types and writes the real site to `dist/` |
 | `npm run build:demo` | Writes the example preview as one file, `dist-demo/index.html` |
@@ -93,13 +93,14 @@ Prices are not in the code. The owner enters them in **Ajustes**, and every scre
 
 ## Customer details and privacy
 
-- `#privacidad` tells customers what the site keeps, who sees it and how to have it erased. Puerto Rico's Ley 39-2012 requires a notice and fines one that does not match what the site does. The text was approved on 23 December 2026. When you change what the site stores or shares, change `src/customer/Privacy.tsx` too, have it approved again and update its date.
-- The owner can erase a customer from any closed job. The service, town, date, price and quote stay.
+- `#privacidad` tells customers what the site keeps, who sees it and how to have it erased. Puerto Rico's Ley 39-2012 requires a notice and fines one that does not match what the site does. The first text was approved on 23 December 2026. The lines about invoices were added the same day and still need approval. When you change what the site stores or shares, change `src/customer/Privacy.tsx` too, have it approved again and update its date.
+- The owner can erase a customer from any closed job. The service, town, date, price and quote stay, and so do invoices and payments without the name. A customer with an unpaid invoice cannot be erased until the owner records the payment or voids it.
 - After the time chosen in **Ajustes**, old customers are erased the next time anyone opens the site. The rules are in `src/domain/privacy.ts`.
 
 ## How the owner side works
 
 - The owner opens `#hoy`, `#semana`, `#trabajos` or `#ajustes`. Without a session, each one shows the sign-in. Customers see no link to it.
+- `#facturas` holds the invoices. See below.
 - `/api/owner` checks the session on every request, before it reads anything. Signing out works at once.
 - Each button sends one named action. The server checks it with the same rules as the example preview.
 - Confirm, decline and cancel carry the time the owner was looking at. If the customer moved it, nothing is saved and the screen shows the new time.
@@ -114,6 +115,16 @@ Prices are not in the code. The owner enters them in **Ajustes**, and every scre
 | `AUTH_SECRET` | A random text of 32 characters or more, different for each site |
 | `SITE_URL` | The public address. A test site on Vercel finds its own. Saved devices only work on this address, so changing it means saving them again. |
 | `RESEND_API_KEY`, `EMAIL_FROM` | The email service, [Resend](https://resend.com), for sign-in links and alerts. Without them, a test site writes both to its private log. A live site sends no link, and **Hoy** says that alerts fail. |
+
+## Invoices
+
+- The owner makes an invoice from a finished job, from a confirmed one, or for a new customer. A draft has no number and the customer cannot see it.
+- Issuing gives it the next number and copies the customer's name, address and tax rate. After that it cannot change. A mistake is voided, and the number stays used.
+- The customer opens it from the private link of the visit, `#factura-<visit>-<invoice>`, and can print it or save it as a PDF.
+- The owner records each payment by hand. The site takes no payments.
+- **Facturas** groups late invoices by customer and writes one WhatsApp reminder for each. Its tone depends on how that customer paid before. It holds the reminder back when the customer paid something in the last 14 days. The owner reads it and sends it.
+- The tax rate, merchant number, time to pay, payment instructions and first number are in **Ajustes** and start empty. An accountant should confirm the rate, what is taxed, what an invoice must show and how long to keep the customer's name on it.
+- The rules are in `src/domain/invoices.ts` and the messages in `src/messages.ts`.
 
 ## Database
 

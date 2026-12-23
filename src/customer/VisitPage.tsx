@@ -16,6 +16,7 @@ import { shrink } from '../ui/photos'
 import { PriceTag } from '../ui/PriceTag'
 import { TimePicker } from '../ui/TimePicker'
 import { TopBar } from '../ui/TopBar'
+import { VisitInvoices } from './InvoicePage'
 import { Contact, Track } from './Shell'
 
 /** One time of a visit. The leaf is an outline until both sides agree. */
@@ -130,6 +131,7 @@ export function VisitPage({ code }: { code: string }) {
                 <Button look="quiet" onClick={() => setCanceling(true)}>{confirmed ? tx('Cancelar visita', 'Cancel visit') : tx('Retirar solicitud', 'Withdraw request')}</Button>
               </div>)}
         </article>
+        <VisitInvoices job={job} />
 
         {active && job.status !== 'call' && <Extras job={job} />}
 
@@ -272,7 +274,7 @@ export function ChangeTime({ code }: { code: string }) {
   )
 }
 
-function Missing() {
+export function Missing() {
   const { tx } = useLang()
   return (
     <>

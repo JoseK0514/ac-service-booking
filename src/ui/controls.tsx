@@ -146,14 +146,23 @@ export function Sheet({ title, onClose, children, footer }: { title: string; onC
       leave(dialog)
     }
   }, [])
+  /** A sheet that moves to its next step starts at the top, and the keyboard goes with it. */
+  const shown = useRef(title)
+  useLayoutEffect(() => {
+    if (shown.current === title) return
+    shown.current = title
+    const dialog = ref.current!
+    dialog.querySelector('[data-body]')!.scrollTop = 0
+    if (!dialog.contains(document.activeElement)) dialog.querySelector('h2')!.focus()
+  }, [title])
   return (
     <dialog ref={ref} className="sheet" aria-labelledby={id} onCancel={(e) => { e.preventDefault(); e.stopPropagation(); onClose() }} onClick={(e) => e.target === ref.current && onClose()}>
       <div className="flex max-h-[92dvh] flex-col">
         <header className="flex items-center justify-between gap-3 border-b border-line py-2 pl-5 pr-2">
-          <h2 id={id} className="min-w-0 first-letter:uppercase">{title}</h2>
+          <h2 id={id} tabIndex={-1} className="min-w-0 first-letter:uppercase">{title}</h2>
           <button className="press grid size-11 shrink-0 place-items-center rounded-control hover:bg-canvas" aria-label={tx('Cerrar', 'Close')} onClick={onClose}><Icon name="close" /></button>
         </header>
-        <div className="grow overflow-y-auto overscroll-contain px-5 py-5">{children}</div>
+        <div data-body className="grow overflow-y-auto overscroll-contain px-5 py-5">{children}</div>
         {footer && <footer className="flex flex-wrap items-center justify-end gap-3 border-t border-line px-5 py-3">{footer}</footer>}
       </div>
     </dialog>

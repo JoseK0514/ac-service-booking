@@ -2,7 +2,7 @@ import pg from 'pg'
 import type { Problem } from '../src/domain/bookings.ts'
 import { heldBy } from '../src/domain/schedule.ts'
 import { monday } from '../src/domain/time.ts'
-import type { Job, Settings, Slot, State } from '../src/domain/types.ts'
+import type { Invoice, Job, Settings, Slot, State } from '../src/domain/types.ts'
 
 // Loads the booking state, runs a rule from src/domain on it and saves what changed.
 
@@ -35,6 +35,8 @@ async function load(db: pg.ClientBase): Promise<State> {
   const jobs = await all('select * from jobs order by seq')
   const times = groupBy(await all('select * from job_times order by position'), 'job')
   const history = groupBy(await all('select * from job_history order by position'), 'job')
+  const invoices = await all('select * from invoices order by seq')
+  const payments = groupBy(await all('select * from payments order by seq'), 'invoice')
   const photos = groupBy(await all('select id, job from photos order by seq'), 'job') // The pictures stay in the table.
 
   const settings: Settings = {
@@ -49,6 +51,7 @@ async function load(db: pg.ClientBase): Promise<State> {
     weeksAhead: business.weeks_ahead,
     workDays: business.work_days,
     keepMonths: business.keep_months,
+    billing: { taxRate: business.tax_rate, merchant: business.merchant, days: business.days_to_pay, firstNumber: business.first_invoice, howToPay: business.how_to_pay, address: business.billing_address },
     towns: towns.map((t) => ({ id: t.id, name: t.name, on: t.active })),
     services: services.map((s) => ({
       id: s.id,
@@ -108,6 +111,25 @@ async function load(db: pg.ClientBase): Promise<State> {
       createdAt: ms(j.created_at)!,
       history: history(j.id).map((h) => ({ at: ms(h.at)!, who: h.who, what: h.what })),
     })),
+    invoices: invoices.map((i) => ({
+      id: i.id,
+      job: i.job,
+      number: i.number,
+      status: i.status,
+      lang: i.lang,
+      to: { name: i.to_name, address: i.to_address },
+      lines: i.lines,
+      ivu: i.ivu,
+      taxRate: i.tax_rate,
+      credit: i.credit,
+      days: i.days,
+      note: i.note,
+      issued: i.issued,
+      due: i.due,
+      reminded: ms(i.reminded_at),
+      createdAt: ms(i.created_at)!,
+      payments: payments(i.id).map((p) => ({ id: p.id, on: p.paid_on, amount: p.amount, method: p.method })),
+    })),
   }
 }
 
@@ -133,6 +155,12 @@ async function saveSettings(db: pg.ClientBase, before: Settings, after: Settings
     weeks_ahead: after.weeksAhead,
     work_days: after.workDays,
     keep_months: after.keepMonths,
+    tax_rate: after.billing.taxRate,
+    merchant: after.billing.merchant,
+    days_to_pay: after.billing.days,
+    first_invoice: after.billing.firstNumber,
+    how_to_pay: after.billing.howToPay,
+    billing_address: after.billing.address,
   }, 'id')
   for (const [position, t] of after.towns.entries()) await put(db, 'towns', { id: t.id, position, name: t.name, active: t.on }, 'id')
   await db.query('delete from town_prices')
@@ -215,6 +243,35 @@ async function saveJobs(db: pg.ClientBase, before: Job[], after: Job[]) {
   }
 }
 
+async function saveInvoices(db: pg.ClientBase, before: Invoice[], after: Invoice[]) {
+  const old = new Map(before.map((i) => [i.id, i]))
+  await db.query('delete from invoices where id = any($1)', [before.filter((i) => !after.some((x) => x.id === i.id)).map((i) => i.id)])
+  for (const i of after.filter((x) => old.get(x.id) !== x)) {
+    await put(db, 'invoices', {
+      id: i.id,
+      job: i.job,
+      number: i.number,
+      status: i.status,
+      lang: i.lang,
+      to_name: i.to.name,
+      to_address: i.to.address,
+      lines: JSON.stringify(i.lines),
+      ivu: i.ivu,
+      tax_rate: i.taxRate,
+      credit: i.credit,
+      days: i.days,
+      note: i.note,
+      issued: i.issued,
+      due: i.due,
+      reminded_at: date(i.reminded),
+      created_at: date(i.createdAt),
+    }, 'id')
+    const had = old.get(i.id)?.payments ?? []
+    await db.query('delete from payments where invoice = $1 and id <> all($2)', [i.id, i.payments.map((p) => p.id)])
+    for (const p of i.payments.filter((x) => !had.some((y) => y.id === x.id))) await put(db, 'payments', { id: p.id, invoice: i.id, paid_on: p.on, amount: p.amount, method: p.method })
+  }
+}
+
 async function save(db: pg.ClientBase, before: State, after: State) {
   if (after.settings !== before.settings) await saveSettings(db, before.settings, after.settings)
   if (after.closed !== before.closed) {
@@ -228,6 +285,7 @@ async function save(db: pg.ClientBase, before: State, after: State) {
     await saveOpenings(db, true, Object.values(after.drafts).flat())
   }
   if (after.jobs !== before.jobs) await saveJobs(db, before.jobs, after.jobs)
+  if (after.invoices !== before.invoices) await saveInvoices(db, before.invoices, after.invoices)
 }
 
 async function transaction<T>(pool: pg.Pool, begin: string, work: (db: pg.PoolClient) => Promise<T>): Promise<T> {

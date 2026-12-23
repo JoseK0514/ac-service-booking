@@ -16,6 +16,7 @@ The owner signs in with a passkey or a one-time link (server/auth.ts). Check the
 Each owner change is a named action in src/domain/owner.ts, checked in server/input.ts. Test it in server/owner.check.ts.
 A customer change that the owner must hear about is an alert in src/domain/alerts.ts. Emails never carry contact details. Test in server/alerts.check.ts.
 New requests pass the limits in server/limits.ts. A new place that stores customer details must also be cleared in src/domain/privacy.ts and named in src/customer/Privacy.tsx.
+Invoice rules live in src/domain/invoices.ts, with tests in invoices.test.ts. An issued invoice never changes: the owner voids it and makes another. The customer never gets a draft. Reminders are drafts that the owner sends.
 Photos open only through createPhotoApi in server/api.ts. Test it in server/photos.check.ts.
 The project has no production calendar, public address or outbound messages to customers.
 
@@ -46,6 +47,8 @@ Give this business an independent identity. Jose rejected the visual overlap wit
 Jose replaced the first hard-edged black look on 23 December 2026. The current look is calm and light: cool page, white cards, soft lines, normal-width Archivo.
 Black belongs to the brand bar, the footer and the owner's sign-in page only. The name goes next to the mark, which reads "JRO" alone.
 Blue marks what is chosen and what to press. A chosen thing always has the pale blue fill and blue border. Red marks a problem. Booked time in the owner's week is gray.
+Icons come from src/ui/Icon.tsx, service drawings from src/ui/ServiceArt.tsx and dates from src/ui/DayTile.tsx. Draw a missing one in the same style. Do not add an icon library.
+The phone bar holds five places. Ajustes sits in the top bar on a phone.
 Take colors, sizes, corners and shadows from the tokens in src/styles.css. Use its card, tile, field and press utilities.
 Every control in a customer step fills the same column. The main button (Action) stays in view and is never cut.
 Jose rejects generic or templated UI. No yellow or tinted alert boxes, gradients or pills. Write a notice as a plain sentence.

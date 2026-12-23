@@ -93,10 +93,12 @@ export function OwnerLoading({ door }: { door?: boolean }) {
       <TopBar wide home="hoy" />
       <div className="md:grid md:grid-cols-[13.5rem_minmax(0,1fr)]">
         <div className="fixed inset-x-0 bottom-0 h-16 border-t border-line bg-white md:static md:h-auto md:min-h-dvh md:border-t-0 md:border-r" />
-        <main className="late mx-auto w-full max-w-3xl px-4 pt-6 md:px-8 md:pt-10">
+        <main className="late w-full max-w-6xl px-4 pt-6 md:px-8 md:pt-10 lg:px-12">
           <Bone className="h-8 w-72 max-w-full" /><Bone className="mt-3 h-4 w-44" />
-          <Card className="mt-10 sm:p-6"><Bone className="h-4 w-28" /><Bone className="mt-3 h-8 w-52" /><Bone className="mt-4 h-5 w-36" /><Bone className="mt-6 h-12 w-full" /></Card>
-          <Card className="mt-10 space-y-7"><div><Lines /></div><div><Lines /></div></Card>
+          <div className="mt-10 grid gap-10 lg:grid-cols-[minmax(0,1fr)_22rem]">
+            <Card className="self-start lg:col-start-2"><Bone className="h-4 w-28" /><Bone className="mt-3 h-8 w-52" /><Bone className="mt-4 h-5 w-36" /><Bone className="mt-6 h-12 w-full" /></Card>
+            <Card className="space-y-7 self-start lg:col-start-1 lg:row-start-1"><div><Lines /></div><div><Lines /></div><div><Lines /></div></Card>
+          </div>
           {wait}
         </main>
       </div>

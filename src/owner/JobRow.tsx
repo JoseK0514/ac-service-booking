@@ -18,7 +18,7 @@ export function useJobText() {
     const slot = job.slots[0] ?? job.proposal?.slots[0]
     return {
       title: job.name || (job.phone ? showPhone(job.phone) : isErased(job) ? tx('Cliente borrado', 'Erased customer') : tx('Horario bloqueado', 'Blocked time')),
-      service: service ? pick(service.name) : job.status === 'blocked' ? job.note : tx('Visita rápida', 'Quick visit'),
+      service: service ? pick(service.name) : job.status === 'blocked' ? job.note : job.slots.length ? tx('Visita rápida', 'Quick visit') : tx('Solo factura', 'Invoice only'),
       town: state.settings.towns.find((t) => t.id === job.town)?.name ?? '',
       when: slot ? `${shortDate(slot.date, lang)}, ${range(slot.start, slot.end)}` : '',
       time: slot ? range(slot.start, slot.end) : '',

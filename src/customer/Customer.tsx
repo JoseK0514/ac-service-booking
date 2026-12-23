@@ -1,7 +1,8 @@
-import { visitCode } from '../router'
+import { invoiceId, visitCode } from '../router'
 import { useStore } from '../store'
 import { Call } from './Call'
 import { DetailsStep } from './DetailsStep'
+import { InvoicePage } from './InvoicePage'
 import { Privacy } from './Privacy'
 import { Review } from './Review'
 import { Start } from './Start'
@@ -11,6 +12,7 @@ import { ChangeTime, VisitPage } from './VisitPage'
 export function Customer({ route }: { route: string }) {
   const { state, draft } = useStore()
   const code = visitCode(route)
+  if (code && route.startsWith('factura')) return <InvoicePage key={route} code={code} id={invoiceId(route)} />
   if (code) return route.startsWith('cambiar') ? <ChangeTime key={code} code={code} /> : <VisitPage key={code} code={code} />
   if (route === 'llamada') return <Call />
   if (route === 'privacidad') return <Privacy />

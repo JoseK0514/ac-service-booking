@@ -1,4 +1,5 @@
 import { answerOffer, blankJob, cancel, changePhotos, chooseTime, edit, requestCall, submit, type Problem, type Result } from './bookings.ts'
+import { blankBilling } from './invoices.ts'
 import { priceFor } from './pricing.ts'
 import { heldBy } from './schedule.ts'
 import { addDays, dateOf } from './time.ts'
@@ -79,6 +80,8 @@ export function customerView(state: State, code: string | null, now: number): St
     .filter(soon)
     .map(({ date, start, end }) => ({ id: '', date, town: '', start, end }))
   const { settings } = state
+  // Drafts and reminders belong to the owner.
+  const invoices = state.invoices.filter((i) => i.job === own?.id && i.status !== 'draft').map((i) => ({ ...i, reminded: null, createdAt: 0 }))
   return {
     offset: 0,
     settings: {
@@ -86,6 +89,7 @@ export function customerView(state: State, code: string | null, now: number): St
       towns: settings.towns.filter((t) => t.on || t.id === own?.town),
       services: settings.services.filter((s) => s.on || s.id === own?.service),
       priceLog: [],
+      billing: invoices.length ? { ...settings.billing, days: null, firstNumber: 1 } : blankBilling(),
     },
     published: state.published.filter(soon),
     drafts: {},
@@ -95,5 +99,6 @@ export function customerView(state: State, code: string | null, now: number): St
       // The owner's notes and records stay on the server.
       ...(own ? [{ ...own, key: '', note: '', history: [], sent: [], quote: null, quoteAt: null }] : []),
     ],
+    invoices,
   }
 }

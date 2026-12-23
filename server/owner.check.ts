@@ -355,3 +355,63 @@ it('choosing how long to keep details erases the older ones at once', async () =
   await act(cookie, { action: 'business', business: { ...business, keepMonths: 6 } })
   expect([(await saved('luis')).name, (await saved('ana')).name]).toEqual(['', 'ana Demo'])
 })
+
+// Amounts below are made up to test the sums.
+const work = { lines: [{ what: 'Trabajo', qty: 2, price: 50.25, taxed: true }], ivu: 'added', credit: 0, days: 15, note: '' }
+const billing = { taxRate: 10, merchant: 'M-1', days: 15, firstNumber: 5, howToPay: 'Demo', address: '' }
+
+it('bills a finished job, records payments and keeps every number', async () => {
+  await start({ jobs: [{ ...booked('ana', wed10), status: 'completed' }] })
+  const cookie = await enter()
+  const invoices = async () => (await read(pool)).invoices
+  const [a, b, c] = [newCode(), newCode(), newCode()]
+  const save = (invoice: string, body: object = work) => act(cookie, { action: 'saveInvoice', invoice, job: 'ana', customer: null, body })
+  await act(cookie, { action: 'billing', billing })
+  await save(a, { ...work, lines: [] })
+  expect((await act(cookie, { action: 'issueInvoice', invoice: a, total: 0 })).problem).toBe('missing')
+  await save(a)
+  expect((await act(cookie, { action: 'issueInvoice', invoice: a, total: 100.5 })).problem).toBe('price-changed')
+  await save(b)
+  // Two phones issue at the same moment, one of them twice.
+  await Promise.all([a, b, a].map((invoice) => act(cookie, { action: 'issueInvoice', invoice, total: 110.55 })))
+  expect((await invoices()).map((i) => i.number).sort()).toEqual([5, 6])
+
+  const pay = (id: string, amount: number) => act(cookie, { action: 'pay', invoice: a, payment: { id, on: TUE, amount, method: 'ath' } })
+  const p = newCode()
+  await Promise.all([pay(p, 60), pay(p, 60)])
+  expect((await pay(newCode(), 60)).problem).toBe('amount')
+  expect((await invoices())[0].payments).toEqual([{ id: p, on: TUE, amount: 60, method: 'ath' }])
+  expect((await act(cookie, { action: 'erase', id: 'ana' })).problem).toBe('not-allowed')
+  expect((await act(cookie, { action: 'voidInvoice', invoice: a })).problem).toBe('not-allowed')
+  await act(cookie, { action: 'unpay', invoice: a, payment: p })
+  await act(cookie, { action: 'voidInvoice', invoice: a })
+  await act(cookie, { action: 'voidInvoice', invoice: b })
+  await save(c)
+  await act(cookie, { action: 'erase', id: 'ana' })
+  expect(await invoices()).toMatchObject([a, b].map((id) => ({ id, status: 'void', to: { name: '', address: '' } })))
+})
+
+it('bills work without a visit, once', async () => {
+  const cookie = await enter()
+  const body = { action: 'saveInvoice', invoice: newCode(), job: newCode(), customer: { name: 'Rosa Demo', phone: '787-555-0188', address: 'Calle Prueba 9' }, body: work }
+  await Promise.all([act(cookie, body), act(cookie, body)])
+  const state = await read(pool)
+  expect(state.jobs).toMatchObject([{ name: 'Rosa Demo', status: 'completed', phone: '+17875550188' }])
+  expect(state.invoices).toHaveLength(1)
+})
+
+it('refuses broken invoice data', async () => {
+  const cookie = await enter()
+  const invoice = newCode()
+  const line = work.lines[0]
+  const payment = { id: newCode(), on: TUE, amount: 5, method: 'cash' }
+  const bad = [
+    ...[{ qty: 0 }, { qty: -1 }, { price: -5 }, { price: 1.005 }, { price: '5' }, { what: 'x'.repeat(201) }, { taxed: 1 }].map((l) => ({ action: 'saveInvoice', invoice, job: 'ana', customer: null, body: { ...work, lines: [{ ...line, ...l }] } })),
+    ...[{ ivu: 'maybe' }, { credit: -1 }, { days: 1.5 }, { days: 400 }, { lines: Array(31).fill(line) }].map((b) => ({ action: 'saveInvoice', invoice, job: 'ana', customer: null, body: { ...work, ...b } })),
+    ...[{ taxRate: 0 }, { taxRate: 100 }, { taxRate: '10' }, { firstNumber: 0 }, { days: -1 }].map((b) => ({ action: 'billing', billing: { ...billing, ...b } })),
+    ...[{ amount: 0 }, { amount: 1.001 }, { on: '2027-02-30' }, { method: 'gold' }, { id: 'x' }].map((p) => ({ action: 'pay', invoice, payment: { ...payment, ...p } })),
+    { action: 'issueInvoice', invoice, total: NaN }, { action: 'voidInvoice', invoice: 'short' }, { action: 'reminded', invoices: 'all' },
+  ]
+  for (const body of bad) expect([body, (await raw(cookie, body)).status]).toEqual([body, 400])
+  expect((await act(cookie, { action: 'issueInvoice', invoice, total: 5 })).problem).toBe('not-allowed')
+})

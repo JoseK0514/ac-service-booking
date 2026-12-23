@@ -224,3 +224,27 @@ it('erases old customers when anyone opens the page, and their link closes', asy
   const all = JSON.stringify((await pool.query('select j.*, h.what from jobs j join job_history h on h.job = j.id')).rows)
   for (const secret of ['Ana', '5550177', 'Calle Prueba', 'Casa azul', code]) expect(all).not.toContain(secret)
 })
+
+it('an invoice opens only with the private link of its own job', async () => {
+  const code = await book()
+  const other = await book(thu10.id, { details: { ...details, name: 'Luis Demo', phone: '787-555-0188' } })
+  const line = (what: string) => ({ lines: [{ what, qty: 1, price: 12.5, taxed: false }], ivu: 'none' as const, credit: 0, days: 0, note: '', lang: 'es' as const, taxRate: null, payments: [], createdAt: now })
+  await update(pool, (s) => {
+    const [ana, luis] = [code, other].map((c) => s.jobs.find((j) => j.code === c)!.id)
+    const out = { status: 'issued' as const, issued: TUE, due: TUE }
+    return {
+      ...s,
+      settings: { ...s.settings, billing: { taxRate: 10, merchant: 'M-SECRETO', days: 15, firstNumber: 777, howToPay: 'Paga a Demo', address: '' } },
+      invoices: [
+        { ...line('Trabajo de Ana'), ...out, id: b.newCode(), job: ana, number: 777, to: { name: 'Ana', address: '' }, reminded: now },
+        { ...line('Borrador secreto'), status: 'draft', issued: null, due: null, id: b.newCode(), job: ana, number: null, to: { name: '', address: '' }, reminded: null },
+        { ...line('Trabajo de Luis'), ...out, id: b.newCode(), job: luis, number: 778, to: { name: 'Luis', address: '' }, reminded: null },
+      ],
+    }
+  }, now)
+  const reply = JSON.stringify(await get(code))
+  expect(reply).toContain('Trabajo de Ana')
+  for (const secret of ['Borrador secreto', 'Luis', '"reminded":1']) expect(reply).not.toContain(secret)
+  const open = JSON.stringify(await get())
+  for (const secret of ['Trabajo', 'M-SECRETO', 'Paga a Demo', '777']) expect(open).not.toContain(secret)
+})

@@ -49,8 +49,12 @@ it('starts with no prices', async () => {
 it('returns everything it saved', async () => {
   const example = seed(now)
   const { settings, published, closed, jobs } = example
-  const priced = { ...settings, license: 'DEMO', services: settings.services.map((s, i) => (i ? s : { ...s, priceType: 'perUnit' as const, amount: 7.25, townAmounts: { carolina: 8 }, ivu: 'added' as const })), priceLog: [{ at: now, service: 'install', from: '', to: 'x' }] }
-  const wanted: State = { offset: 0, settings: priced, published, closed: [...closed].sort(), drafts: { '2027-02-08': [slot('2027-02-09', 8)], '2027-02-15': [] }, jobs }
+  const billing = { taxRate: 1.125, merchant: 'DEMO-1', days: 15, firstNumber: 7, howToPay: 'Demo', address: 'Calle Prueba 1' }
+  const priced = { ...settings, billing, license: 'DEMO', services: settings.services.map((s, i) => (i ? s : { ...s, priceType: 'perUnit' as const, amount: 7.25, townAmounts: { carolina: 8 }, ivu: 'added' as const })), priceLog: [{ at: now, service: 'install', from: '', to: 'x' }] }
+  const wanted: State = { offset: 0, settings: priced, published, closed: [...closed].sort(), drafts: { '2027-02-08': [slot('2027-02-09', 8)], '2027-02-15': [] }, jobs, invoices: [
+    { id: 'invoiceDemo000001', job: jobs[0].id, number: null, status: 'draft', lang: 'es', to: { name: '', address: '' }, lines: [{ what: 'Trabajo', qty: 1.5, price: null, taxed: true }], ivu: null, taxRate: null, credit: 0, days: 0, note: '', issued: null, due: null, payments: [], reminded: null, createdAt: now },
+    { id: 'invoiceDemo000002', job: jobs[0].id, number: 7, status: 'issued', lang: 'en', to: { name: 'Ana Demo', address: 'Calle Prueba 5' }, lines: [{ what: 'Trabajo', qty: 1, price: 20.25, taxed: true }], ivu: 'added', taxRate: 1.125, credit: 3.5, days: 15, note: 'Nota', issued: TUE, due: '2027-02-17', payments: [{ id: 'p2', on: TUE, amount: 5.25, method: 'ath' }, { id: 'p1', on: TUE, amount: 1, method: 'cash' }], reminded: now, createdAt: now },
+  ] }
   await update(pool, () => wanted, now)
   expect(await read(pool)).toEqual({ ...wanted, published: [...published].sort((x, y) => x.date.localeCompare(y.date) || x.start - y.start) })
 })

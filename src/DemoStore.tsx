@@ -10,7 +10,7 @@ import { newDraft, StoreContext, useMessage, useOwnerProblem, useProblem, type D
 
 // The example preview. Everything lives in this browser tab.
 
-const KEY = 'jr-demo-1'
+const KEY = 'jr-demo-2'
 
 function load(): { state: State; draft: Draft } {
   try {

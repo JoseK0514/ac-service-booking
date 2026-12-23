@@ -1,6 +1,7 @@
 import { cancel, confirm, copyWeek, decline, edit, expire, finish, jobMinutes, markSent, moveForOutage, offer, publishWeek, quickAdd, schedule, setQuote, type Problem, type Result } from './bookings.ts'
+import { invoiceAct, owes, type InvoiceAction } from './invoices.ts'
 import { priceFor, priceLine } from './pricing.ts'
-import { canErase, erase, eraseOld, isErased } from './privacy.ts'
+import { canErase, eraseJob, eraseOld, isErased } from './privacy.ts'
 import { options } from './schedule.ts'
 import { addDays, at, dateOf } from './time.ts'
 import type { Job, Lang, QuoteResult, Service, Settings, Slot, State } from './types.ts'
@@ -26,6 +27,7 @@ export type OwnerAction =
   | { action: 'publish'; week: string; slots: Slot[] }
   | { action: 'service'; service: Service; lang: Lang }
   | { action: 'business'; business: Business }
+  | InvoiceAction
 
 export type OwnerResult = { ok: true; state: State } | { ok: false; problem: Problem }
 
@@ -73,6 +75,8 @@ export function ownerAct(input: State, a: OwnerAction, now: number): OwnerResult
       if (!state.settings.towns.every((t) => towns.some((x) => x.id === t.id)) || !towns.some((t) => t.on)) return no('not-allowed')
       return ok(eraseOld({ ...state, settings: { ...state.settings, ...a.business } }, now))
     }
+    default:
+      return invoiceAct(state, a, now)
   }
 }
 
@@ -108,8 +112,8 @@ function onJob(state: State, a: Extract<OwnerAction, { id: string }>, now: numbe
     case 'erase': {
       if (isErased(job)) return done
       if (!canErase(job)) return no('not-allowed')
-      const erased = erase(job, 'owner', now)
-      return { ok: true, state: { ...state, jobs: state.jobs.map((j) => (j === job ? erased : j)) }, job: erased }
+      if (owes(state, job.id)) return no('not-allowed')
+      return { ok: true, state: eraseJob(state, job, 'owner', now), job }
     }
     case 'finish':
       if (job.status === a.outcome) return done

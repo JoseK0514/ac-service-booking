@@ -89,6 +89,7 @@ export function useProblem() {
       'same-day': tx('La visita es hoy. Llámenos para cambiarla.', 'The visit is today. Call us to change it.'),
       photo: tx('No pudimos guardar la foto. Su solicitud sigue igual.', 'We could not save the photo. Your request is unchanged.'),
       refused: tx('No pudimos recibir su solicitud por aquí. Llámenos.', 'We could not take your request here. Call us.'),
+      amount: tx('Esa cantidad no es correcta.', 'That amount is not right.'),
       offline: tx('Sin conexión. No sabemos si llegó. Envíelo otra vez, no se duplica.', 'No connection. We don’t know if it arrived. Send it again, it won’t be duplicated.'),
     })[problem]
 }
@@ -108,6 +109,7 @@ export function useOwnerProblem() {
       'same-day': tx('La visita es hoy. Llama al cliente.', 'The visit is today. Call the customer.'),
       photo: tx('No se pudo guardar la foto.', 'The photo could not be saved.'),
       refused: tx('Llegaron demasiadas solicitudes. Espera un rato.', 'Too many requests came in. Wait a while.'),
+      amount: tx('El pago pasa de lo que falta. Revisa la cantidad.', 'The payment is more than what is left. Check the amount.'),
       offline: tx('Sin conexión. No sabemos si se guardó. Inténtalo otra vez, no se duplica.', 'No connection. We don’t know if it was saved. Try again, it won’t be duplicated.'),
     })[problem]
 }

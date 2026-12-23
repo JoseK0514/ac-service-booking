@@ -10,6 +10,7 @@ import { DEMO, useOwnerStore } from '../store'
 import { Button, Check, Choices, Fact, Facts, Field, PhoneField, Sheet, Status } from '../ui/controls'
 import { PriceTag } from '../ui/PriceTag'
 import { ServiceArt } from '../ui/ServiceArt'
+import { BillingSettings } from './BillingSheet'
 import { Access } from './Access'
 
 const blankService = (): Service => ({ id: newCode(8), on: true, name: { es: '', en: '' }, about: { es: '', en: '' }, priceType: null, amount: null, townAmounts: {}, ivu: null, credited: false, covers: { es: '', en: '' }, minutes: 60, extraUnitMinutes: 0, asksUnits: false, urgent: false })
@@ -33,8 +34,8 @@ export function SettingsPage() {
               <li key={s.id}>
                 <button className="flex w-full items-center gap-4 px-4 py-2.5 text-left transition-colors duration-160 hover:bg-canvas active:bg-tint sm:px-5" onClick={() => setService(s)}>
                   <ServiceArt id={s.id} className={`size-10 ${s.on ? '' : 'opacity-45'}`} />
-                  <span className="flex min-w-0 grow items-baseline justify-between gap-x-4 tight:flex-wrap">
-                  <span><span className="mr-3 text-title">{pick(s.name)}</span>{!s.on && <Status>{tx('Apagado', 'Off')}</Status>}</span>
+                  <span className="flex min-w-0 grow items-baseline flex-wrap justify-between gap-x-4">
+                  <span className="min-w-0 grow basis-36"><span className="mr-3 break-words text-title">{pick(s.name)}</span>{!s.on && <Status>{tx('Apagado', 'Off')}</Status>}</span>
                   <span className={hasPrice(price) ? 'font-semibold tabular-nums' : 'shrink-0 font-medium text-blue'}>{hasPrice(price) ? priceText(price, lang).main : tx('Poner precio', 'Set price')}</span>
                   </span>
                 </button>
@@ -66,6 +67,7 @@ export function SettingsPage() {
         </Facts>
         <Button look="secondary" className="mt-4" onClick={() => setBusiness(true)}>{tx('Editar negocio', 'Edit business')}</Button>
       </section>
+      <BillingSettings />
       {!DEMO && <Access />}
       {service && <ServiceSheet service={service} onClose={() => setService(null)} />}
       {business && <BusinessSheet onClose={() => setBusiness(false)} />}

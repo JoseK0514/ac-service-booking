@@ -112,6 +112,58 @@ export interface Job extends Details {
   history: { at: number; who: 'owner' | 'customer' | 'system'; what: Text }[]
 }
 
+export interface InvoiceLine {
+  what: string
+  qty: number
+  /** Null until the owner writes it. */
+  price: number | null
+  taxed: boolean
+}
+/** What the owner fills in. Issued invoices never change: the owner voids one and makes another. */
+export interface InvoiceBody {
+  lines: InvoiceLine[]
+  /** Null until the owner answers. */
+  ivu: 'added' | 'included' | 'none' | null
+  /** A visit fee or a deposit already paid. */
+  credit: number
+  /** Days to pay, counted from the day it goes out. */
+  days: number
+  note: string
+}
+export type PayMethod = 'cash' | 'ath' | 'check' | 'card' | 'transfer' | 'other'
+export interface Payment {
+  id: string
+  on: string
+  amount: number
+  method: PayMethod
+}
+export interface Invoice extends InvoiceBody {
+  id: string
+  /** Every invoice belongs to one job, so its private link and its privacy follow the job. */
+  job: string
+  number: number | null
+  status: 'draft' | 'issued' | 'void'
+  lang: Lang
+  /** Copied when it goes out, like the tax rate. */
+  to: { name: string; address: string }
+  taxRate: number | null
+  issued: string | null
+  due: string | null
+  payments: Payment[]
+  reminded: number | null
+  createdAt: number
+}
+/** The owner fills this in. The code never supplies a tax rate. */
+export interface Billing {
+  taxRate: number | null
+  /** Number in Puerto Rico's merchant registry. */
+  merchant: string
+  days: number | null
+  firstNumber: number
+  howToPay: string
+  address: string
+}
+
 export interface Settings {
   phone: string
   license: string
@@ -125,6 +177,7 @@ export interface Settings {
   workDays: number[]
   /** Months to keep a customer's details. Null until the owner chooses. */
   keepMonths: number | null
+  billing: Billing
   towns: Town[]
   services: Service[]
   priceLog: { at: number; service: string; from: string; to: string }[]
@@ -140,4 +193,5 @@ export interface State {
   drafts: Record<string, Slot[]>
   closed: string[]
   jobs: Job[]
+  invoices: Invoice[]
 }

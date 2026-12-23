@@ -2,7 +2,8 @@ import type { CustomerAction } from '../src/domain/customer.ts'
 import type { Business, JobFields, OwnerAction } from '../src/domain/owner.ts'
 import { KEEP_CHOICES } from '../src/domain/privacy.ts'
 import { addDays, monday } from '../src/domain/time.ts'
-import type { Details, Floor, Lang, Price, PriceType, QuoteResult, Service, Slot, UnitType } from '../src/domain/types.ts'
+import type { InvoiceAction } from '../src/domain/invoices.ts'
+import type { Billing, Details, Floor, InvoiceBody, Lang, PayMethod, Price, PriceType, QuoteResult, Service, Slot, UnitType } from '../src/domain/types.ts'
 
 // Reads what a browser sent. Anything unexpected throws, so it never reaches the rules or the database.
 
@@ -187,6 +188,56 @@ function jobFields(value: unknown): JobFields {
   return Object.fromEntries(Object.entries(LIMITS).flatMap(([name, max]) => (f[name] === undefined ? [] : [[name, text(f[name], max)]])))
 }
 
+/** Zero is fine on a line or as a credit. */
+const orZero = (value: unknown) => (value === 0 ? 0 : amount(value))
+
+function invoiceBody(value: unknown): InvoiceBody {
+  const b = fields(value)
+  return {
+    lines: list(b.lines, 30, (v) => {
+      const l = fields(v)
+      const qty = amount(l.qty)
+      if (qty > 9999) throw new BadInput('quantity')
+      return { what: text(l.what, 200), qty, price: l.price === null ? null : orZero(l.price), taxed: flag(l.taxed) }
+    }),
+    ivu: oneOf<InvoiceBody['ivu']>(b.ivu, ['added', 'included', 'none', null]),
+    credit: orZero(b.credit),
+    days: whole(b.days, 0, 90),
+    note: text(b.note, 500),
+  }
+}
+
+function billing(value: unknown): Billing {
+  const b = fields(value)
+  if (b.taxRate !== null && (typeof b.taxRate !== 'number' || !(b.taxRate > 0 && b.taxRate < 100) || Math.abs(b.taxRate * 1000 - Math.round(b.taxRate * 1000)) > 1e-6)) throw new BadInput('rate')
+  return { taxRate: b.taxRate, merchant: text(b.merchant, 40), days: b.days === null ? null : whole(b.days, 0, 90), firstNumber: whole(b.firstNumber, 1, 9_999_999), howToPay: text(b.howToPay, 400), address: text(b.address, 200) }
+}
+
+function readInvoiceAction(v: Fields): InvoiceAction | null {
+  switch (v.action) {
+    case 'saveInvoice': {
+      const c = v.customer === null ? null : fields(v.customer)
+      return { action: 'saveInvoice', invoice: key(v.invoice), job: id(v.job), customer: c && { name: text(c.name, 80), phone: text(c.phone, 30), address: text(c.address, 200) }, body: invoiceBody(v.body) }
+    }
+    case 'issueInvoice':
+      return { action: 'issueInvoice', invoice: key(v.invoice), total: orZero(v.total) }
+    case 'discardInvoice':
+    case 'voidInvoice':
+      return { action: v.action, invoice: key(v.invoice) }
+    case 'pay': {
+      const p = fields(v.payment)
+      return { action: 'pay', invoice: key(v.invoice), payment: { id: key(p.id), on: day(p.on), amount: amount(p.amount), method: oneOf<PayMethod>(p.method, ['cash', 'ath', 'check', 'card', 'transfer', 'other']) } }
+    }
+    case 'unpay':
+      return { action: 'unpay', invoice: key(v.invoice), payment: key(v.payment) }
+    case 'reminded':
+      return { action: 'reminded', invoices: list(v.invoices, 100, key) }
+    case 'billing':
+      return { action: 'billing', billing: billing(v.billing) }
+  }
+  return null
+}
+
 export function readOwnerAction(value: unknown): OwnerAction {
   const v = fields(value)
   const opening = () => text(v.opening, 64)
@@ -230,5 +281,7 @@ export function readOwnerAction(value: unknown): OwnerAction {
     case 'business':
       return { action: 'business', business: business(v.business) }
   }
+  const invoice = readInvoiceAction(v)
+  if (invoice) return invoice
   throw new BadInput('action')
 }

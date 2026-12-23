@@ -10,7 +10,7 @@ export function DemoBar({ owner }: { owner: boolean }) {
   const deadlines = state.jobs.flatMap((j) => [j.status === 'requested' ? j.replyBy : null, j.proposal?.until]).filter((t): t is number => !!t && t > now)
   const tab = (on: boolean) => `min-h-11 px-3 font-medium ${on ? 'text-ink underline decoration-2 underline-offset-8' : 'text-soft hover:text-ink'}`
   return (
-    <aside aria-label={tx('Controles de la vista previa', 'Preview controls')} className="flex flex-wrap items-center gap-x-2 border-b border-line bg-wash px-3 text-label">
+    <aside aria-label={tx('Controles de la vista previa', 'Preview controls')} className="flex flex-wrap items-center gap-x-2 border-b border-line bg-wash px-3 text-label print:hidden">
       <button className={tab(!owner)} aria-pressed={!owner} onClick={() => go('inicio')}>{tx('Cliente', 'Customer')}</button>
       <button className={tab(owner)} aria-pressed={owner} onClick={() => go('hoy')}>{tx('Dueño', 'Owner')}</button>
       <details className="relative ml-auto">
