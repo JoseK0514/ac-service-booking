@@ -11,7 +11,8 @@ Use the development branch of JoseK0514/ac-service-booking for this project.
 The current design is the React app in src/. Customer screens save to Postgres through server/. Owner screens run only in the example preview (npm run demo).
 outputs/Alero-AC.html is the first prototype, kept for comparison. The PDF plan and design review predate both.
 Customers get only what customerView in src/domain/customer.ts returns. Test any new field for leaks in server/api.check.ts.
-The project has no production calendar, authentication, deployment or outbound messages.
+A private test site runs on Vercel with the Neon development database. See README.md.
+The project has no production calendar, owner sign-in, public address or outbound messages.
 
 ## Where to look
 

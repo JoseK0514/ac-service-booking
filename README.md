@@ -2,7 +2,7 @@
 
 Customers request an AC visit in Spanish or English. The owner confirms requests, plans the week and sets his own prices.
 
-The customer screens save to a database through a server. The owner screens still run on example data in one browser tab, because there is no owner sign-in yet. The site is not on the internet, and it sends no messages.
+The customer screens save to a database through a server. The owner screens still run on example data in one browser tab, because there is no owner sign-in yet. A private test site runs on Vercel. No messages are sent.
 
 ## Run it
 
@@ -45,7 +45,7 @@ Prices are not in the code. The owner enters them in **Ajustes**, and every scre
 
 ## What is left before customers use it
 
-- A web address for the site, with its server and the Neon database.
+- A public web address, and the production database it needs.
 - Owner sign-in, and the owner screens connected to the database.
 - Customer photos. The real site hides that button until there is private storage for them.
 - Email alerts for new requests, backups and a privacy notice.
@@ -64,9 +64,17 @@ Prices are not in the code. The owner enters them in **Ajustes**, and every scre
 
 ## Database
 
-The development database is the Neon project `ac-service-booking-dev`, on the Free plan in the organization VELANI Native Development. Its tables are empty. Use only made-up customers there.
+The development database is the Neon project `ac-service-booking-dev`, on the Free plan in the organization VELANI Native Development. It holds example services, open times through 23 February 2027 and no prices. Use only made-up customers there.
 
 Before real customers use the site, move the project to an organization for this business and put that organization on the Launch plan. Moving it keeps the same connection. Free keeps six hours of history and has no scheduled backups.
+
+## Test site
+
+The Vercel project is `ac-service-booking`. Each push to the development branch updates [the test site](https://ac-service-booking-git-claude-l-b003cb-josekarlo-5933s-projects.vercel.app). Every address asks for a Vercel sign-in with access to the team.
+
+- `api/booking.ts` starts the server on Vercel.
+- `DATABASE_URL` is saved in Vercel for preview builds only. The production build has no database until launch, so it opens with "No hay conexión".
+- The site signs in to Neon as `booking_site`. That role reads and writes rows, and cannot change or drop tables.
 
 ## Project references
 
