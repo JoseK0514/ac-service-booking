@@ -79,7 +79,8 @@ describe('windows', () => {
     expect(slotsNeeded(wed, wed[0], 90, s)).toHaveLength(1)
     expect(slotsNeeded(wed, wed[0], 91, s)).toHaveLength(2)
     expect(slotsNeeded(wed, wed[1], 150, s)).toHaveLength(1)
-    expect(slotsNeeded(wed, wed[3], 61, s)).toBeNull()
+    // The last opening of the day has nothing after it to reserve.
+    expect(slotsNeeded(wed, wed[3], 300, s)).toHaveLength(1)
   })
   it('hides times before the reply deadline and past the booking range', () => {
     const search = { minutes: 60 }
@@ -87,6 +88,13 @@ describe('windows', () => {
     // Asked after 4 PM: the owner replies by noon Wednesday, so Wednesday morning is off.
     expect(options(state, { ...search, now: at(TUE, 17 * 60) })[0].slots[0].start).toBe(13 * 60)
     expect(options(state, { ...search, now: at('2027-01-04', 540) })).toHaveLength(0)
+  })
+  it('offers every opening the owner publishes, early, late or on a weekend', () => {
+    const [FRI, SAT] = ['2027-02-05', '2027-02-06']
+    state.published = [slot(SAT, 6), slot(SAT, 19)]
+    expect(options(state, { minutes: 60, now: at(FRI, 540) }).map((o) => [o.date, o.start / 60])).toEqual([[SAT, 6], [SAT, 19]])
+    // A Saturday with hours is a working day, so the owner promises an answer that day.
+    expect(replyDeadline(state, at(FRI, 17 * 60))).toBe(at(SAT, 12 * 60))
   })
   it('offers the same times in every town', () => {
     expect(b.submit(state, form([wed[1]], { town: '' }), now)).toMatchObject({ problem: 'missing' })
@@ -228,6 +236,14 @@ describe('owner tools', () => {
     expect(state.published.map((s) => s.id)).toContain(wed[1].id)
     expect(state.published).toHaveLength(2)
     expect(get(job.id).slots[0].id).toBe(wed[1].id)
+  })
+  it('repeats the hours of one day and keeps the times that hold a visit', () => {
+    must(b.quickAdd(state, { kind: 'visit', slots: [thu[1]], phone: '787-555-0100' }, now))
+    const hours = [slot(WED, 7), slot(WED, 10), slot(WED, 18)]
+    const next = b.repeatDay(state, [...hours, ...thu], hours, THU)
+    expect(next.map((s) => s.start / 60).sort((x, y) => x - y)).toEqual([7, 10, 18])
+    expect(next.find((s) => s.start === 600)!.id).toBe(thu[1].id)
+    expect(next.every((s) => s.date === THU && !hours.some((h) => h.id === s.id))).toBe(true)
   })
   it('copies windows without customers, blocks or closed days', () => {
     must(b.quickAdd(state, { kind: 'block', slots: [wed[1]] }, now))

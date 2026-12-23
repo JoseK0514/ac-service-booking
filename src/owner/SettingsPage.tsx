@@ -13,7 +13,7 @@ import { ServiceArt } from '../ui/ServiceArt'
 import { BillingSettings } from './BillingSheet'
 import { Access } from './Access'
 
-const blankService = (): Service => ({ id: newCode(8), on: true, name: { es: '', en: '' }, about: { es: '', en: '' }, priceType: null, amount: null, ivu: null, credited: false, covers: { es: '', en: '' }, minutes: 60, extraUnitMinutes: 0, asksUnits: false, urgent: false })
+const blankService = (): Service => ({ id: newCode(8), on: true, removed: false, name: { es: '', en: '' }, about: { es: '', en: '' }, priceType: null, amount: null, ivu: null, credited: false, covers: { es: '', en: '' }, minutes: 60, extraUnitMinutes: 0, asksUnits: false, urgent: false })
 
 export function SettingsPage() {
   const { tx, pick, lang } = useLang()
@@ -21,14 +21,16 @@ export function SettingsPage() {
   const [service, setService] = useState<Service | null>(null)
   const [business, setBusiness] = useState(false)
   const { settings } = state
+  const services = settings.services.filter((s) => !s.removed)
   const keepText = useKeepText()
   return (
     <div className="space-y-12">
       <section>
         <h1 tabIndex={-1}>{tx('Servicios y precios', 'Services and prices')}</h1>
         <p className="mt-1.5 mb-4 max-w-[60ch] text-soft">{tx('Tú pones los precios. Si uno está en blanco, el cliente ve que le confirmas el costo antes de la visita.', 'You set the prices. If one is blank, customers see that you confirm the cost before the visit.')}</p>
-        <ul className="card divide-y divide-line overflow-clip">
-          {settings.services.map((s) => {
+        {services.length === 0 && <p className="font-medium">{tx('No hay servicios. Los clientes no pueden pedir una visita.', 'There are no services. Customers can’t request a visit.')}</p>}
+        {services.length > 0 && <ul className="card divide-y divide-line overflow-clip">
+          {services.map((s) => {
             const price = priceFor(s, 1)
             return (
               <li key={s.id}>
@@ -42,7 +44,7 @@ export function SettingsPage() {
               </li>
             )
           })}
-        </ul>
+        </ul>}
         <Button look="secondary" icon="plus" className="mt-4" onClick={() => setService(blankService())}>{tx('Añadir servicio', 'Add service')}</Button>
         {settings.priceLog.length > 0 && (
           <details className="mt-4">
@@ -83,7 +85,7 @@ function ServiceSheet({ service, onClose }: { service: Service; onClose: () => v
   const [s, setS] = useState(service)
   const [amount, setAmount] = useState(show(service.amount))
   const [minutes, setMinutes] = useState({ first: String(service.minutes), extra: String(service.extraUnitMinutes) })
-  const [step, setStep] = useState<'edit' | 'preview'>('edit')
+  const [step, setStep] = useState<'edit' | 'preview' | 'delete'>('edit')
   const [tried, setTried] = useState(false)
   const set = (change: Partial<Service>) => setS({ ...s, ...change })
   const isNew = !state.settings.services.some((x) => x.id === s.id)
@@ -102,6 +104,19 @@ function ServiceSheet({ service, onClose }: { service: Service; onClose: () => v
   }
   const publish = async () => {
     if (await save({ action: 'service', service: built, lang }, tx('Publicado. Los clientes ya lo ven.', 'Published. Customers can see it.'))) onClose()
+  }
+
+  if (step === 'delete') {
+    const jobs = state.jobs.filter((j) => j.service === s.id).length
+    return (
+      <Sheet title={tx(`¿Borrar ${service.name.es}?`, `Delete ${service.name.en}?`)} onClose={() => setStep('edit')} footer={<><Button look="secondary" onClick={() => setStep('edit')}>{tx('No, dejarlo', 'No, keep it')}</Button><Button look="danger" onClick={async () => { if (await save({ action: 'removeService', service: s.id }, tx('Servicio borrado.', 'Service deleted.'))) onClose() }}>{tx('Borrar servicio', 'Delete service')}</Button></>}>
+        <div className="space-y-3">
+          <p>{tx('Los clientes dejan de verlo ahora mismo. No se puede deshacer.', 'Customers stop seeing it right away. You cannot undo this.')}</p>
+          {jobs > 0 && <p>{jobs === 1 ? tx('Un trabajo lo usa. Mantiene su nombre, su hora y su precio.', 'One job uses it. It keeps its name, time and price.') : tx(`${jobs} trabajos lo usan. Mantienen su nombre, su hora y su precio.`, `${jobs} jobs use it. They keep their name, time and price.`)}</p>}
+          <p className="text-soft">{tx('Si solo quieres esconderlo por un tiempo, apaga “Mostrar a los clientes”.', 'To hide it for a while, turn off “Show to customers” instead.')}</p>
+        </div>
+      </Sheet>
+    )
   }
 
   if (step === 'preview')
@@ -162,6 +177,7 @@ function ServiceSheet({ service, onClose }: { service: Service; onClose: () => v
             {s.asksUnits && <Field label={tx('Minutos por cada unidad extra', 'Minutes per extra unit')} inputMode="numeric" value={minutes.extra} onChange={(e) => setMinutes({ ...minutes, extra: e.target.value })} error={badMinutes(minutes.extra, 0) ? tx('Escribe un número.', 'Enter a number.') : ''} />}
           </div>
         </div>
+        {!isNew && <div className="border-t border-line pt-3"><Button look="remove" onClick={() => setStep('delete')}>{tx('Borrar servicio', 'Delete service')}</Button></div>}
       </div>
     </Sheet>
   )

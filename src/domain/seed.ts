@@ -11,6 +11,7 @@ import type { Job, Service, Settings, Slot, State } from './types.ts'
 const service = (id: string, es: [string, string], en: [string, string], rest: Partial<Service>): Service => ({
   id,
   on: true,
+  removed: false,
   name: { es: es[0], en: en[0] },
   about: { es: es[1], en: en[1] },
   priceType: null,
@@ -33,7 +34,6 @@ export const defaultSettings = (): Settings => ({
   replyBy: 19 * 60,
   replyNextDay: 12 * 60,
   travel: 30,
-  closing: 17 * 60,
   weeksAhead: 3,
   workDays: [1, 2, 3, 4, 5],
   keepMonths: null,
@@ -62,7 +62,7 @@ export function seed(realNow: number): State {
   const today = dateOf(realNow)
   const year = Number(today.slice(0, 4))
   const closed = [year, year + 1].flatMap((y) => [`${y}-12-25`, `${y}-01-01`, `${y}-01-06`])
-  const base = { settings, closed }
+  const base = { settings, closed, published: [] }
   // The preview opens on a working morning, whatever the real time is.
   const day = isWorkDay(base, today) ? today : nextWorkDay(base, today)
   const now = at(day, 8 * 60 + 40)

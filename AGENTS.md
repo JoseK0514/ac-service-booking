@@ -64,6 +64,8 @@ An estimate appointment and the later installation are separate commitments.
 
 ## Proposed booking rules
 
+- The owner's hours change every week. Never assume fixed days or a closing hour. Services are the owner's to add, edit and delete. A deleted one that a job uses is only hidden (`removed`).
+- The repository is public. The real phone number lives in the database only. The code keeps the 555 example.
 - Never write prices into code, designs or sample data. The owner enters them in settings, and the booking pages show his values.
 - Start with one schedule and an owner who confirms incoming requests.
 - Publish available windows for a service. Keep drafts private.

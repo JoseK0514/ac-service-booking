@@ -272,6 +272,20 @@ it('the owner’s price reaches customers, and old requests keep theirs', async 
   expect((await read(pool)).settings.services.at(-1)!.id).toBe('nuevo')
 })
 
+it('deletes a service, and a job that used it keeps its name', async () => {
+  await start({ jobs: [job('ana', { service: 'clean', slots: [wed10] })] })
+  const cookie = await enter()
+  const site = async () => ((await (await createApi(pool, quiet, () => now)(new Request(SITE))).json()) as Reply).state.settings.services
+  for (let i = 0; i < 2; i++) for (const service of ['clean', 'repair']) expect((await act(cookie, { action: 'removeService', service })).problem).toBeUndefined()
+  const { services } = (await read(pool)).settings
+  expect(services.map((s) => [s.id, s.on, s.removed])).toEqual([['install', true, false], ['replace', true, false], ['clean', false, true]])
+  expect((await site()).map((s) => s.id)).toEqual(['install', 'replace'])
+  expect(await saved('ana')).toMatchObject({ service: 'clean', status: 'requested' })
+  // A phone that still shows it cannot bring it back.
+  expect((await act(cookie, { action: 'service', service: { ...services[2], on: true }, lang: 'es' })).problem).toBe('not-allowed')
+  expect((await act(cookie, { action: 'edit', id: 'ana', fields: { service: 'clean' } })).problem).toBe('not-allowed')
+})
+
 it('business changes keep services, and prices', async () => {
   const cookie = await enter()
   const { settings } = await read(pool)
@@ -291,7 +305,7 @@ it('refuses anything unexpected and saves nothing', async () => {
     null, {}, { action: 'submit' }, { action: 'confirm', id: '' }, { action: 'finish', id: 'a', outcome: 'confirmed' }, { action: 'quote', id: 'a', quote: 'x' },
     { action: 'copy', week: WED }, { action: 'copy', week: '2027-02-31' }, { ...day, date: NEXT }, { ...day, slots: [thu10] }, { ...day, slots: [{ ...wed10, end: 600 }] }, { ...day, slots: [wed10, wed10] }, { ...day, slots: [wed10, { ...wed10, id: 'otro' }] },
     { action: 'service', lang: 'es', service: { ...service, priceType: 'fixed', amount: 0, ivu: 'added' } }, { action: 'service', lang: 'es', service: { ...service, priceType: 'fixed', amount: 5, ivu: 'none' } }, { action: 'service', lang: 'es', service: { ...service, priceType: 'free', amount: 5, ivu: 'added' } }, { action: 'service', lang: 'es', service: { ...service, minutes: 1 } }, { action: 'service', lang: 'es', service: { ...service, name: { es: ' ', en: '' } } },
-    { action: 'business', business: { ...before.settings, phone: '123' } }, { action: 'outage', ids: 'all' }, { action: 'edit', id: 'ana', fields: { town: 'nowhere' } }, { action: 'add', key: 'x', kind: 'visit', opening: wed10.id, name: 'a', phone: '' },
+    { action: 'business', business: { ...before.settings, phone: '123' } }, { action: 'removeService', service: '' }, { action: 'outage', ids: 'all' }, { action: 'edit', id: 'ana', fields: { town: 'nowhere' } }, { action: 'add', key: 'x', kind: 'visit', opening: wed10.id, name: 'a', phone: '' },
   ]
   for (const body of bad) expect([body, (await raw(cookie, body)).status]).toEqual([body, 400])
   expect((await act(cookie, { action: 'confirm', id: 'nobody', opening: '' })).problem).toBe('not-allowed')

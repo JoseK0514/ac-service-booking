@@ -26,6 +26,7 @@ export type OwnerAction =
   | { action: 'day'; week: string; date: string; slots: Slot[] }
   | { action: 'publish'; week: string; slots: Slot[] }
   | { action: 'service'; service: Service; lang: Lang }
+  | { action: 'removeService'; service: string }
   | { action: 'business'; business: Business }
   | InvoiceAction
 
@@ -67,7 +68,10 @@ export function ownerAct(input: State, a: OwnerAction, now: number): OwnerResult
       // Publishes what the owner saw in the preview, even if another device changed the draft since.
       return ok(publishWeek(withDraft(state, a.week, a.slots), a.week, now))
     case 'service':
+      if (state.settings.services.some((s) => s.id === a.service.id && s.removed)) return no('not-allowed')
       return ok(saveService(state, a.service, a.lang, now))
+    case 'removeService':
+      return ok(removeService(state, a.service))
     case 'business':
       return ok(eraseOld({ ...state, settings: { ...state.settings, ...a.business } }, now))
     default:
@@ -119,7 +123,7 @@ function onJob(state: State, a: Extract<OwnerAction, { id: string }>, now: numbe
       if (isErased(job)) return no('not-allowed')
       const { service } = a.fields
       // The price the customer saw belongs to one service.
-      if (service !== undefined && (job.price || !state.settings.services.some((s) => s.id === service))) return no('not-allowed')
+      if (service !== undefined && (job.price || !state.settings.services.some((s) => s.id === service && !s.removed))) return no('not-allowed')
       return edit(state, job.id, a.fields, 'owner', now)
     }
     case 'sent': {
@@ -150,6 +154,13 @@ function saveService(state: State, service: Service, lang: Lang, now: number): S
       priceLog: old && from !== to ? [...settings.priceLog, { at: now, service: service.name[lang], from, to }] : settings.priceLog,
     },
   }
+}
+
+/** Jobs keep the name of the service they asked for, so a used one is hidden instead. */
+function removeService(state: State, id: string): State {
+  const used = state.jobs.some((j) => j.service === id)
+  const services = state.settings.services.flatMap((s) => (s.id !== id ? [s] : used ? [{ ...s, on: false, removed: true }] : []))
+  return { ...state, settings: { ...state.settings, services } }
 }
 
 /** What the owner's screens receive. */

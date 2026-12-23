@@ -149,6 +149,7 @@ function service(value: unknown): Service {
   const result: Service = {
     id: id(s.id),
     on: flag(s.on),
+    removed: false,
     name: both(s.name, 80),
     about: both(s.about, 600),
     covers: both(s.covers, 300),
@@ -288,6 +289,8 @@ export function readOwnerAction(value: unknown): OwnerAction {
     }
     case 'service':
       return { action: 'service', service: service(v.service), lang: lang(v.lang) }
+    case 'removeService':
+      return { action: 'removeService', service: id(v.service) }
     case 'business':
       return { action: 'business', business: business(v.business) }
   }

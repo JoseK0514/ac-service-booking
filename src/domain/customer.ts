@@ -84,7 +84,7 @@ export function customerView(state: State, code: string | null, now: number): St
     offset: 0,
     settings: {
       ...settings,
-      services: settings.services.filter((s) => s.on || s.id === own?.service),
+      services: settings.services.filter((s) => s.on || s.id === own?.service).map((s) => ({ ...s, removed: false })),
       priceLog: [],
       billing: invoices.length ? { ...settings.billing, taxRate: null, howToPay: '', days: null, firstNumber: 1 } : blankBilling(),
     },

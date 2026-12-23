@@ -56,11 +56,12 @@ Prices are not in the code. The owner enters them in **Ajustes**, and every scre
 - The owner's choice of how long to keep customer details, in **Ajustes**. Until then nothing is erased by itself.
 - Daily backups. Check that the notice still says how long they hold old details.
 - Reading the owner's own calendar.
-- The owner's real services, hours, prices, phone and license.
+- The owner's real services, prices and license, entered in **Ajustes**, and the hours of the first weeks, published in **Semana**. The test database already has the real phone. Enter it again in the production one.
 
 ## How the customer side works
 
 - Hours and prices are the same in every town. The customer chooses the town as part of the address, from the list in `src/domain/towns.ts`.
+- The owner publishes hours for each week. No day or closing hour is fixed. A deleted service stays in the database, hidden, when a job uses it.
 - The database still has the tables `towns` and `town_prices` and the `town` columns of the hours. Nothing uses them since `db/007_town_in_address.sql`.
 - The browser talks to one address, `/api/booking`. The server code is in `server/api.ts`.
 - Everyone gets the services, open times and busy times. Busy times carry no name or reason.

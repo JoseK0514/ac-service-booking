@@ -7,6 +7,8 @@ export type PriceType = 'fixed' | 'from' | 'perUnit' | 'quote' | 'free'
 export interface Service {
   id: string
   on: boolean
+  /** Deleted by the owner. It stays only for the jobs that used it. */
+  removed: boolean
   name: Text
   about: Text
   priceType: PriceType | null
@@ -167,7 +169,6 @@ export interface Settings {
   replyBy: number
   replyNextDay: number
   travel: number
-  closing: number
   weeksAhead: number
   workDays: number[]
   /** Months to keep a customer's details. Null until the owner chooses. */

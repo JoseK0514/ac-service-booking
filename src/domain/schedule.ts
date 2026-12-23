@@ -1,10 +1,13 @@
 import { addDays, at, dateOf, HOUR, minutesOf, weekday } from './time.ts'
 import type { Job, Service, Settings, Slot, State } from './types.ts'
 
-export const isWorkDay = (state: Pick<State, 'settings' | 'closed'>, date: string) =>
-  state.settings.workDays.includes(weekday(date)) && !state.closed.includes(date)
+type Days = Pick<State, 'settings' | 'closed' | 'published'>
 
-export function nextWorkDay(state: Pick<State, 'settings' | 'closed'>, date: string) {
+/** The usual days, plus any day with published hours, such as one Saturday. */
+export const isWorkDay = (state: Days, date: string) =>
+  !state.closed.includes(date) && (state.settings.workDays.includes(weekday(date)) || state.published.some((s) => s.date === date))
+
+export function nextWorkDay(state: Days, date: string) {
   let next = addDays(date, 1)
   for (let i = 0; i < 60 && !isWorkDay(state, next); i++) next = addDays(next, 1)
   return next
@@ -53,10 +56,10 @@ export const visitMinutes = (service: Service, units: number) => service.minutes
 
 /**
  * Windows a visit needs from this start. The arrival window absorbs delays, so
- * starts only need work plus travel between them.
+ * starts only need work plus travel between them. Hours change each week, so no
+ * closing time applies: the owner sees the length of a visit before confirming.
  */
-export function slotsNeeded(day: Slot[], first: Slot, minutes: number, settings: Settings): Slot[] | null {
-  if (first.end + minutes > settings.closing) return null
+export function slotsNeeded(day: Slot[], first: Slot, minutes: number, settings: Settings): Slot[] {
   const later = day.filter((s) => s.start > first.start).sort((a, b) => a.start - b.start)
   const taken = [first]
   for (const slot of later) {
@@ -91,8 +94,8 @@ export function options(state: State, { minutes, now, owner, exceptJob }: Search
     .filter((s) => !state.closed.includes(s.date))
     .filter((s) => (owner ? at(s.date, s.end) > now : s.date >= first && s.date <= last && at(s.date, s.start) > deadline))
     .sort((a, b) => a.date.localeCompare(b.date) || a.start - b.start)
-    .flatMap((s) => {
+    .map((s) => {
       const slots = slotsNeeded(state.published.filter((d) => d.date === s.date), s, minutes, state.settings)
-      return slots ? [{ slots, date: s.date, start: s.start, end: s.end, free: isFree(state, slots, exceptJob) }] : []
+      return { slots, date: s.date, start: s.start, end: s.end, free: isFree(state, slots, exceptJob) }
     })
 }

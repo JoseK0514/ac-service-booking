@@ -123,7 +123,7 @@ export function JobSheet({ id, onClose }: { id: string; onClose: () => void }) {
         )}
 
         <Facts className="border-y border-line">
-          <Fact label={tx('Servicio', 'Service')}>{text.service}{(job.service || job.unitType) && <span className="block text-soft">{[job.service && `${tx('Unidades', 'Units')}: ${unitCount(job.units)}`, job.unitType && pick(unitTypes[job.unitType])].filter(Boolean).join(', ')}</span>}</Fact>
+          <Fact label={tx('Servicio', 'Service')}>{text.service}{(job.service || job.unitType) && <span className="block text-soft">{[job.service && `${tx('Unidades', 'Units')}: ${unitCount(job.units)}`, job.service && tx(`unos ${jobMinutes(state, job)} minutos de trabajo`, `about ${jobMinutes(state, job)} minutes of work`), job.unitType && pick(unitTypes[job.unitType])].filter(Boolean).join(', ')}</span>}</Fact>
           {!erased && <Fact label={tx('Dirección', 'Address')}>{[job.address, job.area, text.town].filter(Boolean).join(', ') || tx('Falta', 'Missing')}</Fact>}
           {(job.landmark || job.floor || job.gate) && <Fact label={tx('Acceso', 'Access')}>{[job.landmark, job.floor && pick(floors[job.floor]), job.gate && tx('Portón o control de acceso', 'Gate or access control')].filter(Boolean).join(', ')}</Fact>}
           {job.phone && <Fact label={tx('Teléfono', 'Phone')}><span className="tabular-nums">{showPhone(job.phone)}</span></Fact>}

@@ -16,7 +16,7 @@ A customer should be able to choose a service and submit a request. The owner sh
 
 ## Operating context
 
-Jose believes the owner may take inquiries through WhatsApp. He described a weekly schedule as a likely fit. The owner has yet to confirm the current process.
+Jose believes the owner may take inquiries through WhatsApp. The owner confirmed on December 23, 2026 that the hours vary each week, so the schedule is made weekly. The owner also wants to add, edit and delete services.
 
 ## Brand commitments
 

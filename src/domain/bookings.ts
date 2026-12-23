@@ -306,6 +306,12 @@ export function publishWeek(input: State, week: string, now: number): State {
   return { ...state, drafts, published: [...state.published.filter((s) => !inWeek(s)), ...kept, ...added] }
 }
 
+/** Gives other days of a draft the hours of one day. Times that hold a visit stay as they are. */
+export function repeatDay(state: State, draft: Slot[], hours: Slot[], date: string): Slot[] {
+  const kept = draft.filter((s) => s.date === date && state.jobs.some((j) => heldBy(j).some((h) => h.date === date && h.start < s.end && s.start < h.end)))
+  return [...kept, ...hours.filter((s) => !kept.some((k) => k.start < s.end && s.start < k.end)).map((s) => ({ ...s, id: newCode(8), date }))]
+}
+
 /** Copies windows only. Customers, blocks and closed days stay behind. */
 export function copyWeek(state: State, from: string, to: string): State {
   const shift = (Date.parse(to) - Date.parse(from)) / 86400_000

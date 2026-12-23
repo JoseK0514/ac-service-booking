@@ -12,7 +12,9 @@ import { SettingsPage } from './SettingsPage'
 import { Today } from './Today'
 import { Week } from './Week'
 
-export function Owner({ route }: { route: string }) {
+export function Owner({ route: address }: { route: string }) {
+  // #proxima opens the week on the next one.
+  const route = address === 'proxima' ? 'semana' : address
   const { tx } = useLang()
   const { state, now } = useOwnerStore()
   const [open, setOpen] = useState<string | null>(null)
@@ -45,9 +47,9 @@ export function Owner({ route }: { route: string }) {
           </Fragment>
         ))}
       </nav>
-      <main key={route} className={`enter w-full px-4 pt-6 pb-28 md:px-8 md:pt-10 md:pb-16 lg:px-12 ${{ semana: 'max-w-7xl', hoy: 'max-w-6xl' }[route] ?? 'max-w-4xl'}`}>
+      <main key={address} className={`enter w-full px-4 pt-6 pb-28 md:px-8 md:pt-10 md:pb-16 lg:px-12 ${{ semana: 'max-w-7xl', hoy: 'max-w-6xl' }[route] ?? 'max-w-4xl'}`}>
         {route === 'hoy' && <Today onOpen={setOpen} />}
-        {route === 'semana' && <Week onOpen={setOpen} />}
+        {route === 'semana' && <Week next={address === 'proxima'} onOpen={setOpen} />}
         {route === 'trabajos' && <Jobs onOpen={setOpen} />}
         {route === 'facturas' && <Invoices />}
         {route === 'ajustes' && <SettingsPage />}

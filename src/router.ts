@@ -28,4 +28,4 @@ export const visitCode = (route: string) => route.match(/^(?:visita|cambiar|fact
 export const visitLink = (code: string) => `${location.href.split('#')[0]}#visita-${code}`
 export const invoiceId = (route: string) => route.match(/^factura-\w+-(\w+)$/)?.[1] ?? null
 export const invoiceLink = (code: string, id: string) => `${location.href.split('#')[0]}#factura-${code}-${id}`
-export const isOwner = (route: string) => ['hoy', 'semana', 'trabajos', 'facturas', 'ajustes'].includes(route)
+export const isOwner = (route: string) => ['hoy', 'semana', 'proxima', 'trabajos', 'facturas', 'ajustes'].includes(route)

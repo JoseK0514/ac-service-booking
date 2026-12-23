@@ -4,7 +4,7 @@ import { whatsapp } from '../domain/contact'
 import { owed } from '../domain/invoices'
 import { openingOf } from '../domain/owner'
 import { dollars } from '../domain/pricing'
-import { at, dateOf, longDate, moment, range } from '../domain/time'
+import { addDays, at, dateOf, longDate, moment, monday, range } from '../domain/time'
 import type { Job } from '../domain/types'
 import { useLang } from '../lang'
 import { message } from '../messages'
@@ -25,6 +25,8 @@ export function Today({ onOpen }: { onOpen: (id: string) => void }) {
   const follow = state.jobs.filter((j) => needsFollowUp(j, now) || j.status === 'followup')
 
   const late = owed(state, today).overdue
+  const nextWeek = addDays(monday(today), 7)
+  const noHours = !state.published.some((s) => s.date >= nextWeek && s.date < addDays(nextWeek, 7))
   /** Confirmed a moment ago from this list. The row stays and asks for the next step: telling the customer. */
   const [agreed, setAgreed] = useState<string[]>([])
   const list = [...waiting, ...agreed.flatMap((id) => state.jobs.filter((j) => j.id === id && j.status === 'confirmed' && !waiting.includes(j)))]
@@ -36,6 +38,7 @@ export function Today({ onOpen }: { onOpen: (id: string) => void }) {
         <h1 tabIndex={-1} className="first-letter:uppercase">{longDate(today, lang)}</h1>
         <p className="mt-1 text-soft">{visits.length === 1 ? tx('1 visita hoy', '1 visit today') : tx(`${visits.length} visitas hoy`, `${visits.length} visits today`)}{waiting.length > 0 && `, ${tx(`${waiting.length} por contestar`, `${waiting.length} to answer`)}`}</p>
         {late > 0 && <p className="mt-1"><a href="#facturas" className="inline-flex min-h-11 items-center font-medium text-bad underline-offset-4 hover:underline">{tx(`Te deben ${dollars(late)} de facturas vencidas`, `You are owed ${dollars(late)} on overdue invoices`)}</a></p>}
+        {noHours && <p className="mt-1"><a href="#proxima" className="inline-flex min-h-11 items-center font-medium text-blue underline-offset-4 hover:underline">{state.drafts[nextWeek] ? tx('Falta publicar el horario de la próxima semana', 'Next week’s hours are not published yet') : tx('Falta el horario de la próxima semana', 'Next week has no hours yet')}</a></p>}
         {mailFailing && <p className="mt-3 max-w-[60ch] font-medium text-bad">{tx('El último aviso por correo no salió. Entra aquí a menudo para ver solicitudes nuevas.', 'The last email alert did not go out. Check here often for new requests.')}</p>}
       </div>
 

@@ -12,7 +12,7 @@ Prices, services, visit lengths, reply times and contact numbers are settings. N
 
 | Setting | Choices |
 | --- | --- |
-| Service | Name and description in Spanish and English, on or off |
+| Service | Name and description in Spanish and English, on or off. The owner adds, edits and deletes services. |
 | Price type | Fixed, starting at, per unit, quoted after the visit, or free |
 | Amount | Typed by the owner |
 | IVU | Included or added. The owner chooses, with no default. |
@@ -30,13 +30,18 @@ Price rules:
 - **Rebates:** never subtract one from a price.
 - **History:** save who changed a price and when.
 
+- **Deleting a service:** customers stop seeing it at once. Jobs that used it keep its name, time and price.
+
 ## 2. The week
 
+- The owner's hours change every week (confirmed December 23, 2026). There are no fixed days and no closing hour. Any day can have hours, from 6 AM to 8 PM.
+- **Hoy** reminds the owner when next week has no published hours.
+- The hours of one day can go to other days of the same draft. Times that hold a visit stay as they are.
 - The owner publishes **arrival windows**. Each one has a date, start and end, work length and status.
 - Each window takes **one visit**. The customer sees the arrival range. The owner also sees the time reserved.
 - Copying a week brings over the windows. It leaves out customers, blocks and one-time closures.
 - A draft stays private until the owner previews and publishes it. Publishing never changes a held or confirmed visit.
-- Default booking range: one working day's notice, up to three weeks ahead.
+- Default booking range: one working day's notice, up to three weeks ahead. A day with published hours is a working day, even on a weekend.
 
 ### Spacing between windows
 
@@ -46,7 +51,7 @@ The arrival window absorbs delays. Don't add it to every visit as dead time.
 - **Suggested day:** 8–9, 10–11, 1–2 and 3–4. That fits four estimate visits with lunch. The old rule fit three.
 - **Example:** with windows at 9–10 and 11–12, he arrives at 10:00, the latest time allowed. He works 60 minutes, drives 25 and arrives at 11:25, inside the second window.
 - **Before a fixed start,** such as an installation at 1:00, reserve through the end of the arrival window plus work and travel.
-- **Last visit:** the window's end plus work time must fit before closing.
+- **Last visit:** customers see every window the owner publishes, even for a long job at the end of the day. The owner sees the length of the work before confirming, and can suggest another time.
 - Hours and prices are the same in every town. The town is part of the customer's address.
 
 ### Jobs with several units
