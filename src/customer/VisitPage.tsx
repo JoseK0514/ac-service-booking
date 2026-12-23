@@ -1,0 +1,257 @@
+import { useState, type ReactNode } from 'react'
+import { answerOffer, cancel, chooseTime, edit, jobMinutes } from '../domain/bookings'
+import { options } from '../domain/schedule'
+import { at, dateOf, longDate, moment, range } from '../domain/time'
+import type { Job, Slot, Text } from '../domain/types'
+import { useLang } from '../lang'
+import { go, replace } from '../router'
+import { useStore } from '../store'
+import { Button, Choices, Field, LinkButton, Notice, Sheet } from '../ui/controls'
+import { Icon } from '../ui/Icon'
+import { unitCount } from '../ui/labels'
+import { shrink } from '../ui/photos'
+import { PriceTag } from '../ui/PriceTag'
+import { TimePicker } from '../ui/TimePicker'
+import { Contact, Header } from './Shell'
+
+function When({ slot, struck }: { slot: Slot; struck?: boolean }) {
+  const { lang } = useLang()
+  return <p className={struck ? 'text-soft line-through' : ''}><span className="block text-xl font-bold first-letter:uppercase">{longDate(slot.date, lang)}</span><span className="text-xl tabular-nums">{range(slot.start, slot.end)}</span></p>
+}
+
+/** Google Calendar link. It opens a draft the customer saves. */
+function calendarLink(job: Job, name: string) {
+  const s = job.slots[0]
+  const stamp = (m: number) => new Date(at(s.date, m)).toISOString().replace(/[-:]|\.\d{3}/g, '')
+  return `https://calendar.google.com/calendar/render?${new URLSearchParams({ action: 'TEMPLATE', text: `JR Climate Solutions: ${name}`, dates: `${stamp(s.start)}/${stamp(s.end)}`, location: job.address })}`
+}
+
+const headings = (now: number, job: Job): { title: Text; text: Text } => {
+  const reply = job.replyBy ? { es: moment(job.replyBy, now, 'es'), en: moment(job.replyBy, now, 'en') } : { es: '', en: '' }
+  const map: Record<Job['status'], { title: Text; text: Text }> = {
+    requested: { title: { es: 'Recibimos su solicitud', en: 'We got your request' }, text: { es: `Su visita todavía no está confirmada. Le contestamos a más tardar ${reply.es}.`, en: `Your visit is not confirmed yet. We reply no later than ${reply.en}.` } },
+    late: { title: { es: 'Aún no hemos confirmado su visita', en: 'We haven’t confirmed your visit yet' }, text: { es: 'Se nos hizo tarde para contestarle. Puede esperar nuestra respuesta o elegir otra hora.', en: 'We are late to reply. You can wait for our answer or choose another time.' } },
+    offered: { title: { es: 'Le proponemos otra hora', en: 'We suggest another time' }, text: { es: 'Acéptela y su visita queda confirmada.', en: 'Accept it and your visit is confirmed.' } },
+    confirmed: { title: { es: 'Su visita está confirmada', en: 'Your visit is confirmed' }, text: { es: 'El técnico llega dentro de esta hora.', en: 'The technician arrives within this hour.' } },
+    followup: { title: { es: 'Escoja otra hora', en: 'Choose another time' }, text: job.priority ? { es: 'Tuvimos que mover su visita por el tiempo o la falta de luz. El cambio no tiene costo.', en: 'We had to move your visit because of weather or a power cut. The change has no cost.' } : { es: 'Ahora mismo no tiene una hora reservada.', en: 'You have no time reserved right now.' } },
+    call: { title: { es: 'Le vamos a llamar', en: 'We will call you' }, text: { es: 'Todavía no hay una visita reservada.', en: 'No visit is reserved yet.' } },
+    completed: { title: { es: 'Visita completada', en: 'Visit complete' }, text: { es: 'Gracias por recibirnos.', en: 'Thank you for having us.' } },
+    noshow: { title: { es: 'No pudimos hacer la visita', en: 'We couldn’t complete the visit' }, text: { es: 'Llámenos para buscar otra hora.', en: 'Call us to find another time.' } },
+    declined: { title: { es: 'No podemos hacer esta visita', en: 'We can’t make this visit' }, text: { es: 'Llámenos si quiere buscar otra opción.', en: 'Call us if you want to look for another option.' } },
+    withdrawn: { title: { es: 'Retiró su solicitud', en: 'You withdrew your request' }, text: { es: 'No hay ninguna visita reservada.', en: 'No visit is reserved.' } },
+    canceled: { title: { es: 'Visita cancelada', en: 'Visit canceled' }, text: { es: 'No hay ninguna visita reservada.', en: 'No visit is reserved.' } },
+    blocked: { title: { es: '', en: '' }, text: { es: '', en: '' } },
+  }
+  return map[job.status]
+}
+
+function Progress({ step }: { step: number }) {
+  const { tx } = useLang()
+  const steps = [tx('Solicitada', 'Requested'), tx('Confirmada', 'Confirmed'), tx('Visita', 'Visit')]
+  return (
+    <ol className="mt-6 grid grid-cols-3 gap-1.5">
+      {steps.map((label, i) => (
+        <li key={label} aria-current={i === step ? 'step' : undefined} className={`border-t-4 pt-2 text-sm ${i <= step ? 'border-ice font-semibold text-white' : 'border-coal text-frost'}`}>
+          {label}{i <= step && <span className="sr-only">, {tx('listo', 'done')}</span>}
+        </li>
+      ))}
+    </ol>
+  )
+}
+
+export function VisitPage({ code }: { code: string }) {
+  const { tx, pick } = useLang()
+  const { state, now, run } = useStore()
+  const [canceling, setCanceling] = useState(false)
+  const job = state.jobs.find((j) => j.code === code && j.status !== 'blocked')
+  if (!job) return <Missing />
+
+  const { title, text } = headings(now, job)
+  const service = state.settings.services.find((s) => s.id === job.service)
+  const today = job.status === 'confirmed' && job.slots[0].date <= dateOf(now)
+  const active = ['requested', 'late', 'offered', 'confirmed', 'followup', 'call'].includes(job.status)
+  const ownerOffer = job.proposal?.by === 'owner' ? job.proposal : null
+  const step = job.status === 'completed' ? 2 : job.status === 'confirmed' ? 1 : 0
+  const confirmed = job.status === 'confirmed'
+
+  return (
+    <>
+      <Header />
+      <div className="on-dark bg-night pb-8 pt-4 text-white">
+        <div className="mx-auto max-w-2xl px-4">
+          <h1 tabIndex={-1} className="text-3xl sm:text-4xl">{pick(title)}</h1>
+          <p className="mt-2 text-lg text-frost">{pick(text)}</p>
+          {(active || job.status === 'completed') && job.status !== 'call' && <Progress step={step} />}
+        </div>
+      </div>
+      <main className="mx-auto max-w-2xl space-y-8 px-4 pb-16 pt-7">
+        {ownerOffer && (
+          <section className="rounded-card border-2 border-blue p-5">
+            <h2 className="mb-3 text-lg">{confirmed ? tx('Le proponemos cambiar a', 'We suggest moving to') : tx('Hora propuesta', 'Suggested time')}</h2>
+            <When slot={ownerOffer.slots[0]} />
+            <p className="my-3 text-soft">{tx(`Se la guardamos hasta ${moment(ownerOffer.until, now, 'es')}.`, `We are holding it until ${moment(ownerOffer.until, now, 'en')}.`)}</p>
+            <div className="flex flex-wrap gap-2 *:grow">
+              <Button onClick={() => run((s, t) => answerOffer(s, job.id, true, t), tx('Visita confirmada.', 'Visit confirmed.'))}>{tx('Aceptar esta hora', 'Accept this time')}</Button>
+              <Button look="secondary" onClick={() => run((s, t) => answerOffer(s, job.id, false, t))}>{tx('No me sirve', 'Doesn’t work')}</Button>
+            </div>
+          </section>
+        )}
+
+        {job.slots[0] && active && (
+          <section>
+            {ownerOffer && confirmed && <h2 className="mb-1 text-lg">{tx('Su visita actual', 'Your current visit')}</h2>}
+            <When slot={job.slots[0]} />
+            {job.status === 'late' && <p className="mt-1 text-soft">{tx('Esta hora ya no está guardada para usted.', 'This time is no longer held for you.')}</p>}
+          </section>
+        )}
+        {job.proposal?.by === 'customer' && (
+          <Notice>
+            <p className="font-semibold">{tx('Pidió cambiar a esta hora:', 'You asked to change to this time:')}</p>
+            <When slot={job.proposal.slots[0]} />
+            <p className="mt-2">{tx('Su visita original sigue en pie hasta que aceptemos el cambio.', 'Your original visit stands until we accept the change.')}</p>
+          </Notice>
+        )}
+
+        {active && job.status !== 'call' && (
+          <div className="flex flex-wrap gap-2">
+            {!today && <LinkButton look={job.status === 'late' || job.status === 'followup' ? 'primary' : 'secondary'} href={`#cambiar-${job.code}`}>{tx('Elegir otra hora', 'Choose another time')}</LinkButton>}
+            {confirmed && <LinkButton icon="week" href={calendarLink(job, service ? pick(service.name) : tx('visita', 'visit'))}>{tx('Añadir al calendario', 'Add to calendar')}</LinkButton>}
+            {!today && <Button look="quiet" onClick={() => setCanceling(true)}>{confirmed ? tx('Cancelar visita', 'Cancel visit') : tx('Retirar solicitud', 'Withdraw request')}</Button>}
+          </div>
+        )}
+        {today && <Notice>{tx('La visita es hoy. Para cambiarla, llámenos.', 'The visit is today. To change it, call us.')}</Notice>}
+
+        <dl className="divide-y divide-line border-y border-line *:py-4">
+          {service && <Line label={tx('Servicio', 'Service')}>{pick(service.name)}{service.asksUnits && `, ${tx('unidades', 'units')}: ${unitCount(job.units)}`}</Line>}
+          {job.price && <Line label={tx('Precio', 'Price')}><PriceTag price={job.price} /></Line>}
+          {job.address && <Line label={tx('Dirección', 'Address')}>{[job.address, job.area, state.settings.towns.find((t) => t.id === job.town)?.name].filter(Boolean).join(', ')}</Line>}
+        </dl>
+
+        {active && job.status !== 'call' && <Extras job={job} />}
+
+        <section>
+          <h2 className="mb-3 text-xl">{tx('¿Tiene una pregunta?', 'Have a question?')}</h2>
+          <Contact />
+          {!active && <LinkButton look="quiet" className="-ml-4 mt-2" href="#inicio">{tx('Pedir otra visita', 'Request another visit')}</LinkButton>}
+        </section>
+      </main>
+      {canceling && (
+        <Sheet
+          title={confirmed ? tx('¿Cancelar la visita?', 'Cancel the visit?') : tx('¿Retirar la solicitud?', 'Withdraw the request?')}
+          onClose={() => setCanceling(false)}
+          footer={<><Button look="secondary" onClick={() => setCanceling(false)}>{tx('No, mantenerla', 'No, keep it')}</Button><Button look="danger" onClick={() => { run((s, t) => cancel(s, job.id, 'customer', t)); setCanceling(false) }}>{confirmed ? tx('Cancelar visita', 'Cancel visit') : tx('Retirar solicitud', 'Withdraw request')}</Button></>}
+        >
+          <p>{tx('Su hora queda disponible para otra persona.', 'Your time opens up for someone else.')}</p>
+        </Sheet>
+      )}
+    </>
+  )
+}
+
+const Line = ({ label, children }: { label: string; children: ReactNode }) => <div className="break-words"><dt className="text-sm text-soft">{label}</dt><dd className="font-semibold">{children}</dd></div>
+
+function Extras({ job }: { job: Job }) {
+  const { tx } = useLang()
+  const { run, notify } = useStore()
+  const [pin, setPin] = useState('')
+  const savePin = (value: string) => run((s, t) => edit(s, job.id, { pin: value }, 'customer', t), tx('Ubicación guardada.', 'Location saved.')) && setPin('')
+  const locate = () => {
+    const failed = () => notify(tx('No pudimos leer la ubicación. Pegue un enlace del mapa.', 'We could not read the location. Paste a map link.'))
+    if (!navigator.geolocation) return failed()
+    navigator.geolocation.getCurrentPosition((p) => savePin(`${p.coords.latitude.toFixed(6)},${p.coords.longitude.toFixed(6)}`), failed, { enableHighAccuracy: true, timeout: 10_000 })
+  }
+  const add = async (files: FileList) => {
+    const photos = [...job.photos]
+    for (const file of [...files].slice(0, 4 - photos.length)) {
+      try { photos.push(await shrink(file)) } catch { notify(tx(`No pudimos abrir ${file.name}. Su solicitud sigue igual.`, `We could not open ${file.name}. Your request is unchanged.`)) }
+    }
+    if (photos.length > job.photos.length) run((s, t) => edit(s, job.id, { photos }, 'customer', t))
+  }
+  return (
+    <section>
+      <h2 className="text-xl">{tx('Ayúdenos a llegar preparados', 'Help us arrive prepared')}</h2>
+      <p className="mb-4 text-soft">{tx('Opcional. Su solicitud ya está guardada.', 'Optional. Your request is already saved.')}</p>
+      <div className="space-y-6">
+        <div>
+          <p className="font-semibold">{tx('Fotos de la unidad y su etiqueta', 'Photos of the unit and its label')}</p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {job.photos.map((src, i) => (
+              <div key={i} className="relative">
+                <img src={src} alt={tx(`Foto ${i + 1}`, `Photo ${i + 1}`)} className="size-24 rounded-control object-cover" />
+                <button className="absolute right-0 top-0 grid size-11 place-items-center rounded-control bg-night/80 text-white" aria-label={tx(`Quitar foto ${i + 1}`, `Remove photo ${i + 1}`)} onClick={() => run((s, t) => edit(s, job.id, { photos: job.photos.filter((_, n) => n !== i) }, 'customer', t))}><Icon name="close" /></button>
+              </div>
+            ))}
+            {job.photos.length < 4 && (
+              <label className="tile focus-within:outline-3 focus-within:outline-blue">
+                <Icon name="camera" /><span className="font-semibold">{tx('Añadir fotos', 'Add photos')}</span>
+                <input type="file" accept="image/*" multiple className="sr-only" onChange={(e) => { if (e.target.files) add(e.target.files); e.target.value = '' }} />
+              </label>
+            )}
+          </div>
+        </div>
+        <div>
+          <p className="font-semibold">{tx('Ubicación en el mapa', 'Location on the map')}</p>
+          {job.pin ? (
+            <p className="mt-1 flex flex-wrap items-center gap-x-4"><a className="inline-flex min-h-11 items-center font-semibold text-blue underline underline-offset-4" href={job.pin} target="_blank" rel="noreferrer">{tx('Ver ubicación guardada', 'See saved location')}</a><Button look="quiet" onClick={() => run((s, t) => edit(s, job.id, { pin: '' }, 'customer', t))}>{tx('Quitar', 'Remove')}</Button></p>
+          ) : (
+            <div className="mt-2 space-y-3">
+              <Button look="secondary" icon="map" onClick={locate}>{tx('Estoy en la casa, usar mi ubicación', 'I’m at the house, use my location')}</Button>
+              <form className="flex items-end gap-2 *:first:grow" onSubmit={(e) => { e.preventDefault(); if (pin && !savePin(pin)) notify(tx('Pegue un enlace de Google Maps, Apple Maps o Waze.', 'Paste a Google Maps, Apple Maps or Waze link.')) }}>
+                <Field label={tx('O pegue un enlace del mapa', 'Or paste a map link')} value={pin} onChange={(e) => setPin(e.target.value)} />
+                <Button look="secondary" type="submit">{tx('Guardar', 'Save')}</Button>
+              </form>
+            </div>
+          )}
+        </div>
+      </div>
+    </section>
+  )
+}
+
+export function ChangeTime({ code }: { code: string }) {
+  const { tx } = useLang()
+  const { state, now, run } = useStore()
+  const job = state.jobs.find((j) => j.code === code)
+  const [town, setTown] = useState(job?.town ?? '')
+  const [slots, setSlots] = useState<Slot[]>([])
+  const [error, setError] = useState(false)
+  if (!job) return <Missing />
+  const list = options(state, { town, minutes: jobMinutes(state, job), now, exceptJob: job.id }).filter((o) => o.slots[0].id !== job.slots[0]?.id || job.status === 'late')
+  const save = () => {
+    if (!slots.length) return setError(true)
+    const confirmed = job.status === 'confirmed'
+    if (run((s, t) => chooseTime(s, job.id, slots, t), confirmed ? tx('Pedimos el cambio.', 'We asked for the change.') : tx('Enviamos la hora nueva.', 'We sent the new time.'))) replace(`visita-${job.code}`)
+  }
+  return (
+    <>
+      <Header back={`visita-${job.code}`} />
+      <main className="mx-auto max-w-2xl space-y-7 px-4 pb-16 pt-6 sm:pt-10">
+        <div>
+          <h1 tabIndex={-1} className="text-3xl sm:text-4xl">{tx('Elija otra hora', 'Choose another time')}</h1>
+          <p className="mt-2">{job.status === 'confirmed' ? tx('Su visita actual sigue en pie hasta que aceptemos el cambio.', 'Your current visit stands until we accept the change.') : tx('Le contestamos para confirmar la hora nueva.', 'We reply to confirm the new time.')}</p>
+        </div>
+        {!job.address && <Choices legend={tx('Pueblo', 'Town')} items={state.settings.towns.filter((t) => t.on).map((t) => ({ value: t.id, label: t.name }))} value={town} onChange={(t) => { setTown(t); setSlots([]) }} />}
+        {list.some((o) => o.free) ? <TimePicker options={list} value={slots[0] ?? null} onChange={(o) => { setSlots(o.slots); setError(false) }} error={error ? tx('Escoja una hora.', 'Choose a time.') : undefined} /> : <><Notice>{tx('No hay otras horas disponibles. Llámenos o escríbanos.', 'No other times are open. Call us or write.')}</Notice><Contact /></>}
+        <div className="flex flex-wrap gap-2 *:grow sm:*:grow-0">
+          {list.some((o) => o.free) && <Button onClick={save}>{tx('Pedir esta hora', 'Request this time')}</Button>}
+          <Button look="secondary" onClick={() => go(`visita-${job.code}`)}>{tx('Volver', 'Go back')}</Button>
+        </div>
+      </main>
+    </>
+  )
+}
+
+function Missing() {
+  const { tx } = useLang()
+  return (
+    <>
+      <Header />
+      <main className="mx-auto max-w-2xl space-y-5 px-4 py-10">
+        <h1 tabIndex={-1} className="text-3xl">{tx('No encontramos esta visita', 'We can’t find this visit')}</h1>
+        <p>{tx('Revise que el enlace esté completo, o llámenos.', 'Check that the link is complete, or call us.')}</p>
+        <Contact />
+        <LinkButton href="#inicio">{tx('Ir al inicio', 'Go to the start')}</LinkButton>
+      </main>
+    </>
+  )
+}

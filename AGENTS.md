@@ -8,8 +8,8 @@ Jose is designing a booking site for a friend's small AC installation business.
 Customers choose a service. The owner decides which times to offer each week.
 Use this file for orientation. Treat the design recommendations as proposals until the owner confirms them.
 Use the development branch of JoseK0514/ac-service-booking for this project.
-The newest artifact is a standalone HTML prototype with embedded assets and in-memory demo state.
-The plan and design review predate that prototype. They describe proposed behavior and earlier design work.
+The current design is the React app in src/. It runs on example data in one browser tab.
+outputs/Alero-AC.html is the first prototype, kept for comparison. The PDF plan and design review predate both.
 The project has no production calendar, backend, authentication, deployment or outbound messages.
 
 ## Where to look
@@ -17,7 +17,8 @@ The project has no production calendar, backend, authentication, deployment or o
 | Question | Source |
 | --- | --- |
 | How do I run it, and which flows were checked? | README.md |
-| Where is the current interactive design? | outputs/Alero-AC.html |
+| Where is the current interactive design? | src/, started with npm run dev |
+| Where do the booking rules live in code? | src/domain/, with tests in rules.test.ts |
 | What did Jose tell us? | PRODUCT.md |
 | How should both sides work? | outputs/AC-booking-plan.pdf |
 | What are the booking and scheduling rules? | outputs/Booking-rules.md |
@@ -25,8 +26,9 @@ The project has no production calendar, backend, authentication, deployment or o
 | Which values are examples? | The plan's walkthrough and owner decisions |
 | What may be shared? | The PDF uses fictional examples and a generated photo |
 
-Open the HTML file in a browser and use only fictional details. Reloading resets the preview.
-The Owner preview button switches roles in the same tab. It supplies no access control.
+Use only fictional details. Closing the tab clears the preview.
+The Dueño button switches roles in the same tab. It supplies no access control.
+Write copy in Spanish and English together with tx(es, en). Address customers as usted and the owner as tú.
 Keep the customer's view and the owner's draft and published hours distinct.
 
 ## Design context
@@ -57,7 +59,7 @@ Establish the real service menu, service areas, arrival windows, crew capacity a
 Confirm the language, visit fee policy, normal reply time, cancellation terms and contact channel.
 Ask which calendar contains current commitments before proposing synchronization.
 Inspect the target repository and its local agreements before selecting libraries or running scripts.
-The preview needs no dependencies. The repository has no package scripts, migrations or CI.
+Run npm test and npm run build after a change. The repository has no migrations or CI.
 
 ## Verification priorities
 

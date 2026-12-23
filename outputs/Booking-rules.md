@@ -2,7 +2,7 @@
 
 Version 2 • 23 December 2026 • Proposed, the owner confirms the values
 
-This file is the only source for booking rules. If the plan, the PDF or the research report says something different, follow this file. Nothing here is built yet.
+This file is the only source for booking rules. If the plan, the PDF or the research report says something different, follow this file. The preview app follows these rules with example data. The database, reminders and messages are not built yet.
 
 ## 1. The owner controls the business details
 
@@ -15,7 +15,7 @@ Prices, services, towns, visit lengths, reply times and contact numbers are sett
 | Service | Name and description in Spanish and English, on or off |
 | Price type | Fixed, starting at, per unit, quoted after the visit, or free |
 | Amount | Typed by the owner |
-| IVU | Included or added |
+| IVU | Included or added. The owner chooses, with no default. |
 | What it covers | Short text, plus whether the visit fee is credited to the job |
 | Town adjustment | Optional different amount for a town |
 | Visit length | Minutes, plus extra minutes for each additional unit |

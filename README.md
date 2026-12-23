@@ -1,28 +1,47 @@
-# AC service booking
+# JR Climate Solutions booking site
 
-A homeowner can request an estimate and the installer can set weekly availability. The [interactive preview](outputs/Alero-AC.html) is the most recent design. It runs in one browser tab with fictional data. Alero AC is a working name.
+Customers request an AC visit in Spanish or English. The owner confirms requests, plans the week and sets his own prices.
 
-## Try the preview
+This is a working front end with example data. It has no database, owner sign-in or outgoing messages yet. Everything stays in one browser tab, and closing the tab clears it.
 
-Download and open `outputs/Alero-AC.html` in a browser. For a local preview server, run this command from the repository root and open [the booking page](http://127.0.0.1:8080/Alero-AC.html).
+## Run it
 
 ```sh
-python3 -m http.server 8080 --bind 127.0.0.1 --directory outputs
+npm install
+npm run dev
 ```
 
-1. Select **Replace an AC**, choose an arrival time, then select **Continue**.
-2. Choose **Use example**, review the sample details and request a visit.
-3. Switch to **Owner** in the same tab. Confirm the visit and check the reserved time under **Week**.
-4. Switch to **Customer** to see the confirmation. Cancel the visit to release the time.
-5. In **Owner**, copy last week, edit an opening and preview the week. Publish it, then check the customer view in the same tab.
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Opens the site and updates it as you edit |
+| `npm test` | Checks the booking and price rules |
+| `npm run build` | Checks types and writes one file, `dist/index.html` |
 
-Reload to start over. The demo simulates December 14–20, 2026 and supports one active request at a time. Both role views use the same in-memory state. It sends no messages and creates no real appointments.
+The bar at the top switches between **Cliente** and **Dueño**. **Datos de ejemplo** moves the preview clock, so you can see a late reply or an expired offer, and starts over.
 
-## Evidence and remaining work
+## Where to change things
 
-On December 12, 2026, local browser checks passed in Chromium at 1360 × 920 and WebKit at 390 × 844. The checks covered keyboard entry, required fields, request submission, owner approval, job details, protecting a booked time, cancellation, recovery after a time disappears, draft visibility, publication, callbacks and reset on reload. WebKit used Option-Tab for full keyboard navigation. Both runs used the built-in fictional example.
+| To change | Edit |
+| --- | --- |
+| Colors, corners, font | `src/styles.css` |
+| Wording on a screen | That screen's file. Spanish and English sit side by side in `tx('...', '...')`. |
+| WhatsApp messages | `src/messages.ts` |
+| Example services, towns, hours and people | `src/domain/seed.ts` |
+| Booking rules | `src/domain/`, then run `npm test` |
+| Customer screens | `src/customer/` |
+| Owner screens | `src/owner/` |
+| Logo files | `src/assets/`, cut from a phone screenshot. Replace them with the original artwork. |
 
-The example charges no visit fee and lists Caguas and Carolina. Confirm the service list, area, hours, fees, contact method and reply policy with the owner. A live service still needs server-side permissions, shared storage, conflict handling across users, expiring holds and reliable contact tracking. The illustrated installation workflow goes beyond the preview.
+Prices are not in the code. The owner enters them in **Ajustes**, and every screen reads the same value.
+
+## What is left before customers use it
+
+- A database that blocks double bookings, owner sign-in and private links checked by a server.
+- Email alerts for new requests, backups and a privacy notice.
+- "Sin guardar" on a weak signal, spam protection and reading the owner's own calendar.
+- The owner's real services, towns, hours, prices, phone and license.
+
+`src/store.tsx` holds the example data. The database connection replaces that file.
 
 ## Project references
 
@@ -31,5 +50,6 @@ The example charges no visit fee and lists Caguas and Carolina. Confirm the serv
 - [Product brief](PRODUCT.md) records the owner's likely workflow and open decisions.
 - [Booking rules](outputs/Booking-rules.md) describe the proposed scheduling and recovery behavior.
 - [Eight-page design plan](outputs/AC-booking-plan.pdf) shows the earlier customer and owner screens.
+- [First prototype](outputs/Alero-AC.html) is the earlier Alero AC design, kept for comparison.
 - [Design review](outputs/Design-review.md) explains the original visual decisions and future checks.
 - [Agent guidance](AGENTS.md) covers the scope for future development.
