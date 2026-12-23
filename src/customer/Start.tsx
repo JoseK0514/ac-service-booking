@@ -16,12 +16,11 @@ export function Start() {
   const { state, draft, setDraft } = useStore()
   const [error, setError] = useState(false)
   const name = useId()
-  const { services, towns, license, urgentHours, phone } = state.settings
+  const { services, license, urgentHours, phone } = state.settings
   const shown = services.filter((s) => s.on)
   const chosen = shown.find((s) => s.id === draft.service)
   const somePrices = shown.some((s) => hasPrice(priceFor(s, 1, null)))
   const unpriced = shown.find((s) => !hasPrice(priceFor(s, 1, null)))
-  const names = new Intl.ListFormat(tx('es', 'en')).format(towns.filter((t) => t.on).map((t) => t.name))
 
   const next = () => {
     if (!chosen) {
@@ -43,12 +42,8 @@ export function Start() {
           <p className="mt-1.5 text-soft">{tx('Escoja el servicio y la hora. Le contestamos para confirmar.', 'Choose a service and a time. We reply to confirm.')}</p>
         </div>
 
-        <section aria-label={tx('Quiénes somos', 'About us')} className="mt-4 self-start lg:card lg:sticky lg:top-6 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mt-0 lg:p-5">
-          <div className="mb-3 text-label lg:mb-4 lg:space-y-1 lg:text-body max-lg:*:inline">
-            {names && <p>{tx('Visitamos', 'We visit')} {names}. </p>}
-            <p>{tx('Negocio de un veterano.', 'Veteran-owned company.')} </p>
-            {license && <p>{tx('Licencia', 'License')} {license}.</p>}
-          </div>
+        <section aria-label={tx('Llámenos o escríbanos', 'Call or message us')} className="mt-4 self-start lg:card lg:sticky lg:top-6 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mt-0 lg:p-5">
+          {license && <p className="mb-3">{tx('Licencia', 'License')} {license}.</p>}
           <h2 className="mb-2 hidden text-label font-medium lg:block">{tx('¿Prefiere hablar con nosotros?', 'Would you rather talk to us?')}</h2>
           <Contact stacked />
         </section>

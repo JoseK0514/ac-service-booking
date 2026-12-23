@@ -50,6 +50,7 @@ Take colors, sizes, corners and shadows from the tokens in src/styles.css. Use i
 Every control in a customer step fills the same column. The main button (Action) stays in view and is never cut.
 Jose rejects generic or templated UI. No yellow or tinted alert boxes, gradients or pills. Write a notice as a plain sentence.
 Show the phone number itself on the call button.
+Jose removed the towns and veteran lines from the first page. Do not add them back. The logo already says veteran owned, and step 2 asks for the town.
 Use service names the owner verifies. The sample mark, towns, hours and installation photo are illustrative.
 Use plain language about what the visit covers and who confirms it.
 An estimate appointment and the later installation are separate commitments.
