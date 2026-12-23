@@ -1,8 +1,8 @@
-import { normalizePhone, normalizePin } from './contact'
-import { priceFor, samePrice } from './pricing'
-import { heldBy, isFree, lateCutoff, offerDeadline, options, replyDeadline, visitMinutes } from './schedule'
-import { addDays, at, dateOf } from './time'
-import type { Details, Job, Lang, Price, QuoteResult, Slot, State, Text, UnitType } from './types'
+import { normalizePhone, normalizePin } from './contact.ts'
+import { priceFor, samePrice } from './pricing.ts'
+import { heldBy, isFree, lateCutoff, offerDeadline, options, replyDeadline, visitMinutes } from './schedule.ts'
+import { addDays, at, dateOf } from './time.ts'
+import type { Details, Job, Lang, Price, QuoteResult, Slot, State, Text, UnitType } from './types.ts'
 
 export type Problem = 'taken' | 'price-changed' | 'too-many' | 'phone' | 'not-allowed' | 'expired' | 'missing' | 'same-day'
 export type Result = { ok: true; state: State; job: Job } | { ok: false; problem: Problem }

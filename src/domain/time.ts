@@ -1,4 +1,4 @@
-import type { Lang } from './types'
+import type { Lang } from './types.ts'
 
 // Puerto Rico stays on Atlantic time (UTC-4) all year.
 const OFFSET = 4 * 3600_000

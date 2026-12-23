@@ -2,23 +2,27 @@
 
 Customers request an AC visit in Spanish or English. The owner confirms requests, plans the week and sets his own prices.
 
-The screens still run on example data in one browser tab, and closing the tab clears it. The database tables and the server code that saves bookings are ready and tested, but the screens don't use them yet. There is no owner sign-in or outgoing message yet.
+The customer screens save to a database through a server. The owner screens still run on example data in one browser tab, because there is no owner sign-in yet. The site is not on the internet, and it sends no messages.
 
 ## Run it
 
 ```sh
 npm install
-npm run dev
+npm run demo
 ```
 
 | Command | What it does |
 | --- | --- |
-| `npm run dev` | Opens the site and updates it as you edit |
+| `npm run demo` | Opens the example preview with both sides, customer and owner. Needs no database. |
+| `npm run dev` | Opens the real customer site with its server and a database |
 | `npm test` | Checks the booking and price rules |
-| `npm run test:db` | Checks double bookings and saving on a temporary Postgres. Needs Postgres 15 or later installed. |
-| `npm run build` | Checks types and writes one file, `dist/index.html` |
+| `npm run test:db` | Checks double bookings, saving and customer privacy on a temporary Postgres. Needs Postgres 15 or later installed. |
+| `npm run build` | Checks types and writes the real customer site to `dist/` |
+| `npm run build:demo` | Writes the example preview as one file, `dist-demo/index.html` |
 
-The bar at the top switches between **Cliente** and **Dueño**. **Datos de ejemplo** moves the preview clock, so you can see a late reply or an expired offer, and starts over.
+`npm run dev` starts a temporary Postgres with example times and removes it when you stop. To use another database, put `DATABASE_URL` in `.env.local`. Git ignores that file.
+
+In the example preview, the bar at the top switches between **Cliente** and **Dueño**. **Datos de ejemplo** moves the preview clock, so you can see a late reply or an expired offer, and starts over.
 
 ## Where to change things
 
@@ -30,7 +34,9 @@ The bar at the top switches between **Cliente** and **Dueño**. **Datos de ejemp
 | Example services, towns, hours and people | `src/domain/seed.ts` |
 | Booking rules | `src/domain/`, then run `npm test` |
 | Database tables | `db/`. Add a new numbered file for each change. |
+| What a customer can do and see | `src/domain/customer.ts`, then run `npm run test:db` |
 | Saving and loading | `server/data.ts`, then run `npm run test:db` |
+| What the server accepts from a browser | `server/input.ts` |
 | Customer screens | `src/customer/` |
 | Owner screens | `src/owner/` |
 | Logo files | `src/assets/`, cut from a phone screenshot. Replace them with the original artwork. |
@@ -39,12 +45,22 @@ Prices are not in the code. The owner enters them in **Ajustes**, and every scre
 
 ## What is left before customers use it
 
-- The screens connected to the database, owner sign-in and private links checked by a server.
+- A web address for the site, with its server and the Neon database.
+- Owner sign-in, and the owner screens connected to the database.
+- Customer photos. The real site hides that button until there is private storage for them.
 - Email alerts for new requests, backups and a privacy notice.
-- "Sin guardar" on a weak signal, spam protection and reading the owner's own calendar.
+- Spam protection. Today one phone number can hold two open requests, but nothing stops a program that invents numbers.
+- Reading the owner's own calendar.
 - The owner's real services, towns, hours, prices, phone and license.
 
-`src/store.tsx` holds the example data. The database connection replaces that file.
+## How the customer side works
+
+- The browser talks to one address, `/api/booking`. The server code is in `server/api.ts`.
+- Everyone gets the services, open times and busy times. Busy times carry no name, town or reason.
+- A private link adds the one visit it belongs to. Owner notes, history and quotes stay on the server.
+- After a lost answer, sending again returns the same visit.
+- The screens are the same in both versions. `src/LiveStore.tsx` talks to the server, and `src/DemoStore.tsx` keeps example data.
+- Files in `server/` and `src/domain/` write `.ts` in their imports, so Node can run them without a build.
 
 ## Database
 

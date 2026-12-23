@@ -1,10 +1,9 @@
 import type { ReactNode } from 'react'
-import { submit } from '../domain/bookings'
 import { priceFor, samePrice } from '../domain/pricing'
 import { replyDeadline } from '../domain/schedule'
 import { longDate, moment, range } from '../domain/time'
 import { useLang } from '../lang'
-import { replace } from '../router'
+import { go, replace } from '../router'
 import { useStore } from '../store'
 import { Action, Button, Slab } from '../ui/controls'
 import { floors, unitCount, unitTypes } from '../ui/labels'
@@ -13,18 +12,22 @@ import { Step } from './Shell'
 
 export function Review() {
   const { tx, lang, pick } = useLang()
-  const { state, now, draft, setDraft, clearDraft, run } = useStore()
+  const { state, now, draft, setDraft, clearDraft, act, sending } = useStore()
   const service = state.settings.services.find((s) => s.id === draft.service)!
   const slot = draft.slots[0]
   const d = draft.details
   const current = priceFor(service, draft.units, draft.town)
   const changed = !samePrice(current, draft.seenPrice!)
 
-  const send = () => {
-    const job = run((s, t) => submit(s, { ...d, lang, key: draft.key, service: service.id, town: draft.town!, units: draft.units, unitType: draft.unitType, slots: draft.slots, seenPrice: draft.seenPrice! }, t))
-    if (!job) return
-    clearDraft()
-    replace(`visita-${job.code}`)
+  const send = async () => {
+    const sent = await act({ action: 'submit', key: draft.key, lang, service: service.id, town: draft.town!, units: draft.units, unitType: draft.unitType, opening: slot.id, details: d, seenPrice: draft.seenPrice! })
+    if (sent.ok) {
+      clearDraft()
+      replace(`visita-${sent.code}`)
+    } else if (sent.problem === 'taken') {
+      setDraft({ slots: [] })
+      go('hora')
+    }
   }
 
   const Row = ({ label, to, children }: { label: string; to: string; children: ReactNode }) => (
@@ -38,7 +41,7 @@ export function Review() {
   )
 
   return (
-    <Step n={4} back="datos" title={tx('Revise su solicitud', 'Review your request')} action={<Action disabled={changed} onClick={send}>{tx('Enviar solicitud', 'Send request')}</Action>}>
+    <Step n={4} back="datos" title={tx('Revise su solicitud', 'Review your request')} action={<Action disabled={changed} aria-busy={sending} onClick={send}>{sending ? tx('Enviando', 'Sending') : tx('Enviar solicitud', 'Send request')}</Action>}>
       <dl className="border-t-2 border-ink">
         <Row label={tx('Servicio', 'Service')} to="inicio">
           <span className="wide text-lg">{pick(service.name)}</span>

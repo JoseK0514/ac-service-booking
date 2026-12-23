@@ -1,25 +1,19 @@
-import { readdirSync, readFileSync } from 'node:fs'
 import pg from 'pg'
-import { afterAll, beforeAll, beforeEach, expect, inject, it } from 'vitest'
-import * as b from '../src/domain/bookings'
-import { priceFor } from '../src/domain/pricing'
-import { defaultSettings, seed } from '../src/domain/seed'
-import { at } from '../src/domain/time'
-import type { Slot, State } from '../src/domain/types'
-import { read, run, update } from './data'
+import { afterAll, beforeEach, expect, inject, it } from 'vitest'
+import * as b from '../src/domain/bookings.ts'
+import { priceFor } from '../src/domain/pricing.ts'
+import { defaultSettings, seed } from '../src/domain/seed.ts'
+import { at } from '../src/domain/time.ts'
+import type { Slot, State } from '../src/domain/types.ts'
+import { read, run, update } from './data.ts'
 
 const TUE = '2027-02-02'
 const WED = '2027-02-03'
 const THU = '2027-02-04'
 const now = at(TUE, 9 * 60)
 
-const connect = (max: number) => new pg.Pool({ host: '127.0.0.1', port: inject('port'), user: 'postgres', database: 'postgres', max })
-const pool = connect(12)
+const pool = new pg.Pool({ connectionString: inject('url'), max: 12 })
 afterAll(() => pool.end())
-
-beforeAll(async () => {
-  for (const file of readdirSync('db').sort()) await pool.query(readFileSync(`db/${file}`, 'utf8'))
-})
 
 const slot = (date: string, hour: number, town = 'caguas'): Slot => ({ id: `${date}-${hour}`, date, town, start: hour * 60, end: hour * 60 + 60 })
 const day = (date: string) => [8, 10, 13, 15].map((h) => slot(date, h))

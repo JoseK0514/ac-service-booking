@@ -4,7 +4,7 @@ import { holderOf } from '../domain/schedule'
 import { addDays, at, clock, dateOf, dayName, dayNumber, longDate, monday, range, weekRange } from '../domain/time'
 import type { Slot } from '../domain/types'
 import { useLang } from '../lang'
-import { useStore } from '../store'
+import { useOwnerStore } from '../store'
 import { Button, Choices, Sheet, Slab, Status } from '../ui/controls'
 import { Icon } from '../ui/Icon'
 import { nextStep } from '../ui/labels'
@@ -14,7 +14,7 @@ import { QuickAdd } from './QuickAdd'
 
 export function Week({ onOpen }: { onOpen: (id: string) => void }) {
   const { tx, lang, pick } = useLang()
-  const { state, now, update, notify } = useStore()
+  const { state, now, update, notify } = useOwnerStore()
   const text = useJobText()
   const thisWeek = monday(dateOf(now))
   const [week, setWeek] = useState(thisWeek)
@@ -103,7 +103,7 @@ export function Week({ onOpen }: { onOpen: (id: string) => void }) {
 
 function DaySheet({ date, slots, onClose, onSave }: { date: string; slots: Slot[]; onClose: () => void; onSave: (slots: Slot[]) => void }) {
   const { tx, lang } = useLang()
-  const { state } = useStore()
+  const { state } = useOwnerStore()
   const towns = state.settings.towns.filter((t) => t.on)
   const [list, setList] = useState(slots)
   const starts = Array.from({ length: (state.settings.closing - 420) / 60 }, (_, i) => 420 + i * 60)
@@ -151,7 +151,7 @@ function DaySheet({ date, slots, onClose, onSave }: { date: string; slots: Slot[
 
 function Preview({ week, draft, onClose, onPublish }: { week: string; draft: Slot[]; onClose: () => void; onPublish: () => void }) {
   const { tx } = useLang()
-  const { state, now } = useStore()
+  const { state, now } = useOwnerStore()
   const towns = state.settings.towns.filter((t) => t.on)
   const [town, setTown] = useState(towns[0]?.id)
   const after = publishWeek({ ...state, drafts: { [week]: draft } }, week, now)

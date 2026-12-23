@@ -6,7 +6,7 @@ import { at, dateOf, longDate, minutesOf, moment, range } from '../domain/time'
 import type { Job, QuoteResult, Slot } from '../domain/types'
 import { useLang } from '../lang'
 import { message, type MessageKind } from '../messages'
-import { useStore } from '../store'
+import { useOwnerStore } from '../store'
 import { Button, Choices, Field, LinkButton, Sheet, Status } from '../ui/controls'
 import { floors, nextStep, quotes, unitCount, unitTypes } from '../ui/labels'
 import { PriceTag } from '../ui/PriceTag'
@@ -15,7 +15,7 @@ import { Actions, useJobText } from './JobRow'
 
 export function JobSheet({ id, onClose }: { id: string; onClose: () => void }) {
   const { tx, lang, pick } = useLang()
-  const { state, now, run } = useStore()
+  const { state, now, run } = useOwnerStore()
   const [mode, setMode] = useState<'view' | 'time' | 'edit' | 'cancel'>('view')
   const describe = useJobText()
   const job = state.jobs.find((j) => j.id === id)
@@ -118,7 +118,7 @@ const Row = ({ label, children }: { label: string; children: ReactNode }) => <di
 /** Opening a draft proves nothing, so he marks each message himself. */
 function Messages({ job }: { job: Job }) {
   const { tx } = useLang()
-  const { now, update } = useStore()
+  const { now, update } = useOwnerStore()
   const [minutes, setMinutes] = useState(20)
   const [opened, setOpened] = useState<MessageKind[]>([])
   const kinds: [MessageKind, string][] = [
@@ -155,7 +155,7 @@ function Messages({ job }: { job: Job }) {
 
 function PickTime({ job, onDone }: { job: Job; onDone: () => void }) {
   const { tx } = useLang()
-  const { state, now, run } = useStore()
+  const { state, now, run } = useOwnerStore()
   const [town, setTown] = useState(job.town || state.settings.towns[0]?.id)
   const [slots, setSlots] = useState<Slot[]>([])
   const direct = job.status === 'call'
@@ -177,7 +177,7 @@ function PickTime({ job, onDone }: { job: Job; onDone: () => void }) {
 
 function EditJob({ job, onDone }: { job: Job; onDone: () => void }) {
   const { tx, pick } = useLang()
-  const { state, run, notify } = useStore()
+  const { state, run, notify } = useOwnerStore()
   const [f, setF] = useState({ name: job.name, phone: showPhone(job.phone), address: job.address, area: job.area, landmark: job.landmark, note: job.note, pin: job.pin, service: job.service })
   const save = () => {
     const saved = run((s, t) => edit(s, job.id, f, 'owner', t), tx('Detalles guardados.', 'Details saved.'))

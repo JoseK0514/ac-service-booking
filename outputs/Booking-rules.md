@@ -2,7 +2,7 @@
 
 Version 2 • 23 December 2026 • Proposed, the owner confirms the values
 
-This file is the only source for booking rules. If the plan, the PDF or the research report says something different, follow this file. The preview app follows these rules with example data. The database tables and save code follow them too, but the screens are not connected yet. Reminders and messages are not built.
+This file is the only source for booking rules. If the plan, the PDF or the research report says something different, follow this file. The customer screens follow these rules through the server and database. The owner screens follow them in the example preview, with example data. Reminders and messages are not built.
 
 ## 1. The owner controls the business details
 

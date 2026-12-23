@@ -5,13 +5,13 @@ import { at, dateOf, longDate, moment, range } from '../domain/time'
 import type { Job } from '../domain/types'
 import { useLang } from '../lang'
 import { message } from '../messages'
-import { useStore } from '../store'
+import { useOwnerStore } from '../store'
 import { Button, Check, LinkButton, Sheet, Slab, Status } from '../ui/controls'
 import { Actions, JobRow, useJobText } from './JobRow'
 
 export function Today({ onOpen }: { onOpen: (id: string) => void }) {
   const { tx, lang } = useLang()
-  const { state, now, run } = useStore()
+  const { state, now, run } = useOwnerStore()
   const [moving, setMoving] = useState(false)
   const text = useJobText()
   const today = dateOf(now)
@@ -94,7 +94,7 @@ export function Today({ onOpen }: { onOpen: (id: string) => void }) {
 
 function MoveToday({ visits, onClose }: { visits: Job[]; onClose: () => void }) {
   const { tx } = useLang()
-  const { state, now, update } = useStore()
+  const { state, now, update } = useOwnerStore()
   const text = useJobText()
   const [listed] = useState(visits)
   const [ids, setIds] = useState(visits.map((v) => v.id))

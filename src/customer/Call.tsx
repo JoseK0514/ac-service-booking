@@ -1,7 +1,5 @@
 import { useState } from 'react'
-import { requestCall } from '../domain/bookings'
 import { normalizePhone } from '../domain/contact'
-import { priceFor } from '../domain/pricing'
 import { useLang } from '../lang'
 import { replace } from '../router'
 import { useStore } from '../store'
@@ -10,17 +8,18 @@ import { Header } from './Shell'
 
 export function Call() {
   const { tx, lang, pick } = useLang()
-  const { state, draft, clearDraft, setDraft, run } = useStore()
+  const { state, draft, clearDraft, setDraft, act, sending } = useStore()
   const [best, setBest] = useState<string | null>(null)
   const [tried, setTried] = useState(false)
   const d = draft.details
-  const service = state.settings.services.find((s) => s.id === draft.service)
-  const send = () => {
+  const service = state.settings.services.find((s) => s.on && s.id === draft.service)
+  const send = async () => {
     setTried(true)
-    const job = d.name.trim() && normalizePhone(d.phone) && run((s, t) => requestCall(s, { key: draft.key, lang, name: d.name, phone: d.phone, service: draft.service, units: draft.units, unitType: draft.unitType, town: draft.town ?? '', bestTime: best ?? '', price: service ? priceFor(service, draft.units, draft.town) : null }, t))
-    if (!job) return
+    if (!d.name.trim() || !normalizePhone(d.phone)) return
+    const sent = await act({ action: 'call', key: draft.key, lang, name: d.name, phone: d.phone, service: service?.id ?? null, units: draft.units, unitType: draft.unitType, town: draft.town ?? '', bestTime: best ?? '' })
+    if (!sent.ok) return
     clearDraft()
-    replace(`visita-${job.code}`)
+    replace(`visita-${sent.code}`)
   }
   return (
     <>
@@ -34,7 +33,7 @@ export function Call() {
           <Field label={tx('Teléfono', 'Phone')} type="tel" autoComplete="tel" value={d.phone} onChange={(e) => setDraft({ details: { ...d, phone: e.target.value } })} error={tried && !normalizePhone(d.phone) ? tx('Escriba un teléfono de 10 números, como 787-555-0100.', 'Enter a 10-digit phone number, such as 787-555-0100.') : ''} />
           </div>
           <Choices optional legend={tx('Mejor hora para llamar', 'Best time to call')} items={[{ value: 'morning', label: tx('Mañana', 'Morning') }, { value: 'afternoon', label: tx('Tarde', 'Afternoon') }]} value={best} onChange={setBest} />
-          <Action type="submit">{tx('Pedir la llamada', 'Request the call')}</Action>
+          <Action type="submit" aria-busy={sending}>{sending ? tx('Enviando', 'Sending') : tx('Pedir la llamada', 'Request the call')}</Action>
         </form>
       </main>
     </>

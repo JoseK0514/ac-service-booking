@@ -1,8 +1,8 @@
-import { blankJob, newCode } from './bookings'
-import { priceFor } from './pricing'
-import { isWorkDay, nextWorkDay } from './schedule'
-import { addDays, at, dateOf, HOUR, monday, weekday } from './time'
-import type { Job, Service, Settings, Slot, State } from './types'
+import { blankJob, newCode } from './bookings.ts'
+import { priceFor } from './pricing.ts'
+import { isWorkDay, nextWorkDay } from './schedule.ts'
+import { addDays, at, dateOf, HOUR, monday, weekday } from './time.ts'
+import type { Job, Service, Settings, Slot, State } from './types.ts'
 
 // Example data for the preview. Services, towns, hours and people are made up.
 // Prices stay blank: the owner types them in Ajustes.

@@ -1,4 +1,4 @@
-import type { Lang, Price, Service } from './types'
+import type { Lang, Price, Service } from './types.ts'
 
 const needsAmount = (type: Price['type']) => type === 'fixed' || type === 'from' || type === 'perUnit'
 

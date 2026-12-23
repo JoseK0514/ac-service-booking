@@ -3,7 +3,7 @@ import { Customer } from './customer/Customer'
 import { DemoBar } from './DemoBar'
 import { Owner } from './owner/Owner'
 import { useRoute } from './router'
-import { useStore } from './store'
+import { DEMO, useStore } from './store'
 
 /** Sits in the top layer, so it stays visible over open sheets. */
 function Toast({ text }: { text: string }) {
@@ -21,11 +21,11 @@ const OWNER = ['hoy', 'semana', 'trabajos', 'ajustes']
 export function App() {
   const route = useRoute()
   const { message } = useStore()
-  const owner = OWNER.includes(route)
+  const owner = DEMO && OWNER.includes(route)
   return (
     <>
-      <DemoBar owner={owner} />
-      {owner ? <Owner route={route} /> : <Customer route={route} />}
+      {DEMO && <DemoBar owner={owner} />}
+      {DEMO && owner ? <Owner route={route} /> : <Customer route={route} />}
       <Toast text={message} />
       <p role="status" className="sr-only">{message}</p>
     </>

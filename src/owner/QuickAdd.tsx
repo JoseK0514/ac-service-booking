@@ -5,13 +5,13 @@ import { isFree } from '../domain/schedule'
 import { at, range, shortDate } from '../domain/time'
 import type { Slot } from '../domain/types'
 import { useLang } from '../lang'
-import { useStore } from '../store'
+import { useOwnerStore } from '../store'
 import { Button, Choices, Field, Sheet } from '../ui/controls'
 
 /** Under 15 seconds: the next open window is already chosen, and Block needs nothing else. */
 export function QuickAdd({ slot, onClose }: { slot?: Slot; onClose: () => void }) {
   const { tx, lang } = useLang()
-  const { state, now, run } = useStore()
+  const { state, now, run } = useOwnerStore()
   const [count, setCount] = useState(6)
   const free = state.published.filter((s) => at(s.date, s.end) > now && !state.closed.includes(s.date) && isFree(state, [s])).sort((a, b) => a.date.localeCompare(b.date) || a.start - b.start)
   const [id, setId] = useState(slot?.id ?? free[0]?.id ?? '')

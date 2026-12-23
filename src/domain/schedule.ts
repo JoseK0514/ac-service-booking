@@ -1,5 +1,5 @@
-import { addDays, at, dateOf, HOUR, minutesOf, weekday } from './time'
-import type { Job, Service, Settings, Slot, State } from './types'
+import { addDays, at, dateOf, HOUR, minutesOf, weekday } from './time.ts'
+import type { Job, Service, Settings, Slot, State } from './types.ts'
 
 export const isWorkDay = (state: Pick<State, 'settings' | 'closed'>, date: string) =>
   state.settings.workDays.includes(weekday(date)) && !state.closed.includes(date)

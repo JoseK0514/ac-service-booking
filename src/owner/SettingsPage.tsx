@@ -5,7 +5,7 @@ import { hasPrice, parseAmount, priceFor, priceLine, priceText } from '../domain
 import { clock, moment } from '../domain/time'
 import type { PriceType, Service, Settings } from '../domain/types'
 import { useLang } from '../lang'
-import { useStore } from '../store'
+import { useOwnerStore } from '../store'
 import { Button, Check, Choices, Field, Sheet, Status } from '../ui/controls'
 import { PriceTag } from '../ui/PriceTag'
 
@@ -13,7 +13,7 @@ const blankService = (): Service => ({ id: newCode(8), on: true, name: { es: '',
 
 export function SettingsPage() {
   const { tx, pick, lang } = useLang()
-  const { state, now } = useStore()
+  const { state, now } = useOwnerStore()
   const [service, setService] = useState<Service | null>(null)
   const [business, setBusiness] = useState(false)
   const { settings } = state
@@ -71,7 +71,7 @@ const wantsAmount = (type: PriceType | null) => type === 'fixed' || type === 'fr
 
 function ServiceSheet({ service, onClose }: { service: Service; onClose: () => void }) {
   const { tx, lang } = useLang()
-  const { state, update, notify } = useStore()
+  const { state, update, notify } = useOwnerStore()
   const [s, setS] = useState(service)
   const [amount, setAmount] = useState(show(service.amount))
   const [towns, setTowns] = useState<Record<string, string>>(Object.fromEntries(Object.entries(service.townAmounts).map(([k, v]) => [k, String(v)])))
@@ -184,7 +184,7 @@ function ServiceSheet({ service, onClose }: { service: Service; onClose: () => v
 
 function BusinessSheet({ onClose }: { onClose: () => void }) {
   const { tx } = useLang()
-  const { state, update, notify } = useStore()
+  const { state, update, notify } = useOwnerStore()
   const [f, setF] = useState<Settings>(state.settings)
   const [phone, setPhone] = useState(showPhone(f.phone))
   const [town, setTown] = useState('')

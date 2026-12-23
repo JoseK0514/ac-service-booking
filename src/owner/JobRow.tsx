@@ -3,12 +3,12 @@ import { directions, showPhone, whatsapp } from '../domain/contact'
 import { range, shortDate } from '../domain/time'
 import type { Job } from '../domain/types'
 import { useLang } from '../lang'
-import { useStore } from '../store'
+import { useOwnerStore } from '../store'
 import { LinkButton, Status } from '../ui/controls'
 import { nextStep } from '../ui/labels'
 
 export function useJobText() {
-  const { state } = useStore()
+  const { state } = useOwnerStore()
   const { tx, lang, pick } = useLang()
   return (job: Job) => {
     const service = state.settings.services.find((s) => s.id === job.service)
@@ -25,7 +25,7 @@ export function useJobText() {
 
 export function JobRow({ job, onOpen, note, timeOnly }: { job: Job; onOpen: (id: string) => void; note?: ReactNode; timeOnly?: boolean }) {
   const { pick } = useLang()
-  const { now } = useStore()
+  const { now } = useOwnerStore()
   const text = useJobText()(job)
   const step = nextStep(job, now)
   return (

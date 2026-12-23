@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { moment } from '../domain/time'
 import { useLang } from '../lang'
-import { useStore } from '../store'
+import { useOwnerStore } from '../store'
 import { Choices, Field } from '../ui/controls'
 import { JobRow, useJobText } from './JobRow'
 
@@ -9,7 +9,7 @@ const plain = (text: string) => text.normalize('NFD').replace(/[\u0300-\u036f]/g
 
 export function Jobs({ onOpen }: { onOpen: (id: string) => void }) {
   const { tx, lang } = useLang()
-  const { state, now } = useStore()
+  const { state, now } = useOwnerStore()
   const [query, setQuery] = useState('')
   const [show, setShow] = useState<'open' | 'all'>('open')
   const text = useJobText()

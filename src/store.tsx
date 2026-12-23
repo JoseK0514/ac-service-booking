@@ -1,13 +1,13 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { expire, newCode, type Problem, type Result } from './domain/bookings'
-import { seed } from './domain/seed'
+import { createContext, useCallback, useContext, useMemo, useRef, useState } from 'react'
+import { newCode, type Problem, type Result } from './domain/bookings'
+import type { CustomerAction } from './domain/customer'
 import type { Details, Job, Price, Slot, State, UnitType } from './domain/types'
 import { useLang } from './lang'
 
-// Everything lives in this browser tab. Replace this file with server calls when the
-// database arrives: the screens only use `state`, `now`, `run` and `update`.
+// What every screen can use. LiveStore talks to the server. DemoStore keeps example data in the tab.
 
-const KEY = 'jr-demo-1'
+/** True in the example preview, which has no server. */
+export const DEMO = import.meta.env.MODE === 'demo'
 
 export interface Draft {
   key: string
@@ -30,26 +30,38 @@ export const newDraft = (): Draft => ({
   details: { name: '', phone: '', address: '', area: '', landmark: '', floor: null, gate: false },
 })
 
-interface Value {
+/** "offline" means no answer came back. Sending again is safe and never makes a second request. */
+export type Outcome = { ok: true; code: string } | { ok: false; problem: Problem | 'offline' }
+
+export interface Store {
   state: State
   now: number
   draft: Draft
   setDraft: (change: Partial<Draft>) => void
   clearDraft: () => void
+  /** Does one customer action. Shows the problem, if there is one. */
+  act: (input: CustomerAction, done?: string) => Promise<Outcome>
+  sending: boolean
+  message: string
+  notify: (text: string) => void
+}
+
+/** The owner's screens run on example data until the owner sign-in exists. */
+export interface OwnerStore extends Store {
   update: (change: (state: State, now: number) => State) => void
   /** Runs a booking action. Returns the job, or shows the problem and returns null. */
   run: (action: (state: State, now: number) => Result, done?: string) => Job | null
-  message: string
-  notify: (text: string) => void
   advance: (ms: number) => void
   reset: () => void
 }
-const Context = createContext<Value>(null!)
-export const useStore = () => useContext(Context)
+
+export const StoreContext = createContext<Store>(null!)
+export const useStore = () => useContext(StoreContext)
+export const useOwnerStore = () => useContext(StoreContext) as OwnerStore
 
 export function useProblem() {
   const { tx } = useLang()
-  return (problem: Problem) =>
+  return (problem: Problem | 'offline') =>
     ({
       taken: tx('Ese horario ya no está disponible. Escoja otro.', 'That time is no longer open. Choose another.'),
       'price-changed': tx('El precio cambió. Revíselo antes de enviar.', 'The price changed. Check it before sending.'),
@@ -59,76 +71,21 @@ export function useProblem() {
       expired: tx('Se acabó el tiempo para hacer esto.', 'The time to do this has passed.'),
       missing: tx('Falta información para guardar.', 'Some information is missing.'),
       'same-day': tx('La visita es hoy. Llámenos para cambiarla.', 'The visit is today. Call us to change it.'),
+      offline: tx('Sin conexión. No sabemos si llegó. Envíelo otra vez, no se duplica.', 'No connection. We don’t know if it arrived. Send it again, it won’t be duplicated.'),
     })[problem]
 }
 
-function load(): { state: State; draft: Draft } {
-  try {
-    const saved = JSON.parse(sessionStorage.getItem(KEY)!)
-    if (saved?.state?.jobs && saved.draft) return saved
-  } catch { /* first visit, or storage is off */ }
-  return { state: seed(Date.now()), draft: newDraft() }
-}
-
-export function StoreProvider({ children }: { children: ReactNode }) {
-  const [first] = useState(load)
-  const [state, setState] = useState(first.state)
-  const [draft, setDraftState] = useState(first.draft)
-  const [tick, setTick] = useState(Date.now)
+/** The line at the top. It leaves after five seconds, unless it has to stay until settle(). */
+export function useMessage() {
   const [message, setMessage] = useState('')
-  const explain = useProblem()
   const timer = useRef(0)
-  const now = tick + state.offset
-
-  useEffect(() => {
-    const id = setInterval(() => setTick(Date.now()), 10_000)
-    return () => clearInterval(id)
-  }, [])
-
-  // Holds and offers end while a screen is open.
-  useEffect(() => setState((s) => expire(s, now)), [now])
-
-  useEffect(() => {
-    // Photos stay in memory only. They would fill the browser's storage.
-    const jobs = state.jobs.map((j) => ({ ...j, photos: [] }))
-    try { sessionStorage.setItem(KEY, JSON.stringify({ state: { ...state, jobs }, draft })) } catch { /* storage is off */ }
-  }, [state, draft])
-
-  const notify = useCallback((text: string) => {
+  const kept = useRef(false)
+  const notify = useCallback((text: string, stay = false) => {
     clearTimeout(timer.current)
+    kept.current = stay
     setMessage(text)
-    timer.current = window.setTimeout(() => setMessage(''), 5000)
+    if (!stay) timer.current = window.setTimeout(() => setMessage(''), 5000)
   }, [])
-
-  const value = useMemo<Value>(
-    () => ({
-      state,
-      now,
-      draft,
-      message,
-      notify,
-      setDraft: (change) => setDraftState((d) => ({ ...d, ...change })),
-      clearDraft: () => setDraftState(newDraft()),
-      update: (change) => setState((s) => change(s, Date.now() + s.offset)),
-      run: (action, done) => {
-        const result = action(state, Date.now() + state.offset)
-        if (!result.ok) {
-          setState((s) => expire(s, Date.now() + s.offset))
-          notify(explain(result.problem))
-          return null
-        }
-        setState(result.state)
-        if (done) notify(done)
-        return result.job
-      },
-      advance: (ms) => setState((s) => ({ ...s, offset: s.offset + ms })),
-      reset: () => {
-        setState(seed(Date.now()))
-        setDraftState(newDraft())
-        setTick(Date.now())
-      },
-    }),
-    [state, now, draft, message, notify, explain],
-  )
-  return <Context value={value}>{children}</Context>
+  const settle = useCallback(() => { if (kept.current) notify('') }, [notify])
+  return useMemo(() => ({ message, notify, settle }), [message, notify, settle])
 }

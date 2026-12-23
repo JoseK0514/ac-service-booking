@@ -1,11 +1,11 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import * as b from './bookings'
-import { normalizePhone, normalizePin } from './contact'
-import { priceFor, priceText, samePrice } from './pricing'
-import { heldBy, offerDeadline, options, replyDeadline, slotsNeeded } from './schedule'
-import { defaultSettings } from './seed'
-import { at, range } from './time'
-import type { Slot, State } from './types'
+import * as b from './bookings.ts'
+import { normalizePhone, normalizePin } from './contact.ts'
+import { priceFor, priceText, samePrice } from './pricing.ts'
+import { heldBy, offerDeadline, options, replyDeadline, slotsNeeded } from './schedule.ts'
+import { defaultSettings } from './seed.ts'
+import { at, range } from './time.ts'
+import type { Slot, State } from './types.ts'
 
 // Any positive number. It tests the math and is not a price for a service.
 const ANY = 7

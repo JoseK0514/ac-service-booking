@@ -1,8 +1,8 @@
 import pg from 'pg'
-import type { Result } from '../src/domain/bookings'
-import { heldBy } from '../src/domain/schedule'
-import { monday } from '../src/domain/time'
-import type { Job, Settings, Slot, State } from '../src/domain/types'
+import type { Result } from '../src/domain/bookings.ts'
+import { heldBy } from '../src/domain/schedule.ts'
+import { monday } from '../src/domain/time.ts'
+import type { Job, Settings, Slot, State } from '../src/domain/types.ts'
 
 // Loads the booking state, runs a rule from src/domain on it and saves what changed.
 

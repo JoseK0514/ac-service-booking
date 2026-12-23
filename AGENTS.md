@@ -8,9 +8,9 @@ Jose is designing a booking site for a friend's small AC installation business.
 Customers choose a service. The owner decides which times to offer each week.
 Use this file for orientation. Treat the design recommendations as proposals until the owner confirms them.
 Use the development branch of JoseK0514/ac-service-booking for this project.
-The current design is the React app in src/. It runs on example data in one browser tab.
+The current design is the React app in src/. Customer screens save to Postgres through server/. Owner screens run only in the example preview (npm run demo).
 outputs/Alero-AC.html is the first prototype, kept for comparison. The PDF plan and design review predate both.
-The database tables (db/) and save code (server/) are tested, but the screens don't use them yet.
+Customers get only what customerView in src/domain/customer.ts returns. Test any new field for leaks in server/api.check.ts.
 The project has no production calendar, authentication, deployment or outbound messages.
 
 ## Where to look
@@ -18,9 +18,9 @@ The project has no production calendar, authentication, deployment or outbound m
 | Question | Source |
 | --- | --- |
 | How do I run it, and which flows were checked? | README.md |
-| Where is the current interactive design? | src/, started with npm run dev |
+| Where is the current interactive design? | src/, started with npm run demo (both sides) or npm run dev (customer side with a database) |
 | Where do the booking rules live in code? | src/domain/, with tests in rules.test.ts |
-| How is a booking saved? | db/ for the tables, server/data.ts for loading and saving |
+| How is a booking saved? | server/api.ts for requests, server/data.ts for saving, db/ for the tables |
 | What did Jose tell us? | PRODUCT.md |
 | How should both sides work? | outputs/AC-booking-plan.pdf |
 | What are the booking and scheduling rules? | outputs/Booking-rules.md |
@@ -28,7 +28,7 @@ The project has no production calendar, authentication, deployment or outbound m
 | Which values are examples? | The plan's walkthrough and owner decisions |
 | What may be shared? | The PDF uses fictional examples and a generated photo |
 
-Use only fictional details. Closing the tab clears the preview.
+Use only fictional details. Closing the tab clears the example preview.
 The Dueño button switches roles in the same tab. It supplies no access control.
 Write copy in Spanish and English together with tx(es, en). Address customers as usted and the owner as tú.
 Keep the customer's view and the owner's draft and published hours distinct.
@@ -65,7 +65,7 @@ Establish the real service menu, service areas, arrival windows, crew capacity a
 Confirm the language, visit fee policy, normal reply time, cancellation terms and contact channel.
 Ask which calendar contains current commitments before proposing synchronization.
 Inspect the target repository and its local agreements before selecting libraries or running scripts.
-Run npm test, npm run test:db and npm run build after a change. The repository has no CI.
+Run npm test, npm run test:db, npm run build and npm run build:demo after a change. The repository has no CI.
 Database changes go in a new numbered file in db/. Apply it to the Neon project ac-service-booking-dev too.
 
 ## Verification priorities

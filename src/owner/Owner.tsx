@@ -1,7 +1,7 @@
 import { Fragment, useState } from 'react'
 import mark from '../assets/logo-mark.webp'
 import { LangSwitch, useLang } from '../lang'
-import { useStore } from '../store'
+import { useOwnerStore } from '../store'
 import { Icon, type IconName } from '../ui/Icon'
 import { JobSheet } from './JobSheet'
 import { Jobs } from './Jobs'
@@ -12,7 +12,7 @@ import { Week } from './Week'
 
 export function Owner({ route }: { route: string }) {
   const { tx } = useLang()
-  const { state } = useStore()
+  const { state } = useOwnerStore()
   const [open, setOpen] = useState<string | null>(null)
   const [adding, setAdding] = useState(false)
   const waiting = state.jobs.filter((j) => ['requested', 'late', 'call'].includes(j.status) || j.proposal?.by === 'customer').length
