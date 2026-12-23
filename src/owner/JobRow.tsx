@@ -48,10 +48,10 @@ export function Actions({ job, town }: { job: Job; town: string }) {
   const { tx } = useLang()
   const map = job.address || job.pin
   return (
-    <div className="joined grid grid-cols-[repeat(auto-fit,minmax(min(100%,8rem),1fr))]">
+    <div className="joined flex flex-wrap *:grow *:basis-28">
       <LinkButton look="cell" icon="phone" href={`tel:${job.phone}`}>{tx('Llamar', 'Call')}</LinkButton>
       <LinkButton look="cell" icon="chat" href={whatsapp(job.phone)}>WhatsApp</LinkButton>
-      {map && <LinkButton look="cell" icon="map" className="max-sm:col-span-full" href={directions(job, town)}>{tx('Cómo llegar', 'Directions')}</LinkButton>}
+      {map && <LinkButton look="cell" icon="map" className="max-sm:basis-full!" href={directions(job, town)}>{tx('Cómo llegar', 'Directions')}</LinkButton>}
     </div>
   )
 }
