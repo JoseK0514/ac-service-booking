@@ -18,7 +18,8 @@ import { TimePicker } from '../ui/TimePicker'
 import { TopBar } from '../ui/TopBar'
 import { Breeze, useFirstTime } from './Breeze'
 import { VisitInvoices } from './InvoicePage'
-import { Contact, Legal, Track } from './Shell'
+import { Legal } from './Privacy'
+import { Contact, Track } from './Shell'
 
 /** One time of a visit. The leaf is an outline until both sides agree. `from` is how it looked before, and the new look rises over it. */
 function When({ slot, look, from, note }: { slot: Slot; look: DayLook; from?: DayLook; note?: ReactNode }) {

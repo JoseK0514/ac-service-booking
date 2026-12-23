@@ -21,7 +21,7 @@ Prices, services, visit lengths, reply times and contact numbers are settings. N
 
 Price rules:
 
-- **Empty price:** the customer sees "Le confirmamos el costo antes de la visita." Never show $0 or "Gratis" because a field is blank.
+- **Empty price:** the customer sees "El precio se determina según la cotización." Never show $0 or "Gratis" because a field is blank.
 - **Free:** shown only when the owner chooses it. It must mean no charge under any condition.
 - **Where it appears:** the service card, the review step, the visit page and the prepared WhatsApp messages. All of them read the same setting.
 - **Price changes:** each request keeps the price the customer saw when sending it. A new price applies to new requests only.
@@ -121,7 +121,7 @@ An exported calendar feed won't stop customers from booking over his personal ap
 - **Photos:** shrink them on the phone before upload, keep the unit label readable and remove hidden location data. A failed photo never affects the request.
 - **Phone numbers:** save every number in one format, +1 and ten digits, so the limit on open requests can't be avoided with spaces or dashes.
 - **Spam:** use a hidden trap field and request limits first. Add a challenge only if spam gets through. Proposed limits: 5 new requests an hour and 12 a day from one connection, 12 an hour and 30 a day in total. Past that, ask the customer to call.
-- **Urgent help:** if the owner offers repairs, show "¿Emergencia o unidad botando agua? Llame o escriba por WhatsApp." State the hours someone answers.
+- **Urgent help:** if the owner offers repairs, show "¿Emergencia o unidad botando agua? Llame o escriba por WhatsApp." Show hours only when the owner types them in **Ajustes**.
 
 ## 6. The day of the visit
 

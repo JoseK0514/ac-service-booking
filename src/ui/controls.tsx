@@ -130,8 +130,8 @@ export const Status = ({ tone = 'plain', children }: { tone?: Tone; children: Re
 
 let openSheets = 0
 
-/** Bottom sheet on phones, centered window on larger screens. */
-export function Sheet({ title, onClose, children, footer }: { title: string; onClose: () => void; children: ReactNode; footer?: ReactNode }) {
+/** Bottom sheet on phones, centered window on larger screens. With `rise` it slides all the way up from the edge of a phone. */
+export function Sheet({ title, onClose, children, footer, rise }: { title: string; onClose: () => void; children: ReactNode; footer?: ReactNode; rise?: boolean }) {
   const ref = useRef<HTMLDialogElement>(null)
   const id = useId()
   const { tx } = useLang()
@@ -156,7 +156,7 @@ export function Sheet({ title, onClose, children, footer }: { title: string; onC
     if (!dialog.contains(document.activeElement)) dialog.querySelector('h2')!.focus()
   }, [title])
   return (
-    <dialog ref={ref} className="sheet" aria-labelledby={id} onCancel={(e) => { e.preventDefault(); e.stopPropagation(); onClose() }} onClick={(e) => e.target === ref.current && onClose()}>
+    <dialog ref={ref} className={rise ? 'sheet rise' : 'sheet'} aria-labelledby={id} onCancel={(e) => { e.preventDefault(); e.stopPropagation(); onClose() }} onClick={(e) => e.target === ref.current && onClose()}>
       <div className="flex max-h-[92dvh] flex-col">
         <header className="flex items-center justify-between gap-3 border-b border-line py-2 pl-5 pr-2">
           <h2 id={id} tabIndex={-1} className="min-w-0 first-letter:uppercase">{title}</h2>

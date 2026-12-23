@@ -13,7 +13,7 @@ export function leave(dialog: HTMLDialogElement) {
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
     const { width, height } = dialog.getBoundingClientRect()
     const copy = document.createElement('div')
-    copy.className = 'sheet leaving'
+    copy.className = `${dialog.className} leaving`
     copy.style.cssText = `width: ${width}px; height: ${height}px`
     copy.append(...dialog.cloneNode(true).childNodes)
     // A copy has the marks of the page, not what was typed, chosen or scrolled.
@@ -33,7 +33,7 @@ export function leave(dialog: HTMLDialogElement) {
     copy.showPopover()
     was.forEach((from, i) => { if (from.scrollTop) copy.querySelectorAll('*')[i].scrollTop = from.scrollTop })
     picture = copy
-    setTimeout(() => { copy.remove(); if (picture === copy) picture = null }, 160)
+    setTimeout(() => { copy.remove(); if (picture === copy) picture = null }, dialog.classList.contains('rise') ? 200 : 160)
   }
   // Gives the focus back to the button that opened it.
   dialog.close()

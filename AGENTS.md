@@ -11,7 +11,7 @@ Use the development branch of JoseK0514/ac-service-booking for this project.
 The current design is the React app in src/. Customer and owner screens save to Postgres through server/. npm run demo opens both with example data and no server.
 outputs/Alero-AC.html is the first prototype, kept for comparison. The PDF plan and design review predate both.
 Customers get only what customerView in src/domain/customer.ts returns. Test any new field for leaks in server/api.check.ts.
-A private test site runs at jrclimate.com on Vercel with the Neon development database. It sends real emails to the owner. See README.md.
+A test site runs at jrclimate.com on Vercel with the Neon development database. Anyone can open it, so treat what people send there as real. It sends real emails to the owner. See README.md.
 The owner signs in with a passkey or a one-time link (server/auth.ts). Check the session before reading anything for the owner.
 Each owner change is a named action in src/domain/owner.ts, checked in server/input.ts. Test it in server/owner.check.ts.
 A customer change that the owner must hear about is an alert in src/domain/alerts.ts. Emails never carry contact details. Test in server/alerts.check.ts.
@@ -53,9 +53,10 @@ Take colors, sizes, corners and shadows from the tokens in src/styles.css. Use i
 Every control in a customer step fills the same column. The main button (Action) stays in view and is never cut.
 Jose rejects generic or templated UI. No yellow or tinted alert boxes, gradients or pills. Write a notice as a plain sentence.
 Show the phone number itself on the call button.
-The privacy link always reads "Política de privacidad" / "Privacy policy". It stays a small line at the bottom of the page (Legal in src/customer/Shell.tsx).
+The privacy link always reads "Política de privacidad" / "Privacy policy". It stays a small line at the bottom of the page (Legal in src/customer/Privacy.tsx) and opens a panel that slides up from the bottom. #privacidad shows the same text as a page.
 Every wait shows itself. A Button whose onClick returns a promise shows the thin moving line and ignores more taps; a form's button takes `busy`. Loading pages use the outlines in src/ui/Loading.tsx. Update them when a page's layout changes.
 Motion stays under 0.3 seconds, with one exception that Jose asked for: the air that crosses the card once when a request is received or a visit is confirmed (src/customer/Breeze.tsx). It never delays the words. Snowflakes and a solid date only mean confirmed. All motion stops when the phone asks for less motion. Never put `enter` around the fixed main button.
+Jose also removed the line under "¿Qué necesita?", the promise to confirm the cost and the example emergency hours. A blank price reads "El precio se determina según la cotización".
 Jose removed the towns and veteran lines from the first page. Do not add them back. The logo already says veteran owned.
 The owner has no service towns and no hours or prices by town. The early prototype made those up. The town is only part of the address, in step 3. Do not build a rule on an example value before the owner confirms it.
 Use service names the owner verifies. The sample mark, hours and installation photo are illustrative.

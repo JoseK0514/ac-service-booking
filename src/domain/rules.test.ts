@@ -48,7 +48,7 @@ describe('prices', () => {
   it('never shows zero or free for a blank price', () => {
     for (const [priceType, amount] of [[null, null], ['fixed', null], ['fixed', 0], ['perUnit', null]] as const) {
       const text = priceText(priceFor({ ...service(), priceType, amount }, 1), 'es')
-      expect(text.main).toBe('Le confirmamos el costo antes de la visita.')
+      expect(text.main).toBe('Precio según la cotización')
       expect(JSON.stringify(text)).not.toMatch(/Gratis|\$/)
     }
   })

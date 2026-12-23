@@ -29,7 +29,7 @@ const service = (id: string, es: [string, string], en: [string, string], rest: P
 export const defaultSettings = (): Settings => ({
   phone: '+17875550100',
   license: '',
-  urgentHours: '8 AM – 5 PM',
+  urgentHours: '',
   replyBefore: 16 * 60,
   replyBy: 19 * 60,
   replyNextDay: 12 * 60,

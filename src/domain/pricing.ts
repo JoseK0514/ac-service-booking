@@ -29,7 +29,7 @@ export const dollars = (amount: number) => amount.toLocaleString('en-US', { styl
 /** The only place that turns a price into words. Every screen and message uses it. */
 export function priceText(price: Price, lang: Lang): { main: string; notes: string[] } {
   const es = lang === 'es'
-  if (!hasPrice(price)) return { main: es ? 'Le confirmamos el costo antes de la visita.' : 'We confirm the cost before the visit.', notes: [] }
+  if (!hasPrice(price)) return { main: es ? 'Precio según la cotización' : 'Price based on the quote', notes: [] }
 
   const notes: string[] = []
   const covers = price.covers[lang].trim()

@@ -2,7 +2,7 @@
 
 Customers request an AC visit in Spanish or English. The owner confirms requests, plans the week and sets his own prices.
 
-Both sides save to one database through a server. The owner signs in with Face ID, a fingerprint or a one-time link. A private test site runs on Vercel. The server emails the owner when a customer asks for something. It sends no messages to customers.
+Both sides save to one database through a server. The owner signs in with Face ID, a fingerprint or a one-time link. A test site runs on Vercel. The server emails the owner when a customer asks for something. It sends no messages to customers.
 
 ## Run it
 
@@ -139,7 +139,7 @@ Before real customers use the site, move the project to an organization for this
 
 ## Test site
 
-The Vercel project is `ac-service-booking`. Each push to the development branch updates [the test site](https://jrclimate.com). Every address asks for a Vercel sign-in with access to the team.
+The Vercel project is `ac-service-booking`. Each push to the development branch updates [the test site](https://jrclimate.com). Jose opened jrclimate.com to everyone on 23 December 2026, before launch. The other addresses still ask for a Vercel sign-in. To close it again, set Vercel Authentication to all deployments.
 
 - `api/` starts the server on Vercel. `vercel.json` sends every sign-in address to `api/auth.ts`.
 - jrclimate.com is registered at GoDaddy and uses Vercel's nameservers, so its records are edited in Vercel. It is linked to the development branch. At launch, link it to the production site and add `www`.

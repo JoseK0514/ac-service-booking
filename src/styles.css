@@ -193,6 +193,14 @@ select.field { appearance: none; padding-right: 2.75rem; background: #fff url("d
 @keyframes leave { to { transform: translateY(16px); opacity: 0; } }
 @keyframes shade { to { background: rgb(11 13 16 / 0); } }
 
+/* On a phone this one slides the whole way, like a drawer. */
+@media (width < 48rem) {
+  .sheet.rise { transition: transform 280ms cubic-bezier(0.32, 0.72, 0, 1); }
+  .sheet.rise.leaving { inset: auto 0 0; animation: sink 200ms cubic-bezier(0.32, 0, 0.67, 0) forwards; }
+  @starting-style { .sheet.rise[open] { transform: translateY(100%); opacity: 1; } }
+}
+@keyframes sink { to { transform: translateY(100%); } }
+
 /* The message at the top: the brand bar comes back and speaks. */
 .message { opacity: 0; translate: 0 -100%; transition: opacity 180ms var(--ease-snap), translate 180ms var(--ease-snap), display 180ms allow-discrete, overlay 180ms allow-discrete; }
 .message:popover-open { opacity: 1; translate: 0; }

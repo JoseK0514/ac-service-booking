@@ -27,7 +27,7 @@ export function SettingsPage() {
     <div className="space-y-12">
       <section>
         <h1 tabIndex={-1}>{tx('Servicios y precios', 'Services and prices')}</h1>
-        <p className="mt-1.5 mb-4 max-w-[60ch] text-soft">{tx('Tú pones los precios. Si uno está en blanco, el cliente ve que le confirmas el costo antes de la visita.', 'You set the prices. If one is blank, customers see that you confirm the cost before the visit.')}</p>
+        <p className="mt-1.5 mb-4 max-w-[60ch] text-soft">{tx('Tú pones los precios. Si uno está en blanco, el cliente ve que se determina según la cotización.', 'You set the prices. If one is blank, customers see that it depends on the quote.')}</p>
         {services.length === 0 && <p className="font-medium">{tx('No hay servicios. Los clientes no pueden pedir una visita.', 'There are no services. Customers can’t request a visit.')}</p>}
         {services.length > 0 && <ul className="card divide-y divide-line overflow-clip">
           {services.map((s) => {

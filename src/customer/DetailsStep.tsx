@@ -7,7 +7,8 @@ import { useStore } from '../store'
 import { Action, Check, Choices, Field, PhoneField } from '../ui/controls'
 import { floors } from '../ui/labels'
 import { TownField } from '../ui/TownField'
-import { PrivacyLink, Step, Trap } from './Shell'
+import { PrivacyLink } from './Privacy'
+import { Step, Trap } from './Shell'
 
 export function DetailsStep() {
   const { tx, pick } = useLang()

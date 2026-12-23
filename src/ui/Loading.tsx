@@ -40,7 +40,6 @@ export function CustomerLoading({ kind }: { kind: 'start' | 'step' | 'visit' }) 
         <main className="mx-auto grid max-w-[60rem] grid-cols-[minmax(0,1fr)] gap-x-12 px-4 pt-6 pb-10 sm:pt-10 lg:grid-cols-[minmax(0,1fr)_18rem]">
           <div>
             <h1>{tx('¿Qué necesita?', 'What do you need?')}</h1>
-            <p className="mt-1.5 text-soft">{tx('Escoja el servicio y la hora. Le contestamos para confirmar.', 'Choose a service and a time. We reply to confirm.')}</p>
           </div>
           <div className="late mt-4 grid grid-cols-2 gap-2 self-start lg:card lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mt-0 lg:grid-cols-1 lg:p-5"><Bone className="h-12" /><Bone className="h-12" /></div>
           <div className="late mt-6 space-y-3">

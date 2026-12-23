@@ -9,7 +9,8 @@ import { Action, Button, Fact, Facts } from '../ui/controls'
 import { DayTile } from '../ui/DayTile'
 import { floors, unitCount, unitTypes } from '../ui/labels'
 import { PriceTag } from '../ui/PriceTag'
-import { CallInstead, PrivacyLink, Step } from './Shell'
+import { PrivacyLink } from './Privacy'
+import { CallInstead, Step } from './Shell'
 
 export function Review() {
   const { tx, lang, pick } = useLang()

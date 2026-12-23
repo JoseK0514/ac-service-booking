@@ -5,7 +5,8 @@ import { replace } from '../router'
 import { useStore } from '../store'
 import { Action, Choices, Field, PhoneField } from '../ui/controls'
 import { TopBar } from '../ui/TopBar'
-import { CallInstead, PrivacyLink, Trap } from './Shell'
+import { PrivacyLink } from './Privacy'
+import { CallInstead, Trap } from './Shell'
 
 export function Call() {
   const { tx, lang, pick } = useLang()

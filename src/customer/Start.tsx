@@ -1,7 +1,7 @@
 import { useId, useState } from 'react'
 import logo from '../assets/logo-full.webp'
 import { showPhone } from '../domain/contact'
-import { hasPrice, priceFor, priceText } from '../domain/pricing'
+import { hasPrice, priceFor } from '../domain/pricing'
 import { useLang } from '../lang'
 import { go } from '../router'
 import { useStore } from '../store'
@@ -10,18 +10,19 @@ import { unitCount, unitTypes } from '../ui/labels'
 import { PriceTag } from '../ui/PriceTag'
 import { ServiceArt } from '../ui/ServiceArt'
 import { TopBar } from '../ui/TopBar'
-import { Contact, Legal } from './Shell'
+import { Legal } from './Privacy'
+import { Contact } from './Shell'
 
 export function Start() {
-  const { tx, pick, lang } = useLang()
+  const { tx, pick } = useLang()
   const { state, draft, setDraft } = useStore()
   const [error, setError] = useState(false)
   const name = useId()
   const { services, license, urgentHours, phone } = state.settings
   const shown = services.filter((s) => s.on)
   const chosen = shown.find((s) => s.id === draft.service)
-  const somePrices = shown.some((s) => hasPrice(priceFor(s, 1)))
-  const unpriced = shown.find((s) => !hasPrice(priceFor(s, 1)))
+
+  const priced = shown.filter((s) => hasPrice(priceFor(s, 1))).length
 
   const next = () => {
     if (!chosen) {
@@ -40,7 +41,6 @@ export function Start() {
       <main className="mx-auto grid max-w-[60rem] grid-cols-[minmax(0,1fr)] gap-x-12 px-4 pt-6 pb-10 sm:pt-10 lg:min-h-[calc(100dvh-4rem)] lg:grid-cols-[minmax(0,1fr)_18rem] lg:grid-rows-[auto_1fr]">
         <div className="enter">
           <h1 id={`${name}t`} tabIndex={-1}>{tx('¿Qué necesita?', 'What do you need?')}</h1>
-          <p className="mt-1.5 text-soft">{tx('Escoja el servicio y la hora. Le contestamos para confirmar.', 'Choose a service and a time. We reply to confirm.')}</p>
         </div>
 
         <section aria-label={tx('Llámenos o escríbanos', 'Call or message us')} className="enter mt-4 self-start lg:card lg:sticky lg:top-6 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mt-0 lg:p-5">
@@ -82,7 +82,7 @@ export function Start() {
             })}
           </div>
           {error && !chosen && <p id={`${name}e`} role="alert" className="pt-3 font-medium text-bad">{tx('Escoja un servicio para continuar.', 'Choose a service to continue.')}</p>}
-          {unpriced && <p className="pt-4 text-label text-soft">{somePrices ? tx('Si un servicio no muestra precio, le confirmamos el costo antes de la visita.', 'If a service shows no price, we confirm the cost before the visit.') : priceText(priceFor(unpriced, 1), lang).main}</p>}
+          {priced < shown.length && <p className="pt-4 text-label text-soft">{priced ? tx('Si un servicio no muestra precio, se determina según la cotización.', 'If a service shows no price, it depends on the quote.') : tx('El precio se determina según la cotización.', 'The price depends on the quote.')}</p>}
           {shown.length > 0 && <Action onClick={next}>{tx('Escoger día y hora', 'Choose a day and time')}</Action>}
         </div>
       </main>
