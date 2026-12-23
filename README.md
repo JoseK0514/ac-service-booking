@@ -139,7 +139,7 @@ Before real customers use the site, move the project to an organization for this
 
 ## Test site
 
-The Vercel project is `ac-service-booking`. Each push to the development branch updates [the test site](https://jrclimate.com). Jose opened jrclimate.com to everyone on 23 December 2026, before launch. The other addresses still ask for a Vercel sign-in. To close it again, set Vercel Authentication to all deployments.
+The Vercel project is `ac-service-booking`. Each push to the development branch updates [the test site](https://jrclimate.com). Jose opened jrclimate.com to everyone on 23 December 2026, before launch. The other addresses still ask for a Vercel sign-in. The opening is a Deployment Protection Exception for that one domain. Remove it in the project's Deployment Protection settings to close the site again.
 
 - `api/` starts the server on Vercel. `vercel.json` sends every sign-in address to `api/auth.ts`.
 - jrclimate.com is registered at GoDaddy and uses Vercel's nameservers, so its records are edited in Vercel. It is linked to the development branch. At launch, link it to the production site and add `www`.
