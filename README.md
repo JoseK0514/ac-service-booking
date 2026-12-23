@@ -93,7 +93,7 @@ Prices are not in the code. The owner enters them in **Ajustes**, and every scre
 
 ## Customer details and privacy
 
-- `#privacidad` tells customers what the site keeps, who sees it and how to have it erased. Puerto Rico's Ley 39-2012 requires a notice and fines one that does not match what the site does. The first text was approved on 23 December 2026. The lines about invoices were added the same day and still need approval. When you change what the site stores or shares, change `src/customer/Privacy.tsx` too, have it approved again and update its date.
+- `#privacidad` tells customers what the site keeps, who sees it and how to have it erased. Puerto Rico's Ley 39-2012 requires a notice and fines one that does not match what the site does. The text, including the lines about invoices, was approved on 23 December 2026. When you change what the site stores or shares, change `src/customer/Privacy.tsx` too, have it approved again and update its date.
 - The owner can erase a customer from any closed job. The service, town, date, price and quote stay, and so do invoices and payments without the name. A customer with an unpaid invoice cannot be erased until the owner records the payment or voids it.
 - After the time chosen in **Ajustes**, old customers are erased the next time anyone opens the site. The rules are in `src/domain/privacy.ts`.
 
