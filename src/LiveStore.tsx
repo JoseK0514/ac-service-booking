@@ -7,6 +7,7 @@ import { useLive } from './live'
 import { visitCode } from './router'
 import { newDraft, StoreContext, useMessage, useProblem, type Draft, type Outcome, type Store } from './store'
 import { Button } from './ui/controls'
+import { CustomerLoading } from './ui/Loading'
 import { TopBar } from './ui/TopBar'
 import { remember } from './ui/Photo'
 
@@ -84,13 +85,8 @@ export function LiveStore({ route, children }: { route: string; children: ReactN
   )
 
   if (value && (!code || code === loaded)) return <StoreContext value={value}>{children}</StoreContext>
-  return (
-    <Plain>
-      {failure ? (
-        <NoSignal retry={() => { setFailure(null); void refresh() }}>{tx('No pudimos abrir la página. Revise su señal.', 'We could not open the page. Check your signal.')}</NoSignal>
-      ) : <p role="status" className="text-soft">{tx('Buscando las horas disponibles', 'Looking for open times')}</p>}
-    </Plain>
-  )
+  if (!failure) return <CustomerLoading kind={code ? 'visit' : ['hora', 'datos', 'revisar', 'llamada', 'privacidad'].includes(route) ? 'step' : 'start'} />
+  return <Plain><NoSignal retry={() => { setFailure(null); void refresh() }}>{tx('No pudimos abrir la página. Revise su señal.', 'We could not open the page. Check your signal.')}</NoSignal></Plain>
 }
 
 /** For when there is no data to show. */

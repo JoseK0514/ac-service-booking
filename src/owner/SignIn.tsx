@@ -37,25 +37,28 @@ export function SignIn({ onDone }: { onDone: () => void }) {
   const { tx } = useLang()
   const explain = useAnswer()
   const [email, setEmail] = useState('')
-  const [busy, setBusy] = useState(false)
+  const [busy, setBusy] = useState<'device' | 'link' | null>(null)
   const [device, setDevice] = useState<Answer | null>(null)
   const [link, setLink] = useState<Answer | null>(null)
+  // One way in at a time. The other button keeps its look and does nothing meanwhile.
   const enter = async () => {
-    setBusy(true)
+    if (busy) return
+    setBusy('device')
     const answer = await enterWithDevice()
-    setBusy(false)
+    setBusy(null)
     setDevice(answer)
     if (answer === 'ok') onDone()
   }
   const send = async () => {
-    setBusy(true)
+    if (busy) return
+    setBusy('link')
     setLink(await sendLink(email.trim()))
-    setBusy(false)
+    setBusy(null)
   }
   return (
     <Door title={tx('Entra a tu agenda', 'Open your schedule')}>
       <p className="mt-1.5 mb-5 text-frost">{tx('Solo para el dueño del negocio.', 'For the business owner only.')}</p>
-      <Button className="w-full" disabled={busy} onClick={enter}>{tx('Entrar con Face ID o huella', 'Sign in with Face ID or fingerprint')}</Button>
+      <Button className="w-full" doing={tx('Entrando', 'Signing in')} onClick={enter}>{tx('Entrar con Face ID o huella', 'Sign in with Face ID or fingerprint')}</Button>
       <Problem>{explain(device, tx('No se pudo entrar así. Pide un enlace por correo.', 'That didn’t work. Ask for a link by email.'))}</Problem>
       <section className="mt-6 border-t border-white/10 pt-5">
         <h2 className="text-title">{tx('¿Es tu primera vez en este equipo?', 'First time on this device?')}</h2>
@@ -64,7 +67,7 @@ export function SignIn({ onDone }: { onDone: () => void }) {
         ) : (
           <form className="mt-3 space-y-3" onSubmit={(e) => { e.preventDefault(); void send() }}>
             <Field label={tx('Tu correo', 'Your email')} type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
-            <Button look="secondary" className="w-full" type="submit" disabled={busy}>{tx('Enviarme un enlace', 'Send me a link')}</Button>
+            <Button look="secondary" className="w-full" type="submit" busy={busy === 'link'} doing={tx('Enviando', 'Sending')}>{tx('Enviarme un enlace', 'Send me a link')}</Button>
             <Problem>{explain(link, tx('Revisa el correo.', 'Check the email address.'))}</Problem>
           </form>
         )}
@@ -78,11 +81,8 @@ export function OpenLink({ token, onDone, onRetry }: { token: string; onDone: ()
   const { tx } = useLang()
   const explain = useAnswer()
   const [answer, setAnswer] = useState<Answer | null>(null)
-  const [busy, setBusy] = useState(false)
   const enter = async () => {
-    setBusy(true)
     const result = await openLink(token)
-    setBusy(false)
     setAnswer(result)
     if (result === 'ok') onDone()
   }
@@ -90,7 +90,7 @@ export function OpenLink({ token, onDone, onRetry }: { token: string; onDone: ()
     <Door title={tx('Entra a tu agenda', 'Open your schedule')}>
       <Problem>{explain(answer, tx('Este enlace ya se usó o venció.', 'This link was used or has expired.'))}</Problem>
       <div className="mt-5 *:w-full">
-        {answer === 'refused' ? <Button onClick={onRetry}>{tx('Pedir otro enlace', 'Ask for another link')}</Button> : <Button disabled={busy} onClick={enter}>{tx('Entrar', 'Sign in')}</Button>}
+        {answer === 'refused' ? <Button onClick={onRetry}>{tx('Pedir otro enlace', 'Ask for another link')}</Button> : <Button doing={tx('Entrando', 'Signing in')} onClick={enter}>{tx('Entrar', 'Sign in')}</Button>}
       </div>
     </Door>
   )
@@ -101,11 +101,8 @@ export function SaveDevice({ onDone }: { onDone: () => void }) {
   const { tx } = useLang()
   const explain = useAnswer()
   const [answer, setAnswer] = useState<Answer | null>(null)
-  const [busy, setBusy] = useState(false)
   const save = async () => {
-    setBusy(true)
     const result = await saveDevice()
-    setBusy(false)
     setAnswer(result)
     if (result === 'ok') onDone()
   }
@@ -113,7 +110,7 @@ export function SaveDevice({ onDone }: { onDone: () => void }) {
     <Door title={tx('Guarda este equipo', 'Save this device')}>
       <p className="mt-1.5 mb-5 text-frost">{tx('La próxima vez entras con Face ID o huella, sin esperar un correo.', 'Next time you sign in with Face ID or fingerprint, without waiting for an email.')}</p>
       <div className="flex flex-wrap gap-2">
-        <Button disabled={busy} onClick={save}>{tx('Guardar este equipo', 'Save this device')}</Button>
+        <Button doing={tx('Guardando', 'Saving')} onClick={save}>{tx('Guardar este equipo', 'Save this device')}</Button>
         <Button look="secondary" onClick={onDone}>{tx('Ahora no', 'Not now')}</Button>
       </div>
       <Problem>{explain(answer, tx('No se guardó. Inténtalo otra vez o déjalo para después en Ajustes.', 'Not saved. Try again, or do it later in Settings.'))}</Problem>

@@ -28,10 +28,10 @@ export function Call() {
     <>
       <TopBar back={service ? 'hora' : 'inicio'} />
       <main className="mx-auto max-w-[37.5rem] px-4 pt-6 pb-32 sm:pt-10">
-        <h1 tabIndex={-1}>{tx('Le llamamos', 'We’ll call you')}</h1>
-        <p className="mt-1.5 mb-6 text-soft">{service && <><strong className="font-semibold text-ink">{pick(service.name)}.</strong> </>}{tx('Buscamos una hora con usted. La llamada no reserva una visita.', 'We will find a time with you. The call does not reserve a visit.')}</p>
+        <h1 tabIndex={-1} className="enter">{tx('Le llamamos', 'We’ll call you')}</h1>
+        <p className="enter mt-1.5 mb-6 text-soft">{service && <><strong className="font-semibold text-ink">{pick(service.name)}.</strong> </>}{tx('Buscamos una hora con usted. La llamada no reserva una visita.', 'We will find a time with you. The call does not reserve a visit.')}</p>
         <form noValidate className="space-y-6" onSubmit={(e) => { e.preventDefault(); send() }}>
-          <div className="space-y-4">
+          <div className="enter space-y-4">
           <Field label={tx('Nombre', 'Name')} autoComplete="name" value={d.name} onChange={(e) => setDraft({ details: { ...d, name: e.target.value } })} error={tried && !d.name.trim() ? tx('Escriba su nombre.', 'Enter your name.') : ''} />
           <PhoneField label={tx('Teléfono', 'Phone')} autoComplete="tel" value={d.phone} onValue={(phone) => setDraft({ details: { ...d, phone } })} error={tried && !normalizePhone(d.phone) ? tx('Escriba un teléfono de 10 números, como 787-555-0100.', 'Enter a 10-digit phone number, such as 787-555-0100.') : ''} />
           </div>
@@ -39,7 +39,7 @@ export function Call() {
           <Trap />
           <PrivacyLink />
           {refused && <CallInstead />}
-          <Action type="submit" aria-busy={sending}>{sending ? tx('Enviando', 'Sending') : tx('Pedir la llamada', 'Request the call')}</Action>
+          <Action type="submit" busy={sending} doing={tx('Enviando', 'Sending')}>{tx('Pedir la llamada', 'Request the call')}</Action>
         </form>
       </main>
     </>

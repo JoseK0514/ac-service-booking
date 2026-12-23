@@ -42,7 +42,7 @@ export function Owner({ route }: { route: string }) {
           </Fragment>
         ))}
       </nav>
-      <main className={`mx-auto w-full px-4 pt-6 pb-28 md:px-8 md:pt-10 md:pb-16 ${route === 'semana' ? 'max-w-7xl' : 'max-w-3xl'}`}>
+      <main key={route} className={`enter mx-auto w-full px-4 pt-6 pb-28 md:px-8 md:pt-10 md:pb-16 ${route === 'semana' ? 'max-w-7xl' : 'max-w-3xl'}`}>
         {route === 'hoy' && <Today onOpen={setOpen} />}
         {route === 'semana' && <Week onOpen={setOpen} />}
         {route === 'trabajos' && <Jobs onOpen={setOpen} />}

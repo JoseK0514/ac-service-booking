@@ -1,7 +1,8 @@
-import { useEffect, useId, useRef, type ComponentProps, type ReactNode } from 'react'
+import { useId, useLayoutEffect, useRef, useState, type ComponentProps, type MouseEvent, type ReactNode } from 'react'
 import { typePhone } from '../domain/contact'
 import { useLang } from '../lang'
 import { Icon, type IconName } from './Icon'
+import { leave, settleIn } from './leave'
 
 const looks = {
   primary: 'min-h-12 rounded-control bg-blue px-5 font-semibold text-white hover:bg-blue-deep disabled:bg-line disabled:text-soft',
@@ -9,6 +10,8 @@ const looks = {
   /** A link among other things. Never the way forward. */
   quiet: 'min-h-11 rounded-control font-medium text-blue underline-offset-4 hover:underline',
   danger: 'min-h-12 rounded-control bg-bad px-5 font-semibold text-white hover:bg-bad-deep',
+  /** Sits on the corner of a picture. */
+  corner: 'size-11 rounded-control bg-night text-white',
   /** A quiet action that takes something away. */
   remove: 'min-h-11 rounded-control font-medium text-bad underline-offset-4 hover:underline',
 }
@@ -16,18 +19,36 @@ interface Look { look?: keyof typeof looks; icon?: IconName }
 const shape = (look: keyof typeof looks, extra = '') =>
   `press inline-flex min-w-11 items-center justify-center gap-2 py-2 text-center leading-tight disabled:cursor-not-allowed ${looks[look]} ${extra}`
 
-export const Button = ({ look = 'primary', icon, className, children, ...rest }: ComponentProps<'button'> & Look) => (
-  <button type="button" {...rest} className={shape(look, className)}>{icon && <Icon name={icon} />}{children}</button>
-)
+/** `busy` is for a form. A click that returns a promise needs nothing: the button waits for it. `doing` replaces the words meanwhile. */
+interface Wait { busy?: boolean; doing?: string }
+
+/** While its work is on the way, the button shows it and ignores more taps. It keeps its size and the focus. */
+export function Button({ look = 'primary', icon, className = '', busy, doing, onClick, children, ...rest }: ComponentProps<'button'> & Look & Wait) {
+  const [waiting, setWaiting] = useState(false)
+  const on = busy || waiting
+  const click = async (e: MouseEvent<HTMLButtonElement>) => {
+    if (on) return e.preventDefault()
+    const work: unknown = onClick?.(e)
+    if (!(work instanceof Promise)) return
+    setWaiting(true)
+    try { await work } finally { setWaiting(false) }
+  }
+  return (
+    <button type="button" {...rest} onClick={click} aria-busy={on || undefined} className={shape(look, `${className} ${on ? 'working cursor-progress!' : ''}`)}>
+      {icon && <Icon name={icon} />}
+      {on && doing ? <span className="grid *:[grid-area:1/1]"><span className="invisible">{children}</span><span>{doing}</span></span> : children}
+    </button>
+  )
+}
 export const LinkButton = ({ look = 'secondary', icon, className, children, ...rest }: ComponentProps<'a'> & Look) => (
   <a {...rest} {...(rest.href?.startsWith('http') ? { target: '_blank', rel: 'noreferrer' } : {})} className={shape(look, className)}>{icon && <Icon name={icon} />}{children}</a>
 )
 
 /** The main step on a customer page. It stays in reach at the bottom of the window, and the page passes under it. The note is what they must know before they press. */
-export const Action = ({ children, note, ...rest }: ComponentProps<'button'> & { note?: ReactNode }) => (
+export const Action = ({ note, ...rest }: ComponentProps<'button'> & Wait & { note?: ReactNode }) => (
   <div className="fixed inset-x-0 bottom-0 z-10 tight:static! tight:mt-6 tight:border-0 tight:bg-transparent tight:px-0 border-t border-ink/8 bg-white/90 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-lg sm:sticky sm:mt-2 sm:border-0 sm:bg-canvas sm:px-0 sm:py-5 sm:backdrop-blur-none sm:before:pointer-events-none sm:before:absolute sm:before:inset-x-0 sm:before:bottom-full sm:before:h-6 sm:before:bg-linear-to-t sm:before:from-canvas sm:before:to-transparent">
     {note && <p className="mb-3 flex gap-2.5 text-label sm:mb-4 sm:text-body"><Icon name="day" className="mt-px size-5 text-blue sm:mt-0.5" /><span>{note}</span></p>}
-    <button type="button" {...rest} className={shape('primary', 'w-full min-h-13!')}>{children}</button>
+    <Button {...rest} className="w-full min-h-13!" />
   </div>
 )
 
@@ -105,12 +126,16 @@ export function Sheet({ title, onClose, children, footer }: { title: string; onC
   const ref = useRef<HTMLDialogElement>(null)
   const id = useId()
   const { tx } = useLang()
-  useEffect(() => {
+  useLayoutEffect(() => {
     const dialog = ref.current!
+    settleIn(dialog)
     if (!dialog.open) dialog.showModal()
     openSheets++
     document.documentElement.style.overflow = 'hidden'
-    return () => { if (--openSheets === 0) document.documentElement.style.overflow = '' }
+    return () => {
+      if (--openSheets === 0) document.documentElement.style.overflow = ''
+      leave(dialog)
+    }
   }, [])
   return (
     <dialog ref={ref} className="sheet" aria-labelledby={id} onCancel={(e) => { e.preventDefault(); e.stopPropagation(); onClose() }} onClick={(e) => e.target === ref.current && onClose()}>

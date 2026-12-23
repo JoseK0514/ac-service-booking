@@ -18,6 +18,7 @@ export function QuickAdd({ slot, onClose }: { slot?: Slot; onClose: () => void }
   const [id, setId] = useState(slot?.id ?? free[0]?.id ?? '')
   const [who, setWho] = useState('')
   const [error, setError] = useState('')
+  const [saving, setSaving] = useState(false)
   const picked = slot ?? free.find((s) => s.id === id)
   const town = (s: Slot) => state.settings.towns.find((t) => t.id === s.town)?.name
 
@@ -41,10 +42,10 @@ export function QuickAdd({ slot, onClose }: { slot?: Slot; onClose: () => void }
         </>
       )}
       {picked && (
-        <form className="mt-6 space-y-4" onSubmit={(e) => { e.preventDefault(); void submit('visit') }}>
+        <form className="mt-6 space-y-4" onSubmit={async (e) => { e.preventDefault(); setSaving(true); await submit('visit'); setSaving(false) }}>
           <Field label={tx('Nombre o teléfono', 'Name or phone')} hint={tx('Solo para una visita rápida', 'Only for a quick visit')} value={who} onChange={(e) => { setWho(e.target.value); setError('') }} error={error} />
           <div className="flex flex-wrap gap-2">
-            <Button type="submit">{tx('Visita rápida', 'Quick visit')}</Button>
+            <Button type="submit" busy={saving}>{tx('Visita rápida', 'Quick visit')}</Button>
             <Button look="secondary" icon="lock" onClick={() => submit('block')}>{tx('Bloquear', 'Block')}</Button>
           </div>
         </form>

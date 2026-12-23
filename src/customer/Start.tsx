@@ -37,12 +37,12 @@ export function Start() {
     <>
       <TopBar />
       <main className="mx-auto grid max-w-[60rem] grid-cols-[minmax(0,1fr)] gap-x-12 px-4 pt-6 pb-10 sm:pt-10 lg:min-h-[calc(100dvh-4rem)] lg:grid-cols-[minmax(0,1fr)_18rem] lg:grid-rows-[auto_1fr]">
-        <div>
+        <div className="enter">
           <h1 id={`${name}t`} tabIndex={-1}>{tx('¿Qué necesita?', 'What do you need?')}</h1>
           <p className="mt-1.5 text-soft">{tx('Escoja el servicio y la hora. Le contestamos para confirmar.', 'Choose a service and a time. We reply to confirm.')}</p>
         </div>
 
-        <section aria-label={tx('Llámenos o escríbanos', 'Call or message us')} className="mt-4 self-start lg:card lg:sticky lg:top-6 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mt-0 lg:p-5">
+        <section aria-label={tx('Llámenos o escríbanos', 'Call or message us')} className="enter mt-4 self-start lg:card lg:sticky lg:top-6 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mt-0 lg:p-5">
           {license && <p className="mb-3">{tx('Licencia', 'License')} {license}.</p>}
           <h2 className="mb-2 hidden text-label font-medium lg:block">{tx('¿Prefiere hablar con nosotros?', 'Would you rather talk to us?')}</h2>
           <Contact stacked />
@@ -50,7 +50,7 @@ export function Start() {
 
         <div className="mt-6">
           {shown.length === 0 && <p className="font-semibold">{tx('Las solicitudes en línea están cerradas. Llámenos o escríbanos por WhatsApp.', 'Online requests are closed. Call us or write on WhatsApp.')}</p>}
-          <div role="radiogroup" aria-labelledby={`${name}t`} aria-describedby={error && !chosen ? `${name}e` : undefined} className="space-y-3">
+          <div role="radiogroup" aria-labelledby={`${name}t`} aria-describedby={error && !chosen ? `${name}e` : undefined} className="enter space-y-3">
             {shown.map((s, i) => {
               const on = s.id === draft.service
               const price = priceFor(s, on ? draft.units : 1, null)

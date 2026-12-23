@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { priceFor } from '../domain/pricing'
 import { longDate, range } from '../domain/time'
 import { showPhone, whatsapp } from '../domain/contact'
@@ -11,8 +11,20 @@ import { unitCount } from '../ui/labels'
 
 /** One thin line that fills up. The words next to it say the same. */
 export const Track = ({ done, of }: { done: number; of: number }) => (
-  <div aria-hidden="true" className="h-[3px] overflow-clip rounded-full bg-line"><div className="h-full rounded-full bg-blue" style={{ width: `${(done / of) * 100}%` }} /></div>
+  <div aria-hidden="true" className="h-[3px] overflow-clip rounded-full bg-line"><div className="h-full w-full rounded-full bg-blue transition-[translate] duration-300 ease-snap" style={{ translate: `${(done / of) * 100 - 100}%` }} /></div>
 )
+
+/** Each step is a new page, so the line starts where the last one left it. */
+let reached = 1
+function StepTrack({ n }: { n: number }) {
+  const [done, setDone] = useState(reached)
+  useEffect(() => {
+    reached = n
+    const id = requestAnimationFrame(() => requestAnimationFrame(() => setDone(n)))
+    return () => cancelAnimationFrame(id)
+  }, [n])
+  return <Track done={done} of={4} />
+}
 
 /** The phone number itself, so people can read it, call it or copy it. */
 export function Contact({ stacked }: { stacked?: boolean }) {
@@ -83,9 +95,9 @@ export function Step({ n, title, back, children, action }: { n: number; title: s
       <main className={`mx-auto px-4 pt-6 pb-36 sm:pt-10 sm:pb-16 ${last ? 'max-w-[37.5rem]' : 'grid max-w-[60rem] gap-12 lg:grid-cols-[minmax(0,1fr)_18rem]'}`}>
         <div className="min-w-0">
           <p className="mb-2 text-label text-soft">{tx(`Paso ${n} de 4`, `Step ${n} of 4`)}</p>
-          <Track done={n} of={4} />
-          <h1 tabIndex={-1} className="mt-5 mb-6">{title}</h1>
-          <div className="space-y-6">{children}</div>
+          <StepTrack n={n} />
+          <h1 tabIndex={-1} className="enter mt-5 mb-6">{title}</h1>
+          <div className="enter space-y-6">{children}</div>
           {action}
         </div>
         {!last && <Summary />}

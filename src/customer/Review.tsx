@@ -46,7 +46,7 @@ export function Review() {
   const note = tx(`Es una solicitud, todavía no está confirmada. Le contestamos a más tardar ${moment(by, now, 'es')}.`, `This is a request, not confirmed yet. We reply no later than ${moment(by, now, 'en')}.`)
 
   return (
-    <Step n={4} back="datos" title={tx('Revise su solicitud', 'Review your request')} action={<Action note={note} disabled={changed} aria-busy={sending} onClick={send}>{sending ? tx('Enviando', 'Sending') : tx('Enviar solicitud', 'Send request')}</Action>}>
+    <Step n={4} back="datos" title={tx('Revise su solicitud', 'Review your request')} action={<Action note={note} disabled={changed} busy={sending} doing={tx('Enviando', 'Sending')} onClick={send}>{tx('Enviar solicitud', 'Send request')}</Action>}>
       <dl className="card divide-y divide-line px-4 sm:px-5">
         <Row label={tx('Servicio', 'Service')} to="inicio">
           <span className="font-semibold">{pick(service.name)}</span>

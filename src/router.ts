@@ -6,7 +6,10 @@ const read = () => location.hash.slice(1) || 'inicio'
 export function useRoute() {
   const [route, setRoute] = useState(read)
   useEffect(() => {
-    const change = () => setRoute(read())
+    const change = () => {
+      document.documentElement.dataset.moved = ''
+      setRoute(read())
+    }
     addEventListener('hashchange', change)
     return () => removeEventListener('hashchange', change)
   }, [])

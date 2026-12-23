@@ -100,6 +100,26 @@
   .on-dark & { @apply border-night-edge bg-night-field text-white; color-scheme: dark; }
 }
 
+/* Something is on its way: a thin line that travels along the bottom edge, like the one that shows the steps. */
+@utility working {
+  position: relative; overflow: clip;
+  &::after { content: ''; position: absolute; inset: auto 0 0; height: 3px; border-radius: 3px; background: currentColor; }
+  @media (prefers-reduced-motion: no-preference) { &::after { width: 45%; animation: travel 800ms ease-in-out infinite alternate; } }
+}
+/* Back and forth, never past the edge, so a glance always finds it. */
+@keyframes travel { from { translate: 0; } to { translate: 122.2%; } }
+
+/* The outline of something that is still loading. */
+@utility bone { border-radius: var(--radius-control); background: var(--color-line); animation: breathe 900ms ease-in-out infinite alternate; }
+@keyframes breathe { to { opacity: 0.45; } }
+/* A quick answer never flashes an outline. */
+@utility late { animation: appear 160ms 140ms backwards; }
+@keyframes appear { from { opacity: 0; } }
+
+/* A page that follows another comes in softly. The first page of a visit is simply there. Never around the fixed button: moving a parent would carry it along. */
+[data-moved] .enter { animation: enter 200ms var(--ease-snap) backwards; }
+@keyframes enter { from { opacity: 0; translate: 0 8px; } }
+
 /* One option among several. */
 @utility tile {
   @apply press relative flex min-h-12 items-center gap-3 rounded-control border border-rule bg-white px-3.5 py-2 text-left;
@@ -139,6 +159,20 @@
   .sheet[open] { transform: translateY(12px) scale(0.97); opacity: 0; }
   .sheet[open]::backdrop { background: rgb(11 13 16 / 0); }
 }
+/* One sheet took the place of another: only the contents change. */
+.sheet[data-swap], .sheet[data-swap]::backdrop { transition: none; }
+.sheet[data-swap] > div { animation: appear 160ms; }
+/* The picture of a closed sheet on its way out. */
+.sheet.leaving { inset: 0; height: fit-content; pointer-events: none; animation: leave 160ms var(--ease-snap) forwards; }
+.sheet.leaving::backdrop { animation: shade 160ms forwards; }
+@keyframes leave { to { transform: translateY(16px); opacity: 0; } }
+@keyframes shade { to { background: rgb(11 13 16 / 0); } }
+
+/* The message at the top. */
+.message { opacity: 0; translate: 0 -8px; transition: opacity 180ms var(--ease-snap), translate 180ms var(--ease-snap), display 180ms allow-discrete, overlay 180ms allow-discrete; }
+.message:popover-open { opacity: 1; translate: 0; }
+@starting-style { .message:popover-open { opacity: 0; translate: 0 -8px; } }
+
 @media (min-width: 48rem) { .sheet { margin: auto; border-radius: var(--radius-sheet); } }
 
 @media (prefers-reduced-motion: reduce) {

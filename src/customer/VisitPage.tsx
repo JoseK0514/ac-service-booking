@@ -79,7 +79,7 @@ export function VisitPage({ code }: { code: string }) {
   return (
     <>
       <TopBar />
-      <main className="mx-auto max-w-[37.5rem] space-y-8 px-4 pt-6 pb-16 sm:pt-10">
+      <main className="enter mx-auto max-w-[37.5rem] space-y-8 px-4 pt-6 pb-16 sm:pt-10">
         <div className="card p-5 sm:p-6">
           <h1 tabIndex={-1}>{pick(title)}</h1>
           <p className="mt-1.5 text-soft">{pick(text)}</p>
@@ -138,7 +138,7 @@ export function VisitPage({ code }: { code: string }) {
         <Sheet
           title={confirmed ? tx('¿Cancelar la visita?', 'Cancel the visit?') : tx('¿Retirar la solicitud?', 'Withdraw the request?')}
           onClose={() => setCanceling(false)}
-          footer={<><Button look="secondary" onClick={() => setCanceling(false)}>{tx('No, mantenerla', 'No, keep it')}</Button><Button look="danger" onClick={() => { void act({ action: 'cancel', code }); setCanceling(false) }}>{confirmed ? tx('Cancelar visita', 'Cancel visit') : tx('Retirar solicitud', 'Withdraw request')}</Button></>}
+          footer={<><Button look="secondary" onClick={() => setCanceling(false)}>{tx('No, mantenerla', 'No, keep it')}</Button><Button look="danger" onClick={async () => { await act({ action: 'cancel', code }); setCanceling(false) }}>{confirmed ? tx('Cancelar visita', 'Cancel visit') : tx('Retirar solicitud', 'Withdraw request')}</Button></>}
         >
           <p>{tx('Su hora queda disponible para otra persona.', 'Your time opens up for someone else.')}</p>
         </Sheet>
@@ -153,9 +153,11 @@ function Extras({ job }: { job: Job }) {
   const { tx } = useLang()
   const { act, addPhoto, notify } = useStore()
   const { code } = job
-  /** How many photos are still on their way. */
-  const [sending, setSending] = useState(0)
+  /** Pictures still on their way. They already stand in their place. */
+  const [coming, setComing] = useState<string[]>([])
+  const sending = coming.length
   const [pin, setPin] = useState('')
+  const [saving, setSaving] = useState(false)
   const savePin = async (value: string) => {
     const saved = await act({ action: 'edit', code, pin: value }, tx('Ubicación guardada.', 'Location saved.'))
     if (saved.ok) setPin('')
@@ -164,11 +166,13 @@ function Extras({ job }: { job: Job }) {
   const locate = () => {
     const failed = () => notify(tx('No pudimos leer la ubicación. Pegue un enlace del mapa.', 'We could not read the location. Paste a map link.'))
     if (!navigator.geolocation) return failed()
-    navigator.geolocation.getCurrentPosition((p) => savePin(`${p.coords.latitude.toFixed(6)},${p.coords.longitude.toFixed(6)}`), failed, { enableHighAccuracy: true, timeout: 10_000 })
+    // The phone may need several seconds, and the button waits for all of it.
+    return new Promise<void>((done) => navigator.geolocation.getCurrentPosition((p) => done(savePin(`${p.coords.latitude.toFixed(6)},${p.coords.longitude.toFixed(6)}`)), () => done(failed()), { enableHighAccuracy: true, timeout: 10_000 }))
   }
   const add = async (files: FileList) => {
     const chosen = [...files].slice(0, MAX_PHOTOS - job.photos.length)
-    setSending(chosen.length)
+    const looks = chosen.map((file) => URL.createObjectURL(file))
+    setComing(looks)
     for (const file of chosen) {
       let picture: Blob | null = null
       try { picture = await shrink(file) } catch { notify(tx(`No pudimos abrir ${file.name}. Su solicitud sigue igual.`, `We could not open ${file.name}. Your request is unchanged.`)) }
@@ -179,9 +183,10 @@ function Extras({ job }: { job: Job }) {
           break
         }
       }
-      setSending((n) => n - 1)
+      setComing((left) => left.slice(1))
     }
-    setSending(0)
+    setComing([])
+    for (const look of looks) URL.revokeObjectURL(look)
   }
   return (
     <section>
@@ -194,8 +199,11 @@ function Extras({ job }: { job: Job }) {
             {job.photos.map((photo, i) => (
               <div key={photo} className="relative">
                 <VisitPhoto id={photo} code={code} alt={tx(`Foto ${i + 1}`, `Photo ${i + 1}`)} className="size-24 rounded-control object-cover outline-1 -outline-offset-1 outline-black/10" />
-                <button className="absolute right-0 top-0 press grid size-11 place-items-center rounded-control bg-night text-white" aria-label={tx(`Quitar foto ${i + 1}`, `Remove photo ${i + 1}`)} onClick={() => act({ action: 'removePhoto', code, photo })}><Icon name="close" /></button>
+                <Button look="corner" className="absolute! right-0 top-0" icon="close" aria-label={tx(`Quitar foto ${i + 1}`, `Remove photo ${i + 1}`)} onClick={() => act({ action: 'removePhoto', code, photo })} />
               </div>
+            ))}
+            {coming.map((look) => (
+              <div key={look} aria-hidden="true" className="working size-24 rounded-control bg-line text-blue"><div className="size-full bg-cover bg-center opacity-50" style={{ backgroundImage: `url(${look})` }} /></div>
             ))}
             {sending === 0 && job.photos.length < MAX_PHOTOS && (
               <label className="tile">
@@ -212,10 +220,10 @@ function Extras({ job }: { job: Job }) {
             <p className="mt-1 flex flex-wrap items-center gap-x-4"><a className="inline-flex min-h-11 items-center font-medium text-blue underline-offset-4 hover:underline" href={job.pin} target="_blank" rel="noreferrer">{tx('Ver ubicación guardada', 'See saved location')}</a><Button look="quiet" onClick={() => act({ action: 'edit', code, pin: '' })}>{tx('Quitar', 'Remove')}</Button></p>
           ) : (
             <div className="mt-2 space-y-3">
-              <Button look="secondary" icon="map" onClick={locate}>{tx('Estoy en la casa, usar mi ubicación', 'I’m at the house, use my location')}</Button>
-              <form className="flex flex-wrap items-end gap-2 *:first:grow" onSubmit={(e) => { e.preventDefault(); if (pin) void savePin(pin) }}>
+              <Button look="secondary" icon="map" doing={tx('Buscando su ubicación', 'Finding your location')} onClick={locate}>{tx('Estoy en la casa, usar mi ubicación', 'I’m at the house, use my location')}</Button>
+              <form className="flex flex-wrap items-end gap-2 *:first:grow" onSubmit={async (e) => { e.preventDefault(); if (!pin) return; setSaving(true); await savePin(pin); setSaving(false) }}>
                 <Field label={tx('O pegue un enlace del mapa', 'Or paste a map link')} value={pin} onChange={(e) => setPin(e.target.value)} />
-                <Button look="secondary" type="submit">{tx('Guardar', 'Save')}</Button>
+                <Button look="secondary" type="submit" busy={saving}>{tx('Guardar', 'Save')}</Button>
               </form>
             </div>
           )}
@@ -244,7 +252,7 @@ export function ChangeTime({ code }: { code: string }) {
   return (
     <>
       <TopBar back={`visita-${job.code}`} />
-      <main className="mx-auto max-w-[37.5rem] space-y-6 px-4 pt-6 pb-16 sm:pt-10">
+      <main className="enter mx-auto max-w-[37.5rem] space-y-6 px-4 pt-6 pb-16 sm:pt-10">
         <div>
           <h1 tabIndex={-1}>{tx('Elija otra hora', 'Choose another time')}</h1>
           <p className="mt-1.5 text-soft">{job.status === 'confirmed' ? tx('Su visita actual sigue en pie hasta que aceptemos el cambio.', 'Your current visit stands until we accept the change.') : tx('Le contestamos para confirmar la hora nueva.', 'We reply to confirm the new time.')}</p>
@@ -265,7 +273,7 @@ function Missing() {
   return (
     <>
       <TopBar />
-      <main className="mx-auto max-w-[37.5rem] space-y-5 px-4 py-10">
+      <main className="enter mx-auto max-w-[37.5rem] space-y-5 px-4 py-10">
         <h1 tabIndex={-1}>{tx('No encontramos esta visita', 'We can’t find this visit')}</h1>
         <p>{tx('Revise que el enlace esté completo, o llámenos.', 'Check that the link is complete, or call us.')}</p>
         <Contact />

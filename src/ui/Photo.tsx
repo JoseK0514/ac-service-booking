@@ -11,17 +11,18 @@ export const photoLink = (id: string) => (DEMO ? id : `/api/photo?id=${id}`)
 /** A photo on the customer's page. The private code travels in a header, which an image address cannot do. */
 export function VisitPhoto({ id, code, alt, className }: { id: string; code: string; alt: string; className: string }) {
   const [src, setSrc] = useState(DEMO ? id : here.get(id))
+  const [failed, setFailed] = useState(false)
   useEffect(() => {
     if (src) return
     let open = true
     fetch(`/api/photo?id=${id}`, { headers: { 'x-visit': code } })
       .then(async (r) => {
-        if (!r.ok) return
+        if (!r.ok) return setFailed(true)
         remember(id, await r.blob())
         if (open) setSrc(here.get(id))
       })
-      .catch(() => { /* the empty square stays */ })
+      .catch(() => setFailed(true))
     return () => { open = false }
   }, [id, code, src])
-  return src ? <img src={src} alt={alt} className={className} /> : <div role="img" aria-label={alt} className={`bg-line ${className}`} />
+  return src ? <img src={src} alt={alt} className={className} /> : <div role="img" aria-label={alt} className={`${failed ? 'bg-line' : 'bone'} ${className}`} />
 }

@@ -20,6 +20,8 @@ export function JobSheet({ id, onClose }: { id: string; onClose: () => void }) {
   const { tx, lang, pick } = useLang()
   const { state, now, save } = useOwnerStore()
   const [mode, setMode] = useState<'view' | 'time' | 'edit' | 'cancel' | 'erase'>('view')
+  /** The tapped answer shows at once and goes back if it was not saved. */
+  const [quote, setQuote] = useState<QuoteResult | null>(null)
   const describe = useJobText()
   const job = state.jobs.find((j) => j.id === id)
   if (!job) return null
@@ -96,7 +98,7 @@ export function JobSheet({ id, onClose }: { id: string; onClose: () => void }) {
             <Button look="secondary" onClick={() => save({ action: 'finish', id, outcome: 'noshow' })}>{tx('Cliente no estaba', 'Not available')}</Button>
           </div>
         )}
-        {job.status === 'completed' && <Choices<QuoteResult> legend={tx('Cotización', 'Quote')} items={(Object.keys(quotes) as QuoteResult[]).map((q) => ({ value: q, label: pick(quotes[q]) }))} value={job.quote} onChange={(q) => save({ action: 'quote', id, quote: q })} />}
+        {job.status === 'completed' && <Choices<QuoteResult> legend={tx('Cotización', 'Quote')} items={(Object.keys(quotes) as QuoteResult[]).map((q) => ({ value: q, label: pick(quotes[q]) }))} value={quote ?? job.quote} onChange={async (q) => { setQuote(q); await save({ action: 'quote', id, quote: q }); setQuote(null) }} />}
 
         <dl className="divide-y divide-line border-y border-line *:py-3">
           <Row label={tx('Servicio', 'Service')}>{[text.service, job.service && `${tx('unidades', 'units')}: ${unitCount(job.units)}`, job.unitType && pick(unitTypes[job.unitType])].filter(Boolean).join(', ')}</Row>
@@ -108,7 +110,7 @@ export function JobSheet({ id, onClose }: { id: string; onClose: () => void }) {
           {job.note && <Row label={tx('Nota', 'Note')}>{job.note}</Row>}
         </dl>
         {job.photos.length > 0 && <div className="grid grid-cols-2 gap-2">{job.photos.map((photo, i) => {
-          const image = <img src={photoLink(photo)} alt={tx(`Foto ${i + 1} del cliente`, `Customer photo ${i + 1}`)} loading="lazy" className="aspect-square w-full rounded-control object-cover outline-1 -outline-offset-1 outline-black/10" />
+          const image = <img src={photoLink(photo)} alt={tx(`Foto ${i + 1} del cliente`, `Customer photo ${i + 1}`)} loading="lazy" className="aspect-square w-full rounded-control bg-line object-cover outline-1 -outline-offset-1 outline-black/10" />
           // Opens whole, to zoom in on the unit's label. A browser does not open the example's pictures alone.
           return DEMO ? <div key={photo}>{image}</div> : <a key={photo} href={photoLink(photo)} target="_blank" rel="noreferrer">{image}</a>
         })}</div>}

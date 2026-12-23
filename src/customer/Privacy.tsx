@@ -26,7 +26,7 @@ export function Privacy() {
   return (
     <>
       <TopBar back={draft.service && draft.slots.length ? 'datos' : 'inicio'} />
-      <main className="mx-auto max-w-[60ch] space-y-7 px-4 pt-6 pb-16 sm:pt-10">
+      <main className="enter mx-auto max-w-[60ch] space-y-7 px-4 pt-6 pb-16 sm:pt-10">
         <div>
           <h1 tabIndex={-1}>{tx('Sus datos', 'Your information')}</h1>
           <p className="mt-2 text-soft">{tx(`Política de privacidad de JR Climate Solutions. Vigente desde el ${longDate(SINCE, 'es')} de ${SINCE.slice(0, 4)}.`, `Privacy policy of JR Climate Solutions. In effect since ${longDate(SINCE, 'en')}, ${SINCE.slice(0, 4)}.`)}</p>
