@@ -26,6 +26,8 @@ The example charges no visit fee and lists Caguas and Carolina. Confirm the serv
 
 ## Project references
 
+- [Improvement plan](outputs/Improvement-plan.md) assesses the prototype and proposes the next steps under the JR Climate Solutions brand.
+- [Research report](reports/AC%20installer%20booking%20practices.md) gives the sources behind that plan.
 - [Product brief](PRODUCT.md) records the owner's likely workflow and open decisions.
 - [Booking rules](outputs/Booking-rules.md) describe the proposed scheduling and recovery behavior.
 - [Eight-page design plan](outputs/AC-booking-plan.pdf) shows the earlier customer and owner screens.
