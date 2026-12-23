@@ -126,6 +126,17 @@ select.field { appearance: none; padding-right: 2.75rem; background: #fff url("d
 [data-moved] .enter { animation: enter 200ms var(--ease-snap) backwards; }
 @keyframes enter { from { opacity: 0; translate: 0 8px; } }
 
+/* The good news, once: the unit turns on, its air crosses the card and the date fills. The words never wait for it. */
+.breeze .lamp { animation: appear 120ms 200ms backwards; }
+.breeze .vent { transform-box: fill-box; transform-origin: center; animation: open 280ms 280ms var(--ease-snap) backwards; }
+.breeze .air { animation: blow 1100ms cubic-bezier(0.3, 0.1, 0.2, 1) backwards; }
+.breeze .flake { animation: drift 800ms var(--ease-snap) backwards; }
+.fills { animation: fills 420ms 620ms var(--ease-snap) backwards; }
+@keyframes open { from { transform: scaleX(0); } }
+@keyframes blow { from { stroke-dashoffset: 1; opacity: 0; } 10% { opacity: 1; } }
+@keyframes drift { from { opacity: 0; transform: translate(-56px, 10px) rotate(-120deg) scale(0.5); } }
+@keyframes fills { from { clip-path: inset(100% 0 0 0); } to { clip-path: inset(0); } }
+
 /* One option among several. */
 @utility tile {
   @apply press relative flex min-h-12 items-center gap-3 rounded-control border border-rule bg-white px-3.5 py-2 text-left;

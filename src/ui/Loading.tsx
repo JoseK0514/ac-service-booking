@@ -56,7 +56,7 @@ export function CustomerLoading({ kind }: { kind: 'start' | 'step' | 'visit' }) 
       <main className="late mx-auto max-w-[37.5rem] px-4 pt-6 sm:pt-10">
         {kind === 'visit' ? (
           <>
-            <Card className="sm:p-6"><Bone className="h-8 w-72 max-w-full" /><Bone className="mt-3 h-4 w-full" /><Bone className="mt-8 h-[3px] w-full" /></Card>
+            <Card className="sm:p-6"><Bone className="mb-4 h-23.5 w-full" /><Bone className="h-8 w-72 max-w-full" /><Bone className="mt-3 h-4 w-full" /><Bone className="mt-8 h-[3px] w-full" /></Card>
             <Bone className="mt-8 h-6 w-56 max-w-full" /><Bone className="mt-2.5 h-4 w-32" />
             <Card className="mt-8 space-y-6"><div><Lines /></div><div><Lines /></div></Card>
           </>

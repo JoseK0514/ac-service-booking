@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { jobMinutes, MAX_PHOTOS } from '../domain/bookings'
 import { visitOf } from '../domain/customer'
 import { options } from '../domain/schedule'
@@ -16,15 +16,16 @@ import { shrink } from '../ui/photos'
 import { PriceTag } from '../ui/PriceTag'
 import { TimePicker } from '../ui/TimePicker'
 import { TopBar } from '../ui/TopBar'
+import { Breeze, useFirstTime } from './Breeze'
 import { VisitInvoices } from './InvoicePage'
 import { Contact, Track } from './Shell'
 
-/** One time of a visit. The leaf is an outline until both sides agree. */
-function When({ slot, look, note }: { slot: Slot; look: DayLook; note?: ReactNode }) {
+/** One time of a visit. The leaf is an outline until both sides agree. `from` is how it looked before, and the new look rises over it. */
+function When({ slot, look, from, note }: { slot: Slot; look: DayLook; from?: DayLook; note?: ReactNode }) {
   const { lang } = useLang()
   return (
     <div className="flex items-center gap-4">
-      <DayTile date={slot.date} look={look} big />
+      {from ? <span className="grid shrink-0 *:col-start-1 *:row-start-1"><DayTile date={slot.date} look={from} big /><span className="fills grid bg-white"><DayTile date={slot.date} look={look} big /></span></span> : <DayTile date={slot.date} look={look} big />}
       <p className="min-w-0"><span className="block text-h2 first-letter:uppercase">{longDate(slot.date, lang)}</span><span className="block tabular-nums">{range(slot.start, slot.end)}</span>{note && <span className="block text-soft">{note}</span>}</p>
     </div>
   )
@@ -56,12 +57,17 @@ const headings = (now: number, job: Job): { title: Text; text: Text } => {
   return map[job.status]
 }
 
-function Progress({ step }: { step: number }) {
+function Progress({ step, play }: { step: number; play: boolean }) {
   const { tx } = useLang()
+  const [done, setDone] = useState(play ? step : step + 1)
+  useEffect(() => {
+    const id = setTimeout(() => setDone(step + 1), 420)
+    return () => clearTimeout(id)
+  }, [step])
   const steps = [tx('Solicitada', 'Requested'), tx('Confirmada', 'Confirmed'), tx('Visita', 'Visit')]
   return (
     <div className="mt-6">
-      <Track done={step + 1} of={3} />
+      <Track done={done} of={3} />
       <ol className="mt-2 grid grid-cols-3 gap-1.5 text-label">
         {steps.map((label, i) => <li key={label} aria-current={i === step ? 'step' : undefined} className={`${['', 'text-center', 'text-right'][i]} ${i <= step ? 'font-semibold' : 'text-soft'}`}>{label}{i <= step && <span className="sr-only">, {tx('listo', 'done')}</span>}</li>)}
       </ol>
@@ -74,6 +80,9 @@ export function VisitPage({ code }: { code: string }) {
   const { state, now, act } = useStore()
   const [canceling, setCanceling] = useState(false)
   const job = visitOf(state, code)
+  /** The parts that move start again with each piece of news. The rest of the page keeps what the customer is typing. */
+  const news = job ? `${job.id} ${job.status} ${job.slots[0]?.id ?? ''}` : ''
+  const first = useFirstTime(news)
   if (!job) return <Missing />
 
   const { title, text } = headings(now, job)
@@ -83,21 +92,24 @@ export function VisitPage({ code }: { code: string }) {
   const ownerOffer = job.proposal?.by === 'owner' ? job.proposal : null
   const step = job.status === 'completed' ? 2 : job.status === 'confirmed' ? 1 : 0
   const confirmed = job.status === 'confirmed'
+  const good = confirmed || job.status === 'requested' || job.status === 'call'
+  const play = good && first
 
   return (
     <>
       <TopBar />
       <main className="enter mx-auto max-w-[37.5rem] space-y-8 px-4 pt-6 pb-16 sm:pt-10">
         <article className="card divide-y divide-line *:p-5 sm:*:p-6">
-          <header>
+          <header className="overflow-clip">
+            {good && <Breeze key={`air ${news}`} play={play} snow={confirmed} />}
             <h1 tabIndex={-1}>{pick(title)}</h1>
             <p className="mt-1.5 text-soft">{pick(text)}</p>
-            {(active || job.status === 'completed') && job.status !== 'call' && <Progress step={step} />}
+            {(active || job.status === 'completed') && job.status !== 'call' && <Progress key={`line ${news}`} step={step} play={play} />}
           </header>
           {job.slots[0] && active && (
             <section>
               {ownerOffer && confirmed && <h2 className="mb-3 text-title">{tx('Su visita actual', 'Your current visit')}</h2>}
-              <When slot={job.slots[0]} look={confirmed ? 'set' : job.status === 'late' ? 'plain' : 'asked'} note={job.status === 'late' && tx('Esta hora ya no está guardada para usted.', 'This time is no longer held for you.')} />
+              <When key={news} slot={job.slots[0]} look={confirmed ? 'set' : job.status === 'late' ? 'plain' : 'asked'} from={play ? (confirmed ? 'asked' : 'plain') : undefined} note={job.status === 'late' && tx('Esta hora ya no está guardada para usted.', 'This time is no longer held for you.')} />
             </section>
           )}
           {ownerOffer && (

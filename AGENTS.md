@@ -54,7 +54,7 @@ Every control in a customer step fills the same column. The main button (Action)
 Jose rejects generic or templated UI. No yellow or tinted alert boxes, gradients or pills. Write a notice as a plain sentence.
 Show the phone number itself on the call button.
 Every wait shows itself. A Button whose onClick returns a promise shows the thin moving line and ignores more taps; a form's button takes `busy`. Loading pages use the outlines in src/ui/Loading.tsx. Update them when a page's layout changes.
-Motion stays under 0.3 seconds and stops when the phone asks for less motion. Never put `enter` around the fixed main button.
+Motion stays under 0.3 seconds, with one exception that Jose asked for: the air that crosses the card once when a request is received or a visit is confirmed (src/customer/Breeze.tsx). It never delays the words. Snowflakes and a solid date only mean confirmed. All motion stops when the phone asks for less motion. Never put `enter` around the fixed main button.
 Jose removed the towns and veteran lines from the first page. Do not add them back. The logo already says veteran owned.
 The owner has no service towns and no hours or prices by town. The early prototype made those up. The town is only part of the address, in step 3. Do not build a rule on an example value before the owner confirms it.
 Use service names the owner verifies. The sample mark, hours and installation photo are illustrative.
