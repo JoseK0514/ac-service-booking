@@ -1,21 +1,46 @@
-const paths = {
-  phone: 'M6.6 3.5 9 8.2 7.2 10c1.2 2.8 4 5.6 6.8 6.8l1.8-1.8 4.7 2.4v2.9c0 .7-.6 1.2-1.3 1.2C10.9 21 3 13.1 3 4.800c0-.7.5-1.3 1.2-1.300z',
-  chat: 'M12 3.500a8.5 8.5 0 0 0-7.3 12.800L3.5 20.500l4.3-1.100A8.5 8.5 0 1 0 12 3.500zM8.5 10.500h7M8.5 13.500h4.5',
-  map: 'M12 21s7-6.2 7-11.500a7 7 0 1 0-14 0C5 14.8 12 21 12 21zM12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z',
-  close: 'M6 6l12 12M18 6 6 18',
-  back: 'M15 5l-7 7 7 7',
-  next: 'M9 5l7 7-7 7',
-  plus: 'M12 5v14M5 12h14',
-  check: 'M5 12.500l4.5 4.500L19 7.5',
-  day: 'M12 7v5l3.5 2M12 20.500a8.5 8.5 0 1 0 0-17 8.5 8.5 0 0 0 0 17z',
-  week: 'M4 6.500h16v13H4zM4 10.500h16M8 3.500v4M16 3.500v4',
-  jobs: 'M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01',
-  settings: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 9.500a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM9 19.500a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z',
-  camera: 'M4 8h3.500L9 5.500h6L16.5 8H20v11H4zM12 16.500a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.400z',
-  lock: 'M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3',
-  storm: 'M7 15a4 4 0 0 1 .5-8 5 5 0 0 1 9.5 1.500A3.3 3.3 0 0 1 17 15M12.5 11.5 10 16h4l-2.5 4.5',
-}
-export type IconName = keyof typeof paths
-export const Icon = ({ name, className = 'size-5' }: { name: IconName; className?: string }) => (
-  <svg viewBox="0 0 24 24" aria-hidden="true" className={`shrink-0 ${className}`} fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><path d={paths[name]} /></svg>
+import type { ReactNode } from 'react'
+
+/**
+ * One set, drawn for this business: square ends and sharp corners like the lettering, a 2 px line,
+ * and one solid part that says what the picture is about.
+ */
+const solid = (d: string) => <path d={d} fill="currentColor" stroke="none" fillRule="evenodd" />
+const line = (d: string) => <path d={d} />
+
+const pictures = {
+  // The handset, solid, as on a dial key.
+  phone: solid('M3 3h5.6l1.8 5.4-2.7 2a13 13 0 0 0 5.9 5.9l2-2.7L21 15.4V21h-2.5C9.9 21 3 14.1 3 5.5z'),
+  // WhatsApp's own mark, so people recognize it. From Simple Icons, CC0.
+  whatsapp: solid('M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z'),
+  // A turn on the road that ends in an arrow.
+  map: <>{line('M6 21v-9.5h8.5')}{solid('M13.5 5.5 21 11.5l-7.5 6z')}</>,
+  close: line('M5.5 5.5l13 13M18.5 5.5l-13 13'),
+  back: line('M15.5 4.5 8 12l7.5 7.5'),
+  next: line('M8.5 4.5 16 12l-7.5 7.5'),
+  plus: line('M12 4.5v15M4.5 12h15'),
+  minus: line('M4.5 12h15'),
+  check: line('M4.5 12.5l5 5 10-11'),
+  // The week, with one day taken.
+  week: <>{line('M3 5h18v14H3zM9 5v14M15 5v14')}{solid('M9 5h6v14H9z')}</>,
+  // Today's sheet. The owner's menu writes the date on it.
+  day: <>{line('M4 4h16v16H4z')}{solid('M4 4h16v5H4z')}</>,
+  // The unit on the wall, with its louver.
+  jobs: <>{line('M2.5 5h19v9h-19zM7 17v3.5M12 17v3.5M17 17v3.5')}{solid('M5.5 9.5h13v2.5h-13z')}</>,
+  // A sheet with its total.
+  bill: <>{line('M5 3h14v18H5zM8.5 7.5h7M8.5 11h7')}{solid('M12 14.5h4.5v3.5H12z')}</>,
+  // The thermostat.
+  settings: <>{line('M12 21a9 9 0 1 1 0-18 9 9 0 0 1 0 18z')}{solid('M11 4h2v8h-2zM12 9.5a3 3 0 1 0 0 6 3 3 0 0 0 0-6z')}</>,
+  camera: solid('M8 4h8l1.5 3H22v13H2V7h4.5zM12 9a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9zM12 11a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5z'),
+  lock: <>{line('M8 11V7.5a4 4 0 0 1 8 0V11')}{solid('M4.5 10.5h15V21h-15z')}</>,
+  storm: solid('M13.5 2 4.5 13.5H11L9.5 22l10-12.5H13z'),
+  print: <>{line('M7 8V3h10v5M7 17H3V8h18v9h-4')}{solid('M7 13h10v8H7z')}</>,
+} satisfies Record<string, ReactNode>
+
+export type IconName = keyof typeof pictures
+export const Icon = ({ name, className = 'size-5', number }: { name: IconName; className?: string; number?: number }) => (
+  <svg viewBox="0 0 24 24" aria-hidden="true" className={`shrink-0 ${className}`} fill="none" stroke="currentColor" strokeWidth="2">
+    {name === 'day' && number ? (
+      <>{line('M4 3h16v18H4z')}{solid('M4 3h16v4H4z')}<text x="12" y="17.5" textAnchor="middle" fontSize="10" fontWeight="700" fill="currentColor" stroke="none" className="tabular-nums">{number}</text></>
+    ) : pictures[name]}
+  </svg>
 )

@@ -1,11 +1,12 @@
-import { useState, type ReactNode } from 'react'
+import { useState } from 'react'
 import { priceFor, samePrice } from '../domain/pricing'
 import { replyDeadline } from '../domain/schedule'
 import { longDate, moment, range } from '../domain/time'
 import { useLang } from '../lang'
 import { go, replace } from '../router'
 import { useStore } from '../store'
-import { Action, Button } from '../ui/controls'
+import { Action, Button, Fact, Facts } from '../ui/controls'
+import { DayTile } from '../ui/DayTile'
 import { floors, unitCount, unitTypes } from '../ui/labels'
 import { PriceTag } from '../ui/PriceTag'
 import { CallInstead, PrivacyLink, Step } from './Shell'
@@ -32,40 +33,33 @@ export function Review() {
     } else if (sent.problem === 'refused') setRefused(true)
   }
 
-  const Row = ({ label, to, children }: { label: string; to: string; children: ReactNode }) => (
-    <div className="py-4 break-words">
-      <dt className="text-label text-soft">{label}</dt>
-      <dd className="flex items-start justify-between gap-4">
-        <div className="min-w-0">{children}</div>
-        <a href={`#${to}`} className="-my-2.5 flex min-h-11 items-center text-label font-medium text-blue underline-offset-4 hover:underline" aria-label={`${tx('Cambiar', 'Change')}: ${label}`}>{tx('Cambiar', 'Change')}</a>
-      </dd>
-    </div>
-  )
+  const change = (to: string, label: string) => <a href={`#${to}`} className="-my-2.5 flex min-h-11 items-center font-medium text-blue underline-offset-4 hover:underline" aria-label={`${tx('Cambiar', 'Change')}: ${label}`}>{tx('Cambiar', 'Change')}</a>
 
   const by = replyDeadline(state, now)
   const note = tx(`Es una solicitud, todavía no está confirmada. Le contestamos a más tardar ${moment(by, now, 'es')}.`, `This is a request, not confirmed yet. We reply no later than ${moment(by, now, 'en')}.`)
 
   return (
     <Step n={4} back="datos" title={tx('Revise su solicitud', 'Review your request')} action={<Action note={note} disabled={changed} busy={sending} doing={tx('Enviando', 'Sending')} onClick={send}>{tx('Enviar solicitud', 'Send request')}</Action>}>
-      <dl className="card divide-y divide-line px-4 sm:px-5">
-        <Row label={tx('Servicio', 'Service')} to="inicio">
-          <span className="font-semibold">{pick(service.name)}</span>
-          {service.asksUnits && <span className="block">{tx('Unidades', 'Units')}: {unitCount(draft.units)}</span>}
-          {draft.unitType && <span className="block">{pick(unitTypes[draft.unitType])}</span>}
-        </Row>
-        <Row label={tx('Llegada del técnico', 'Technician arrives')} to="hora">
-          <span className="block font-semibold first-letter:uppercase">{longDate(slot.date, lang)}</span>
-          {range(slot.start, slot.end)}
-        </Row>
-        <Row label={tx('Dirección y contacto', 'Address and contact')} to="datos">
-          <span className="block font-semibold">{d.address}</span>
-          {[d.area, state.settings.towns.find((t) => t.id === draft.town)?.name].filter(Boolean).join(', ')}
-          {d.landmark && <span className="block">{d.landmark}</span>}
-          {(d.floor || d.gate) && <span className="block">{[d.floor && pick(floors[d.floor]), d.gate && tx('Portón o control de acceso', 'Gate or access control')].filter(Boolean).join(', ')}</span>}
-          <span className="mt-2 block">{d.name}, <span className="whitespace-nowrap tabular-nums">{d.phone}</span></span>
-        </Row>
-        <div className="py-4"><dt className="text-label text-soft">{tx('Precio', 'Price')}</dt><dd><PriceTag price={current} /></dd></div>
-      </dl>
+      <div className="card">
+        <div className="flex flex-wrap items-center gap-4 p-4 sm:p-5">
+          <DayTile date={slot.date} look="asked" big />
+          <p className="min-w-0 grow basis-36"><span className="block text-h2 first-letter:uppercase">{longDate(slot.date, lang)}</span><span className="block tabular-nums">{range(slot.start, slot.end)}</span><span className="block text-soft">{tx('El técnico llega dentro de esta hora.', 'The technician arrives within this hour.')}</span></p>
+          {change('hora', tx('Día y hora', 'Day and time'))}
+        </div>
+        <Facts className="border-t border-line px-4 sm:px-5">
+          <Fact label={tx('Servicio', 'Service')} action={change('inicio', tx('Servicio', 'Service'))}>
+            {pick(service.name)}
+            {(service.asksUnits || draft.unitType) && <span className="block text-soft">{[service.asksUnits && `${tx('Unidades', 'Units')}: ${unitCount(draft.units)}`, draft.unitType && pick(unitTypes[draft.unitType])].filter(Boolean).join(', ')}</span>}
+          </Fact>
+          <Fact label={tx('Dirección', 'Address')} action={change('datos', tx('Dirección y contacto', 'Address and contact'))}>
+            {d.address}
+            <span className="block text-soft">{[d.area, state.settings.towns.find((t) => t.id === draft.town)?.name].filter(Boolean).join(', ')}</span>
+            {(d.landmark || d.floor || d.gate) && <span className="block text-soft">{[d.landmark, d.floor && pick(floors[d.floor]), d.gate && tx('Portón o control de acceso', 'Gate or access control')].filter(Boolean).join(', ')}</span>}
+          </Fact>
+          <Fact label={tx('Contacto', 'Contact')}>{d.name}<span className="block whitespace-nowrap text-soft tabular-nums">{d.phone}</span></Fact>
+          <Fact label={tx('Precio', 'Price')}><PriceTag price={current} /></Fact>
+        </Facts>
+      </div>
       {changed && (
         <section role="alert">
           <p className="mb-3 font-semibold">{tx('El precio cambió mientras llenaba la solicitud. Este es el precio actual.', 'The price changed while you filled out the request. This is the current price.')}</p>

@@ -4,7 +4,7 @@ import type { Job, Slot } from './domain/types'
 import { visitLink } from './router'
 
 /** WhatsApp drafts in the customer's language. The owner reviews and sends each one himself. */
-export type MessageKind = 'confirm' | 'offer' | 'way' | 'link' | 'moved' | 'followup' | 'call'
+export type MessageKind = 'confirm' | 'offer' | 'way' | 'link' | 'moved' | 'followup' | 'call' | 'canceled'
 
 const when = (slot: Slot, job: Job) => `${longDate(slot.date, job.lang)}, ${range(slot.start, slot.end)}`
 
@@ -27,6 +27,10 @@ export function message(kind: MessageKind, job: Job, now: number, arrival?: numb
     moved: () => [
       es ? 'Por el tiempo o la falta de luz tenemos que mover su visita de hoy, sin costo por el cambio.' : 'Because of the weather or a power cut, we need to move today’s visit. There is no charge for the change.',
       es ? `Escoja una hora nueva aquí: ${link}` : `Choose a new time here: ${link}`,
+    ],
+    canceled: () => [
+      job.slots[0] ? (es ? `No podemos hacer su visita del ${when(job.slots[0], job)}.` : `We can’t make your visit on ${when(job.slots[0], job)}.`) : es ? 'No podemos hacer su visita.' : 'We can’t make your visit.',
+      es ? '¿Quiere que busquemos otra hora?' : 'Would you like us to look for another time?',
     ],
     followup: () => [es ? '¿Tiene alguna pregunta sobre la cotización que le enviamos?' : 'Do you have any questions about the quote we sent?'],
     call: () => [es ? '¿Cuándo le conviene que lo llamemos?' : 'When is a good time to call you?'],

@@ -5,7 +5,9 @@ import { showPhone, whatsapp } from '../domain/contact'
 import { useLang } from '../lang'
 import { useStore } from '../store'
 import { LinkButton } from '../ui/controls'
+import { DayTile } from '../ui/DayTile'
 import { PriceTag } from '../ui/PriceTag'
+import { ServiceArt } from '../ui/ServiceArt'
 import { TopBar } from '../ui/TopBar'
 import { unitCount } from '../ui/labels'
 
@@ -35,7 +37,7 @@ export function Contact({ stacked }: { stacked?: boolean }) {
   return (
     <div className={`grid grid-cols-[repeat(auto-fit,minmax(min(9.5rem,100%),1fr))] gap-2 ${stacked ? 'lg:grid-cols-1' : 'max-w-md'}`}>
       <LinkButton icon="phone" className="whitespace-nowrap tabular-nums" href={`tel:${phone}`} aria-label={`${tx('Llamar al', 'Call')} ${showPhone(phone)}`}>{showPhone(phone)}</LinkButton>
-      <LinkButton icon="chat" href={whatsapp(phone)}>WhatsApp</LinkButton>
+      <LinkButton icon="whatsapp" href={whatsapp(phone)}>WhatsApp</LinkButton>
     </div>
   )
 }
@@ -76,10 +78,16 @@ function Summary() {
   const town = state.settings.towns.find((t) => t.id === draft.town)
   return (
     <aside className="card sticky top-6 hidden self-start p-5 lg:block" aria-label={tx('Resumen', 'Summary')}>
-      <p className="text-title">{pick(service.name)}</p>
-      {service.asksUnits && <p className="text-soft">{tx('Unidades', 'Units')}: {unitCount(draft.units)}</p>}
-      {town && <p className="mt-3">{town.name}</p>}
-      {slot && <p className="tabular-nums"><span className="block first-letter:uppercase">{longDate(slot.date, lang)}</span>{range(slot.start, slot.end)}</p>}
+      <div className="flex items-center gap-3">
+        <ServiceArt id={service.id} className="size-12" />
+        <div className="min-w-0"><p className="text-title">{pick(service.name)}</p>{service.asksUnits && <p className="text-soft">{tx('Unidades', 'Units')}: {unitCount(draft.units)}</p>}</div>
+      </div>
+      {(slot || town) && (
+        <div className="mt-4 flex items-center gap-3 border-t border-line pt-4">
+          {slot && <DayTile date={slot.date} look="asked" />}
+          <div className="min-w-0">{slot && <p className="tabular-nums"><span className="block font-semibold first-letter:uppercase">{longDate(slot.date, lang)}</span>{range(slot.start, slot.end)}</p>}{town && <p className="text-soft">{town.name}</p>}</div>
+        </div>
+      )}
       <div className="mt-4 border-t border-line pt-4 text-soft"><PriceTag price={draft.seenPrice ?? priceFor(service, draft.units, draft.town)} /></div>
     </aside>
   )

@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useState } from 'react'
 import { confirmBlock, jobMinutes } from '../domain/bookings'
 import { showPhone, whatsapp } from '../domain/contact'
 import { openingOf, type JobFields } from '../domain/owner'
@@ -9,12 +9,12 @@ import type { Job, QuoteResult, Slot } from '../domain/types'
 import { useLang } from '../lang'
 import { message, type MessageKind } from '../messages'
 import { DEMO, useOwnerStore } from '../store'
-import { Button, Choices, Field, LinkButton, PhoneField, Sheet, Status } from '../ui/controls'
+import { Button, Choices, Fact, Facts, Field, LinkButton, PhoneField, Sheet, Status } from '../ui/controls'
 import { floors, nextStep, quotes, unitCount, unitTypes } from '../ui/labels'
 import { photoLink } from '../ui/Photo'
 import { PriceTag } from '../ui/PriceTag'
 import { TimePicker } from '../ui/TimePicker'
-import { Actions, useJobText } from './JobRow'
+import { Actions, JobMark, useJobText } from './JobRow'
 
 export function JobSheet({ id, onClose }: { id: string; onClose: () => void }) {
   const { tx, lang, pick } = useLang()
@@ -38,7 +38,8 @@ export function JobSheet({ id, onClose }: { id: string; onClose: () => void }) {
     const confirmed = job.status === 'confirmed'
     return (
       <Sheet title={confirmed ? tx('¿Cancelar esta visita?', 'Cancel this visit?') : tx('¿Rechazar la solicitud?', 'Decline the request?')} onClose={() => setMode('view')} footer={<><Button look="secondary" onClick={() => setMode('view')}>{tx('No, mantenerla', 'No, keep it')}</Button><Button look="danger" onClick={async () => { await save({ action: confirmed ? 'cancel' : 'decline', id, opening }); setMode('view') }}>{confirmed ? tx('Cancelar visita', 'Cancel visit') : tx('Rechazar', 'Decline')}</Button></>}>
-        <p>{tx('La hora se abre para otros clientes. Avísale al cliente por WhatsApp o por teléfono.', 'The time opens for other customers. Tell the customer by WhatsApp or phone.')}</p>
+        <div className="flex items-center gap-4"><JobMark job={job} /><p className="min-w-0"><span className="block text-title">{text.title}</span><span className="block text-soft">{text.service}</span>{text.when && <span className="block tabular-nums">{text.when}</span>}</p></div>
+        <p className="mt-4">{tx('La hora queda abierta para otros clientes. Después te damos el mensaje para avisarle.', 'The time opens for other customers. Next you get the message to tell them.')}</p>
       </Sheet>
     )
   }
@@ -74,10 +75,13 @@ export function JobSheet({ id, onClose }: { id: string; onClose: () => void }) {
   return (
     <Sheet title={text.title} onClose={onClose} footer={reschedule ? footer : undefined}>
       <div className="space-y-6">
-        <div>
+        <div className="flex items-start gap-4">
+          <JobMark job={job} />
+          <div className="min-w-0">
           <p><Status tone={step.tone}>{pick(step.text)}</Status></p>
-          {s && <p className="mt-1 tabular-nums"><span className="block text-h2 first-letter:uppercase">{longDate(s.date, lang)}</span>{range(s.start, s.end)}{job.slots.length > 1 && <span className="block text-label text-soft">{tx(`Reserva ${job.slots.length} horarios seguidos`, `Reserves ${job.slots.length} windows in a row`)}</span>}</p>}
+          {s && <p className="tabular-nums"><span className="block text-h2 first-letter:uppercase">{longDate(s.date, lang)}</span>{range(s.start, s.end)}{job.slots.length > 1 && <span className="block text-label text-soft">{tx(`Reserva ${job.slots.length} horarios seguidos`, `Reserves ${job.slots.length} windows in a row`)}</span>}</p>}
           {job.status === 'requested' && <p className="text-soft">{tx('Contesta antes de', 'Reply before')}: {moment(job.replyBy!, now, lang)}</p>}
+          </div>
         </div>
         {block && <p className="font-medium text-bad">{block === 'taken' ? tx('Otra persona tomó esta hora. Sugiere otra.', 'Someone else took this time. Suggest another.') : tx('Ya pasaron las 6 PM del día antes. Llama al cliente antes de ir.', 'It is past 6 PM the day before. Call the customer before going.')}</p>}
         {job.proposal && (
@@ -100,22 +104,22 @@ export function JobSheet({ id, onClose }: { id: string; onClose: () => void }) {
         )}
         {job.status === 'completed' && <Choices<QuoteResult> legend={tx('Cotización', 'Quote')} items={(Object.keys(quotes) as QuoteResult[]).map((q) => ({ value: q, label: pick(quotes[q]) }))} value={quote ?? job.quote} onChange={async (q) => { setQuote(q); await save({ action: 'quote', id, quote: q }); setQuote(null) }} />}
 
-        <dl className="divide-y divide-line border-y border-line *:py-3">
-          <Row label={tx('Servicio', 'Service')}>{[text.service, job.service && `${tx('unidades', 'units')}: ${unitCount(job.units)}`, job.unitType && pick(unitTypes[job.unitType])].filter(Boolean).join(', ')}</Row>
-          {!erased && <Row label={tx('Dirección', 'Address')}>{[job.address, job.area, text.town].filter(Boolean).join(', ') || tx('Falta', 'Missing')}</Row>}
-          {(job.landmark || job.floor || job.gate) && <Row label={tx('Acceso', 'Access')}>{[job.landmark, job.floor && pick(floors[job.floor]), job.gate && tx('Portón o control de acceso', 'Gate or access control')].filter(Boolean).join(', ')}</Row>}
-          {job.phone && <Row label={tx('Teléfono', 'Phone')}>{showPhone(job.phone)}</Row>}
-          {job.bestTime && <Row label={tx('Mejor hora para llamar', 'Best time to call')}>{job.bestTime === 'morning' ? tx('Mañana', 'Morning') : tx('Tarde', 'Afternoon')}</Row>}
-          {job.price && <Row label={tx('Precio que vio el cliente', 'Price the customer saw')}><PriceTag price={job.price} /></Row>}
-          {job.note && <Row label={tx('Nota', 'Note')}>{job.note}</Row>}
-        </dl>
+        {job.phone && <Messages job={job} />}
+
+        <Facts className="border-y border-line">
+          <Fact label={tx('Servicio', 'Service')}>{text.service}{(job.service || job.unitType) && <span className="block text-soft">{[job.service && `${tx('Unidades', 'Units')}: ${unitCount(job.units)}`, job.unitType && pick(unitTypes[job.unitType])].filter(Boolean).join(', ')}</span>}</Fact>
+          {!erased && <Fact label={tx('Dirección', 'Address')}>{[job.address, job.area, text.town].filter(Boolean).join(', ') || tx('Falta', 'Missing')}</Fact>}
+          {(job.landmark || job.floor || job.gate) && <Fact label={tx('Acceso', 'Access')}>{[job.landmark, job.floor && pick(floors[job.floor]), job.gate && tx('Portón o control de acceso', 'Gate or access control')].filter(Boolean).join(', ')}</Fact>}
+          {job.phone && <Fact label={tx('Teléfono', 'Phone')}><span className="tabular-nums">{showPhone(job.phone)}</span></Fact>}
+          {job.bestTime && <Fact label={tx('Llamar en la', 'Call in the')}>{job.bestTime === 'morning' ? tx('Mañana', 'Morning') : tx('Tarde', 'Afternoon')}</Fact>}
+          {job.price && <Fact label={tx('Precio que vio', 'Price they saw')}><PriceTag price={job.price} /></Fact>}
+          {job.note && <Fact label={tx('Nota', 'Note')}>{job.note}</Fact>}
+        </Facts>
         {job.photos.length > 0 && <div className="grid grid-cols-2 gap-2">{job.photos.map((photo, i) => {
           const image = <img src={photoLink(photo)} alt={tx(`Foto ${i + 1} del cliente`, `Customer photo ${i + 1}`)} loading="lazy" className="aspect-square w-full rounded-control bg-line object-cover outline-1 -outline-offset-1 outline-black/10" />
           // Opens whole, to zoom in on the unit's label. A browser does not open the example's pictures alone.
           return DEMO ? <div key={photo}>{image}</div> : <a key={photo} href={photoLink(photo)} target="_blank" rel="noreferrer">{image}</a>
         })}</div>}
-
-        {job.phone && <Messages job={job} />}
 
         <div className="flex flex-wrap gap-x-6">
           {!erased && <><Button look="quiet" onClick={() => setMode('edit')}>{tx('Editar detalles', 'Edit details')}</Button>
@@ -135,8 +139,6 @@ export function JobSheet({ id, onClose }: { id: string; onClose: () => void }) {
   )
 }
 
-const Row = ({ label, children }: { label: string; children: ReactNode }) => <div className="break-words"><dt className="text-label text-soft">{label}</dt><dd>{children}</dd></div>
-
 /** Opening a draft proves nothing, so he marks each message himself. */
 function Messages({ job }: { job: Job }) {
   const { tx } = useLang()
@@ -150,7 +152,9 @@ function Messages({ job }: { job: Job }) {
     ...(job.status === 'followup' && job.priority ? [['moved', tx('Visita movida', 'Visit moved')] as [MessageKind, string]] : []),
     ...(job.status === 'call' ? [['call', tx('Preguntar cuándo llamar', 'Ask when to call')] as [MessageKind, string]] : []),
     ...(job.quote === 'sent' ? [['followup', tx('Seguimiento de cotización', 'Quote follow-up')] as [MessageKind, string]] : []),
-    ...(job.status !== 'completed' ? [['link', tx('Enlace de la visita', 'Visit link')] as [MessageKind, string]] : []),
+    // Only when the owner ended it. A customer who canceled already knows.
+    ...(['canceled', 'declined'].includes(job.status) && job.history.at(-1)?.who === 'owner' ? [['canceled', tx('No podemos ir', 'We can’t come')] as [MessageKind, string]] : []),
+    ...(['requested', 'late', 'offered', 'confirmed', 'followup', 'call'].includes(job.status) ? [['link', tx('Enlace de la visita', 'Visit link')] as [MessageKind, string]] : []),
   ]
   if (!kinds.length) return null
   return (
@@ -161,10 +165,10 @@ function Messages({ job }: { job: Job }) {
         {kinds.map(([kind, label]) => (
           <li key={kind} className="py-2.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="font-medium">{label}</span>
+              <span className="min-w-0 grow basis-40"><span className="block font-medium">{label}</span><span className="line-clamp-2 text-label text-soft">{message(kind, job, now, minutesOf(now) + minutes)}</span></span>
               <span className="flex items-center gap-4">
                 {job.sent.includes(kind) ? <Status>{tx('Enviado', 'Sent')}</Status> : opened.includes(kind) && <Button look="quiet" onClick={() => save({ action: 'sent', id: job.id, message: kind })}>{tx('Ya lo envié', 'I sent it')}</Button>}
-                <LinkButton href={whatsapp(job.phone, message(kind, job, now, minutesOf(now) + minutes))} onClick={() => setOpened([...opened, kind])} aria-label={`${tx('Abrir', 'Open')}: ${label}`}>{tx('Abrir', 'Open')}</LinkButton>
+                <LinkButton icon="whatsapp" href={whatsapp(job.phone, message(kind, job, now, minutesOf(now) + minutes))} onClick={() => setOpened([...opened, kind])} aria-label={`${tx('Abrir', 'Open')}: ${label}`}>{tx('Abrir', 'Open')}</LinkButton>
               </span>
             </div>
             {kind === 'way' && <Choices hideLegend legend={tx('Minutos para llegar', 'Minutes to arrive')} className="mt-2 grid grid-cols-4 *:justify-center *:px-1!" items={[10, 20, 30, 45].map((m) => ({ value: m, label: `${m} min` }))} value={minutes} onChange={setMinutes} />}

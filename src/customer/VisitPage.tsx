@@ -7,7 +7,8 @@ import type { Job, Slot, Text } from '../domain/types'
 import { useLang } from '../lang'
 import { go, replace } from '../router'
 import { useStore } from '../store'
-import { Button, Choices, Field, LinkButton, Sheet } from '../ui/controls'
+import { Button, Choices, Fact, Facts, Field, LinkButton, Sheet } from '../ui/controls'
+import { DayTile, type DayLook } from '../ui/DayTile'
 import { Icon } from '../ui/Icon'
 import { unitCount } from '../ui/labels'
 import { VisitPhoto } from '../ui/Photo'
@@ -17,9 +18,15 @@ import { TimePicker } from '../ui/TimePicker'
 import { TopBar } from '../ui/TopBar'
 import { Contact, Track } from './Shell'
 
-function When({ slot, struck }: { slot: Slot; struck?: boolean }) {
+/** One time of a visit. The leaf is an outline until both sides agree. */
+function When({ slot, look, note }: { slot: Slot; look: DayLook; note?: ReactNode }) {
   const { lang } = useLang()
-  return <p className={struck ? 'text-soft line-through' : ''}><span className="block text-h2 first-letter:uppercase">{longDate(slot.date, lang)}</span><span className="tabular-nums">{range(slot.start, slot.end)}</span></p>
+  return (
+    <div className="flex items-center gap-4">
+      <DayTile date={slot.date} look={look} big />
+      <p className="min-w-0"><span className="block text-h2 first-letter:uppercase">{longDate(slot.date, lang)}</span><span className="block tabular-nums">{range(slot.start, slot.end)}</span>{note && <span className="block text-soft">{note}</span>}</p>
+    </div>
+  )
 }
 
 /** Google Calendar link. It opens a draft the customer saves. */
@@ -80,51 +87,49 @@ export function VisitPage({ code }: { code: string }) {
     <>
       <TopBar />
       <main className="enter mx-auto max-w-[37.5rem] space-y-8 px-4 pt-6 pb-16 sm:pt-10">
-        <div className="card p-5 sm:p-6">
-          <h1 tabIndex={-1}>{pick(title)}</h1>
-          <p className="mt-1.5 text-soft">{pick(text)}</p>
-          {(active || job.status === 'completed') && job.status !== 'call' && <Progress step={step} />}
+        <article className="card divide-y divide-line *:p-5 sm:*:p-6">
+          <header>
+            <h1 tabIndex={-1}>{pick(title)}</h1>
+            <p className="mt-1.5 text-soft">{pick(text)}</p>
+            {(active || job.status === 'completed') && job.status !== 'call' && <Progress step={step} />}
+          </header>
+          {job.slots[0] && active && (
+            <section>
+              {ownerOffer && confirmed && <h2 className="mb-3 text-title">{tx('Su visita actual', 'Your current visit')}</h2>}
+              <When slot={job.slots[0]} look={confirmed ? 'set' : job.status === 'late' ? 'plain' : 'asked'} note={job.status === 'late' && tx('Esta hora ya no está guardada para usted.', 'This time is no longer held for you.')} />
+            </section>
+          )}
           {ownerOffer && (
-            <section className="mt-6 border-t border-line pt-5">
-              <h2 className="mb-1 text-label font-medium text-soft">{confirmed ? tx('Le proponemos cambiar a', 'We suggest moving to') : tx('Hora propuesta', 'Suggested time')}</h2>
-              <When slot={ownerOffer.slots[0]} />
-              <p className="mt-1 mb-4 text-soft">{tx(`Se la guardamos hasta ${moment(ownerOffer.until, now, 'es')}.`, `We are holding it until ${moment(ownerOffer.until, now, 'en')}.`)}</p>
-              <div className="flex flex-wrap gap-3">
+            <section>
+              <h2 className="mb-3 text-title">{confirmed ? tx('Le proponemos cambiar a', 'We suggest moving to') : tx('Hora propuesta', 'Suggested time')}</h2>
+              <When slot={ownerOffer.slots[0]} look="asked" note={tx(`Se la guardamos hasta ${moment(ownerOffer.until, now, 'es')}.`, `We are holding it until ${moment(ownerOffer.until, now, 'en')}.`)} />
+              <div className="mt-5 flex flex-wrap gap-3">
                 <Button onClick={() => act({ action: 'answer', code, accept: true, opening: ownerOffer.slots[0].id }, tx('Visita confirmada.', 'Visit confirmed.'))}>{tx('Aceptar esta hora', 'Accept this time')}</Button>
                 <Button look="secondary" onClick={() => act({ action: 'answer', code, accept: false, opening: ownerOffer.slots[0].id })}>{tx('No me sirve', 'Doesn’t work')}</Button>
               </div>
             </section>
           )}
-        </div>
-        {job.slots[0] && active && (
-          <section>
-            {ownerOffer && confirmed && <h2 className="mb-1 text-label font-medium text-soft">{tx('Su visita actual', 'Your current visit')}</h2>}
-            <When slot={job.slots[0]} />
-            {job.status === 'late' && <p className="mt-1 text-soft">{tx('Esta hora ya no está guardada para usted.', 'This time is no longer held for you.')}</p>}
-          </section>
-        )}
-        {job.proposal?.by === 'customer' && (
-          <section>
-            <h2 className="mb-1 text-label font-medium text-soft">{tx('Pidió cambiar a esta hora:', 'You asked to change to this time:')}</h2>
-            <When slot={job.proposal.slots[0]} />
-            <p className="mt-2">{tx('Su visita original sigue en pie hasta que aceptemos el cambio.', 'Your original visit stands until we accept the change.')}</p>
-          </section>
-        )}
-
-        {active && job.status !== 'call' && (
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
-            {!today && <LinkButton look={job.status === 'late' || job.status === 'followup' ? 'primary' : 'secondary'} href={`#cambiar-${job.code}`}>{tx('Elegir otra hora', 'Choose another time')}</LinkButton>}
-            {confirmed && <LinkButton icon="week" href={calendarLink(job, service ? pick(service.name) : tx('visita', 'visit'))}>{tx('Añadir al calendario', 'Add to calendar')}</LinkButton>}
-            {!today && <Button look="quiet" onClick={() => setCanceling(true)}>{confirmed ? tx('Cancelar visita', 'Cancel visit') : tx('Retirar solicitud', 'Withdraw request')}</Button>}
-          </div>
-        )}
-        {today && <p className="font-semibold">{tx('La visita es hoy. Para cambiarla, llámenos.', 'The visit is today. To change it, call us.')}</p>}
-
-        <dl className="card divide-y divide-line px-4 *:py-3.5 sm:px-5">
-          {service && <Line label={tx('Servicio', 'Service')}>{pick(service.name)}{service.asksUnits && `, ${tx('unidades', 'units')}: ${unitCount(job.units)}`}</Line>}
-          {job.price && <Line label={tx('Precio', 'Price')}><PriceTag price={job.price} /></Line>}
-          {job.address && <Line label={tx('Dirección', 'Address')}>{[job.address, job.area, state.settings.towns.find((t) => t.id === job.town)?.name].filter(Boolean).join(', ')}</Line>}
-        </dl>
+          {job.proposal?.by === 'customer' && (
+            <section>
+              <h2 className="mb-3 text-title">{tx('Usted pidió cambiar a', 'You asked to change to')}</h2>
+              <When slot={job.proposal.slots[0]} look="asked" note={tx('Su visita original sigue en pie hasta que aceptemos el cambio.', 'Your original visit stands until we accept the change.')} />
+            </section>
+          )}
+          {(service || job.price || job.address) && (
+            <Facts className="py-1.5! sm:py-2!">
+              {service && <Fact label={tx('Servicio', 'Service')}>{pick(service.name)}{service.asksUnits && <span className="block text-soft">{tx('Unidades', 'Units')}: {unitCount(job.units)}</span>}</Fact>}
+              {job.address && <Fact label={tx('Dirección', 'Address')}>{job.address}<span className="block text-soft">{[job.area, state.settings.towns.find((t) => t.id === job.town)?.name].filter(Boolean).join(', ')}</span></Fact>}
+              {job.price && <Fact label={tx('Precio', 'Price')}><PriceTag price={job.price} /></Fact>}
+            </Facts>
+          )}
+          {active && job.status !== 'call' && (today
+            ? <p className="font-semibold">{tx('La visita es hoy. Para cambiarla, llámenos.', 'The visit is today. To change it, call us.')}</p>
+            : <div className="flex flex-wrap items-center gap-x-4 gap-y-2 py-4!">
+                <LinkButton look={job.status === 'late' || job.status === 'followup' ? 'primary' : 'secondary'} href={`#cambiar-${job.code}`}>{tx('Elegir otra hora', 'Choose another time')}</LinkButton>
+                {confirmed && <LinkButton icon="week" href={calendarLink(job, service ? pick(service.name) : tx('visita', 'visit'))}>{tx('Añadir al calendario', 'Add to calendar')}</LinkButton>}
+                <Button look="quiet" onClick={() => setCanceling(true)}>{confirmed ? tx('Cancelar visita', 'Cancel visit') : tx('Retirar solicitud', 'Withdraw request')}</Button>
+              </div>)}
+        </article>
 
         {active && job.status !== 'call' && <Extras job={job} />}
 
@@ -140,14 +145,13 @@ export function VisitPage({ code }: { code: string }) {
           onClose={() => setCanceling(false)}
           footer={<><Button look="secondary" onClick={() => setCanceling(false)}>{tx('No, mantenerla', 'No, keep it')}</Button><Button look="danger" onClick={async () => { await act({ action: 'cancel', code }); setCanceling(false) }}>{confirmed ? tx('Cancelar visita', 'Cancel visit') : tx('Retirar solicitud', 'Withdraw request')}</Button></>}
         >
-          <p>{tx('Su hora queda disponible para otra persona.', 'Your time opens up for someone else.')}</p>
+          {job.slots[0] && <When slot={job.slots[0]} look={confirmed ? 'set' : 'asked'} />}
+          <p className="mt-4 first:mt-0">{tx('Le damos esa hora a otra persona. Si la quiere otra vez, tiene que pedirla de nuevo.', 'We give that time to someone else. To get it back, you would have to ask again.')}</p>
         </Sheet>
       )}
     </>
   )
 }
-
-const Line = ({ label, children }: { label: string; children: ReactNode }) => <div className="break-words"><dt className="text-label text-soft">{label}</dt><dd>{children}</dd></div>
 
 function Extras({ job }: { job: Job }) {
   const { tx } = useLang()

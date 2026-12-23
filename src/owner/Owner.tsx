@@ -1,4 +1,5 @@
 import { Fragment, useState } from 'react'
+import { dateOf, dayNumber } from '../domain/time'
 import { useLang } from '../lang'
 import { useOwnerStore } from '../store'
 import { Icon, type IconName } from '../ui/Icon'
@@ -12,7 +13,7 @@ import { Week } from './Week'
 
 export function Owner({ route }: { route: string }) {
   const { tx } = useLang()
-  const { state } = useOwnerStore()
+  const { state, now } = useOwnerStore()
   const [open, setOpen] = useState<string | null>(null)
   const [adding, setAdding] = useState(false)
   const waiting = state.jobs.filter((j) => ['requested', 'late', 'call'].includes(j.status) || j.proposal?.by === 'customer').length
@@ -36,13 +37,13 @@ export function Owner({ route }: { route: string }) {
               </button>
             )}
             <a href={`#${to}`} aria-current={route === to ? 'page' : undefined} className={`press flex min-h-16 flex-col items-center justify-center gap-1 rounded-control font-medium md:min-h-11 md:flex-row md:justify-start md:gap-3 md:px-3 ${route === to ? 'text-blue md:bg-tint' : 'text-soft hover:text-ink md:hover:bg-canvas'}`}>
-              <Icon name={icon} />
+              <Icon name={icon} number={dayNumber(dateOf(now))} className="size-6" />
               <span className="whitespace-nowrap">{label}{to === 'hoy' && waiting > 0 && <> <span className="font-semibold text-blue tabular-nums"><span className="sr-only">, {tx('pendientes', 'waiting')}: </span>{waiting}</span></>}</span>
             </a>
           </Fragment>
         ))}
       </nav>
-      <main key={route} className={`enter mx-auto w-full px-4 pt-6 pb-28 md:px-8 md:pt-10 md:pb-16 ${route === 'semana' ? 'max-w-7xl' : 'max-w-3xl'}`}>
+      <main key={route} className={`enter w-full px-4 pt-6 pb-28 md:px-8 md:pt-10 md:pb-16 lg:px-12 ${{ semana: 'max-w-7xl', hoy: 'max-w-6xl' }[route] ?? 'max-w-4xl'}`}>
         {route === 'hoy' && <Today onOpen={setOpen} />}
         {route === 'semana' && <Week onOpen={setOpen} />}
         {route === 'trabajos' && <Jobs onOpen={setOpen} />}

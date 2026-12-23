@@ -8,6 +8,7 @@ import { useStore } from '../store'
 import { Action, Choices } from '../ui/controls'
 import { unitCount, unitTypes } from '../ui/labels'
 import { PriceTag } from '../ui/PriceTag'
+import { ServiceArt } from '../ui/ServiceArt'
 import { TopBar } from '../ui/TopBar'
 import { Contact, PrivacyLink } from './Shell'
 
@@ -56,13 +57,14 @@ export function Start() {
               const price = priceFor(s, on ? draft.units : 1, null)
               return (
                 <div key={s.id} className={`card overflow-clip transition-[border-color,box-shadow] duration-160 ease-snap has-[>label>input:focus-visible]:outline-3 has-[>label>input:focus-visible]:outline-offset-2 has-[>label>input:focus-visible]:outline-blue ${on ? 'border-blue! shadow-[0_0_0_1px_var(--color-blue)]!' : 'hover:border-edge'}`}>
-                  <label className={`flex items-start gap-3.5 px-4 py-3.5 transition-colors duration-160 ease-snap ${on ? 'bg-tint' : 'active:bg-canvas'}`}>
-                    <input id={`${name}${i}`} type="radio" name={name} className="radio mt-0.5 outline-none!" checked={on} onChange={() => setDraft({ service: s.id, units: 1, unitType: null, slots: [] })} />
+                  <label className={`flex items-center gap-4 px-4 py-3 transition-colors duration-160 ease-snap ${on ? 'bg-tint' : 'active:bg-canvas'}`}>
+                    <ServiceArt id={s.id} className="size-14 max-[17rem]:hidden" />
                     <span className="min-w-0 grow">
                       <span className="block text-title">{pick(s.name)}</span>
                       <span className="block text-soft">{pick(s.about)}</span>
                       {hasPrice(price) && <span className="mt-1.5 block"><PriceTag price={price} /></span>}
                     </span>
+                    <input id={`${name}${i}`} type="radio" name={name} className="radio outline-none!" checked={on} onChange={() => setDraft({ service: s.id, units: 1, unitType: null, slots: [] })} />
                   </label>
                   <div className="reveal" data-open={on} inert={!on}>
                     <div>

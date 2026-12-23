@@ -72,7 +72,7 @@ export function Week({ onOpen }: { onOpen: (id: string) => void }) {
                   const booked = job && job.status !== 'blocked'
                   return (
                     <li key={s.id}>
-                      <button disabled={(past && !job) || (!!draft && !job)} className={`press flex min-h-18 w-full flex-wrap items-baseline justify-between gap-x-4 rounded-control border px-4 py-3 text-left disabled:cursor-default xl:min-h-32 xl:flex-col xl:justify-start xl:px-3 ${booked ? 'border-rule bg-wash hover:border-edge' : `border-line enabled:hover:border-edge ${job ? 'hatch' : 'bg-white'} ${past ? 'text-soft' : ''}`}`} onClick={() => (job ? onOpen(job.id) : setAdding(s))}>
+                      <button disabled={(past && !job) || (!!draft && !job)} className={`press flex min-h-18 w-full flex-wrap items-baseline justify-between gap-x-4 rounded-control border px-4 py-3 text-left disabled:cursor-default xl:min-h-24 xl:flex-col xl:justify-start xl:px-3 ${booked ? 'border-rule bg-wash hover:border-edge' : `border-line enabled:hover:border-edge ${job ? 'hatch' : 'bg-white'} ${past ? 'text-soft' : ''}`}`} onClick={() => (job ? onOpen(job.id) : setAdding(s))}>
                         <span className="min-w-0 max-w-full">
                           <span className="block font-semibold tabular-nums">{range(s.start, s.end)}</span>
                           {booked && <span className="block truncate font-medium">{text(job).title}</span>}
@@ -124,13 +124,13 @@ function DaySheet({ date, slots, onClose, onSave }: { date: string; slots: Slot[
             <section key={String(morning)} className="space-y-3">
               <h3>{morning ? tx('Mañana', 'Morning') : tx('Tarde', 'Afternoon')}</h3>
               {half.length > 0 && <Choices hideLegend legend={tx('Pueblo', 'Town')} items={towns.map((t) => ({ value: t.id, label: t.name }))} value={half.find((s) => !locked(s))?.town ?? half[0].town} onChange={(t) => setTown(morning, t)} className="flex flex-wrap" />}
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-[repeat(auto-fill,minmax(6.5rem,1fr))] gap-2">
                 {starts.filter((s) => s < 720 === morning).map((start) => {
                   const slot = has(start)
                   return (
-                    <label key={start} className="tile gap-2! px-2.5! text-label">
-                      <input type="checkbox" className="size-5 shrink-0 accent-blue" checked={!!slot} disabled={locked(slot)} onChange={() => toggle(start)} />
-                      <span className="tabular-nums">{range(start, start + 60)}{locked(slot) && <span className="block text-label">{tx('Ocupada', 'Taken')}</span>}</span>
+                    <label key={start} className="tile justify-center px-2!">
+                      <input type="checkbox" className="sr-only" checked={!!slot} disabled={locked(slot)} onChange={() => toggle(start)} aria-label={`${range(start, start + 60)}${locked(slot) ? `, ${tx('Ocupada', 'Taken')}` : ''}`} />
+                      <span className="text-center font-medium tabular-nums">{clock(start)}{locked(slot) && <span className="block text-meta">{tx('Ocupada', 'Taken')}</span>}</span>
                     </label>
                   )
                 })}
@@ -139,7 +139,7 @@ function DaySheet({ date, slots, onClose, onSave }: { date: string; slots: Slot[
           )
         })}
         {tight && <p className="font-medium text-bad">{tx(`Hay horas muy seguidas. Una visita de 60 minutos más ${state.settings.travel} de viaje necesita ${(60 + state.settings.travel) / 60} horas entre comienzos.`, `Some times are too close. A 60-minute visit plus ${state.settings.travel} of travel needs ${(60 + state.settings.travel) / 60} hours between starts.`)}</p>}
-        <p className="text-soft">{tx('Cada hora recibe una visita.', 'Each time takes one visit.')} {tx('Cierre', 'Closing')}: {clock(state.settings.closing)}.</p>
+        <p className="text-soft">{tx('Toca las horas en que puedes llegar. Cada una dura 60 minutos y recibe una visita.', 'Tap the times you can arrive. Each one lasts 60 minutes and takes one visit.')} {tx('Cierre', 'Closing')}: {clock(state.settings.closing)}.</p>
       </div>
     </Sheet>
   )

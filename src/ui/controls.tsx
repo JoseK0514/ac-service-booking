@@ -47,7 +47,7 @@ export const LinkButton = ({ look = 'secondary', icon, className, children, ...r
 /** The main step on a customer page. It stays in reach at the bottom of the window, and the page passes under it. The note is what they must know before they press. */
 export const Action = ({ note, ...rest }: ComponentProps<'button'> & Wait & { note?: ReactNode }) => (
   <div className="fixed inset-x-0 bottom-0 z-10 tight:static! tight:mt-6 tight:border-0 tight:bg-transparent tight:px-0 border-t border-ink/8 bg-white/90 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-lg sm:sticky sm:mt-2 sm:border-0 sm:bg-canvas sm:px-0 sm:py-5 sm:backdrop-blur-none sm:before:pointer-events-none sm:before:absolute sm:before:inset-x-0 sm:before:bottom-full sm:before:h-6 sm:before:bg-linear-to-t sm:before:from-canvas sm:before:to-transparent">
-    {note && <p className="mb-3 flex gap-2.5 text-label sm:mb-4 sm:text-body"><Icon name="day" className="mt-px size-5 text-blue sm:mt-0.5" /><span>{note}</span></p>}
+    {note && <p className="mb-3 text-label sm:mb-4 sm:text-body">{note}</p>}
     <Button {...rest} className="w-full min-h-13!" />
   </div>
 )
@@ -66,7 +66,7 @@ export function Field({ label, hint, error, optional, multiline, ...rest }: Fiel
   }
   return (
     <div className="min-w-0">
-      <label htmlFor={id} className="mb-1.5 block text-label font-medium">{label}{optional && <span className="font-normal text-soft"> ({tx('opcional', 'optional')})</span>}</label>
+      <label htmlFor={id} className={`mb-1.5 block text-label font-medium ${error ? 'text-bad' : ''}`}>{label}{optional && <span className="font-normal text-soft"> ({tx('opcional', 'optional')})</span>}</label>
       {multiline ? <textarea rows={3} {...(props as ComponentProps<'textarea'>)} /> : <input {...props} />}
       {hint && <p id={`${id}h`} className="mt-1.5 text-label text-soft">{hint}</p>}
       {error && <p id={`${id}e`} className="mt-1.5 text-label font-medium text-bad">{error}</p>}
@@ -109,10 +109,19 @@ export function Choices<T extends string | number>({ legend, hideLegend, items, 
 }
 
 export const Check = ({ label, note, checked, onChange }: { label: string; note?: string; checked: boolean; onChange: (on: boolean) => void }) => (
-  <label className="flex min-h-11 items-center gap-3 py-1.5">
-    <input type="checkbox" className="size-5 shrink-0 accent-blue" checked={checked} onChange={(e) => onChange(e.target.checked)} />
+  <label className={`flex min-h-11 gap-3 py-1.5 ${note ? 'items-start' : 'items-center'}`}>
+    <input type="checkbox" className="tick" checked={checked} onChange={(e) => onChange(e.target.checked)} />
     <span>{label}{note && <span className="block text-label text-soft">{note}</span>}</span>
   </label>
+)
+
+/** A list of facts. The name stands beside its value, and above it when there is no room. */
+export const Facts = ({ children, className = '' }: { children: ReactNode; className?: string }) => <dl className={`divide-y divide-line ${className}`}>{children}</dl>
+export const Fact = ({ label, children, action }: { label: string; children: ReactNode; action?: ReactNode }) => (
+  <div className="flex flex-wrap gap-x-4 py-3">
+    <dt className="w-26 shrink-0 text-soft">{label}</dt>
+    <dd className="flex min-w-0 grow basis-40 items-start justify-between gap-4 break-words"><div className="min-w-0">{children}</div>{action}</dd>
+  </div>
 )
 
 /** 'act' needs the owner, 'bad' is a problem, 'plain' is only information. */

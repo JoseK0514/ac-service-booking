@@ -7,8 +7,9 @@ import { clock, moment } from '../domain/time'
 import type { PriceType, Service, Settings } from '../domain/types'
 import { useLang } from '../lang'
 import { DEMO, useOwnerStore } from '../store'
-import { Button, Check, Choices, Field, PhoneField, Sheet, Status } from '../ui/controls'
+import { Button, Check, Choices, Fact, Facts, Field, PhoneField, Sheet, Status } from '../ui/controls'
 import { PriceTag } from '../ui/PriceTag'
+import { ServiceArt } from '../ui/ServiceArt'
 import { Access } from './Access'
 
 const blankService = (): Service => ({ id: newCode(8), on: true, name: { es: '', en: '' }, about: { es: '', en: '' }, priceType: null, amount: null, townAmounts: {}, ivu: null, credited: false, covers: { es: '', en: '' }, minutes: 60, extraUnitMinutes: 0, asksUnits: false, urgent: false })
@@ -20,21 +21,22 @@ export function SettingsPage() {
   const [business, setBusiness] = useState(false)
   const { settings } = state
   const keepText = useKeepText()
-  const missing = settings.services.filter((s) => s.on && !hasPrice(priceFor(s, 1, null))).length
   return (
     <div className="space-y-12">
       <section>
         <h1 tabIndex={-1}>{tx('Servicios y precios', 'Services and prices')}</h1>
-        <p className="mt-1.5 mb-4 max-w-[60ch] text-soft">{tx('Tú pones los precios. Los clientes los ven al escoger el servicio y antes de enviar.', 'You set the prices. Customers see them when choosing a service and before sending.')}</p>
-        {missing > 0 && <p className="mb-4 max-w-[60ch] font-medium">{missing === 1 ? tx('Falta el precio de 1 servicio. El cliente ve que le confirmas el costo antes de la visita.', '1 service has no price. Customers see that you confirm the cost before the visit.') : tx(`Faltan los precios de ${missing} servicios. El cliente ve que le confirmas el costo antes de la visita.`, `${missing} services have no price. Customers see that you confirm the cost before the visit.`)}</p>}
+        <p className="mt-1.5 mb-4 max-w-[60ch] text-soft">{tx('Tú pones los precios. Si uno está en blanco, el cliente ve que le confirmas el costo antes de la visita.', 'You set the prices. If one is blank, customers see that you confirm the cost before the visit.')}</p>
         <ul className="card divide-y divide-line overflow-clip">
           {settings.services.map((s) => {
             const price = priceFor(s, 1, null)
             return (
               <li key={s.id}>
-                <button className="flex w-full flex-wrap items-center justify-between gap-x-6 gap-y-1 px-4 py-3.5 text-left transition-colors duration-160 hover:bg-canvas active:bg-tint sm:px-5" onClick={() => setService(s)}>
+                <button className="flex w-full items-center gap-4 px-4 py-2.5 text-left transition-colors duration-160 hover:bg-canvas active:bg-tint sm:px-5" onClick={() => setService(s)}>
+                  <ServiceArt id={s.id} className={`size-10 ${s.on ? '' : 'opacity-45'}`} />
+                  <span className="flex min-w-0 grow items-baseline justify-between gap-x-4 tight:flex-wrap">
                   <span><span className="mr-3 text-title">{pick(s.name)}</span>{!s.on && <Status>{tx('Apagado', 'Off')}</Status>}</span>
-                  <span className={hasPrice(price) ? 'font-semibold tabular-nums' : 'font-medium text-blue'}>{hasPrice(price) ? priceText(price, lang).main : tx('Poner precio', 'Set price')}</span>
+                  <span className={hasPrice(price) ? 'font-semibold tabular-nums' : 'shrink-0 font-medium text-blue'}>{hasPrice(price) ? priceText(price, lang).main : tx('Poner precio', 'Set price')}</span>
+                  </span>
                 </button>
               </li>
             )
@@ -51,17 +53,17 @@ export function SettingsPage() {
 
       <section>
         <h2 className="mb-3">{tx('Negocio', 'Business')}</h2>
-        <dl className="card grid gap-x-8 gap-y-4 p-4 sm:grid-cols-2 sm:p-5">
+        <Facts className="card px-4 sm:px-5">
           {[
-            [tx('Teléfono y WhatsApp', 'Phone and WhatsApp'), showPhone(settings.phone) || tx('Falta', 'Missing')],
+            [tx('Teléfono', 'Phone'), showPhone(settings.phone) || tx('Falta', 'Missing')],
             [tx('Pueblos', 'Towns'), settings.towns.filter((t) => t.on).map((t) => t.name).join(', ')],
             [tx('Licencia', 'License'), settings.license || tx('Falta', 'Missing')],
-            [tx('Horario de emergencias', 'Emergency hours'), settings.urgentHours || tx('Sin horario', 'Not set')],
+            [tx('Emergencias', 'Emergencies'), settings.urgentHours || tx('Sin horario', 'Not set')],
             [tx('Contestas', 'You reply'), tx(`Antes de ${clock(settings.replyBefore)}: ese día a las ${clock(settings.replyBy)}. Después: a las ${clock(settings.replyNextDay)} del próximo día laborable.`, `Before ${clock(settings.replyBefore)}: that day by ${clock(settings.replyBy)}. After: by ${clock(settings.replyNextDay)} the next working day.`)],
-            [tx('Viaje entre visitas', 'Travel between visits'), `${settings.travel} min`],
+            [tx('Viaje', 'Travel'), tx(`${settings.travel} minutos entre visitas`, `${settings.travel} minutes between visits`)],
             [tx('Datos de clientes', 'Customer details'), settings.keepMonths ? tx(`Se borran tras ${keepText(settings.keepMonths)} sin actividad`, `Erased after ${keepText(settings.keepMonths)} without activity`) : tx('Falta decidir cuánto tiempo guardarlos', 'Decide how long to keep them')],
-          ].map(([k, v]) => <div key={k}><dt className="text-label text-soft">{k}</dt><dd>{v}</dd></div>)}
-        </dl>
+          ].map(([k, v]) => <Fact key={k} label={k}>{v}</Fact>)}
+        </Facts>
         <Button look="secondary" className="mt-4" onClick={() => setBusiness(true)}>{tx('Editar negocio', 'Edit business')}</Button>
       </section>
       {!DEMO && <Access />}

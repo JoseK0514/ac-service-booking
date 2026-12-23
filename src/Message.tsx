@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
-import { useStore } from './store'
+import { DEMO, useStore } from './store'
 
-/** The line at the top. It sits in the top layer, so it stays visible over open sheets. */
+/** The brand bar carries the message, so nothing floats over the page. It sits in the top layer, above open sheets. A tap sends it away. */
 export function Message() {
-  const { message } = useStore()
+  const { message, notify } = useStore()
   const ref = useRef<HTMLDivElement>(null)
   /** Stays filled while the line goes out. */
   const [words, setWords] = useState(message)
@@ -17,7 +17,7 @@ export function Message() {
   }, [message])
   return (
     <>
-      <div popover="manual" ref={ref} className="message fixed inset-x-4 top-20 bottom-auto mx-auto w-fit max-w-md rounded-control bg-ink px-4 py-3 font-medium text-white shadow-[0_8px_24px_rgb(15_23_42/0.18)]">{words}</div>
+      <div popover="manual" ref={ref} onClick={() => notify('')} className={`message fixed inset-x-0 bottom-auto w-full max-w-none bg-night text-white ${DEMO ? 'top-11' : 'top-0'}`}><p aria-hidden="true" className="mx-auto flex min-h-16 max-w-[60rem] items-center px-4 py-3 font-semibold text-balance">{words}</p></div>
       <p role="status" className="sr-only">{message}</p>
     </>
   )
