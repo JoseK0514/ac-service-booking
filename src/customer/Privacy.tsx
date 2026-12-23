@@ -5,10 +5,10 @@ import { useStore } from '../store'
 import { Contact, Header } from './Shell'
 
 /**
- * The first day of the approved notice, as '2027-01-15'. Null while the owner has not approved the text.
+ * The first day of this approved text. When the text changes, get it approved again and change the date.
  * Puerto Rico's Ley 39-2012 fines a notice that does not match what the site does. Change both together.
  */
-const SINCE: string | null = null
+const SINCE = '2026-12-23'
 
 const Part = ({ title, children }: { title: string; children: ReactNode }) => (
   <section className="border-t-2 border-ink pt-4">
@@ -28,7 +28,7 @@ export function Privacy() {
       <main className="mx-auto max-w-2xl space-y-8 px-4 pb-16 pt-6 sm:pt-10">
         <div>
           <h1 tabIndex={-1} className="text-[min(1.875rem,9vw)] sm:text-4xl">{tx('Sus datos', 'Your information')}</h1>
-          <p className="mt-2 text-soft">{SINCE ? tx(`Política de privacidad de JR Climate Solutions. Vigente desde el ${longDate(SINCE, 'es')} de ${SINCE.slice(0, 4)}.`, `Privacy policy of JR Climate Solutions. In effect since ${longDate(SINCE, 'en')}, ${SINCE.slice(0, 4)}.`) : tx('Política de privacidad de JR Climate Solutions. Borrador: falta la aprobación del dueño.', 'Privacy policy of JR Climate Solutions. Draft: the owner has not approved it yet.')}</p>
+          <p className="mt-2 text-soft">{tx(`Política de privacidad de JR Climate Solutions. Vigente desde el ${longDate(SINCE, 'es')} de ${SINCE.slice(0, 4)}.`, `Privacy policy of JR Climate Solutions. In effect since ${longDate(SINCE, 'en')}, ${SINCE.slice(0, 4)}.`)}</p>
         </div>
         <Part title={tx('Qué guardamos', 'What we keep')}>
           <p>{tx('Lo que usted escribe: nombre, teléfono, dirección, cómo llegar y el servicio que pide.', 'What you type: name, phone, address, how to get there and the service you ask for.')}</p>

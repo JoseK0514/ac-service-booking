@@ -53,7 +53,6 @@ Prices are not in the code. The owner enters them in **Ajustes**, and every scre
 
 - A public web address, and the production database it needs.
 - The owner's real email and an email service. Until then, sign-in links and alerts only appear in the server log.
-- The owner's approval of the privacy notice. Then set its first day in `src/customer/Privacy.tsx`. Until then the page says it is a draft.
 - The owner's choice of how long to keep customer details, in **Ajustes**. Until then nothing is erased by itself.
 - Daily backups. Check that the notice still says how long they hold old details.
 - Reading the owner's own calendar.
@@ -94,7 +93,7 @@ Prices are not in the code. The owner enters them in **Ajustes**, and every scre
 
 ## Customer details and privacy
 
-- `#privacidad` tells customers what the site keeps, who sees it and how to have it erased. Puerto Rico's Ley 39-2012 requires a notice and fines one that does not match what the site does. When you change what the site stores or shares, change `src/customer/Privacy.tsx` too.
+- `#privacidad` tells customers what the site keeps, who sees it and how to have it erased. Puerto Rico's Ley 39-2012 requires a notice and fines one that does not match what the site does. The text was approved on 23 December 2026. When you change what the site stores or shares, change `src/customer/Privacy.tsx` too, have it approved again and update its date.
 - The owner can erase a customer from any closed job. The service, town, date, price and quote stay.
 - After the time chosen in **Ajustes**, old customers are erased the next time anyone opens the site. The rules are in `src/domain/privacy.ts`.
 
