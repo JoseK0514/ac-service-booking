@@ -5,3 +5,4 @@ dist-demo/
 .env.*
 *.log
 .DS_Store
+*.tsbuildinfo
