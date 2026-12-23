@@ -139,10 +139,10 @@ Before real customers use the site, move the project to an organization for this
 
 ## Test site
 
-The Vercel project is `ac-service-booking`. Each push to the development branch updates [the test site](https://jrclimate.com). Jose opened jrclimate.com to everyone on 23 December 2026, before launch. The other addresses still ask for a Vercel sign-in. The opening is a Deployment Protection Exception for that one domain. Remove it in the project's Deployment Protection settings to close the site again.
+The Vercel project is `ac-service-booking`. Each push to the development branch updates [the test site](https://jrclimate.com). Jose opened jrclimate.com to everyone on 23 December 2026, before launch. jrclimate.com is open through a Deployment Protection Exception, because it points at a branch. www.jrclimate.com forwards to it, and works because Vercel Authentication is set to Standard Protection. That also opens ac-service-booking.vercel.app, which only says "No hay conexión" until launch. Test addresses still ask for a Vercel sign-in. To close the site again, remove the exception.
 
 - `api/` starts the server on Vercel. `vercel.json` sends every sign-in address to `api/auth.ts`.
-- jrclimate.com is registered at GoDaddy and uses Vercel's nameservers, so its records are edited in Vercel. It is linked to the development branch. At launch, link it to the production site and add `www`.
+- jrclimate.com is registered at GoDaddy and uses Vercel's nameservers, so its records are edited in Vercel. It is linked to the development branch. At launch, link it to the production site. `www` already forwards to it.
 - Resend sends the owner's links and alerts from `agenda@jrclimate.com`. Nobody reads replies to that address.
 - `OWNER_EMAIL` holds a temporary email for testing. Change it to the owner's before launch. A made-up email there would bounce and hurt the name's reputation.
 - The settings are saved in Vercel for preview builds only. Use a new `AUTH_SECRET` and a new `RESEND_API_KEY` for launch. The production build has no database until launch, so it opens with "No hay conexión".
