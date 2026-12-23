@@ -1,12 +1,12 @@
 import { dateOf, clock, minutesOf, shortDate } from './domain/time'
 import { useLang } from './lang'
 import { go } from './router'
-import { useOwnerStore } from './store'
+import { useDemoTools } from './store'
 
-/** Preview controls. Remove this bar when the site has a database and an owner sign-in. */
+/** Controls of the example preview. The real site does not include them. */
 export function DemoBar({ owner }: { owner: boolean }) {
   const { tx, lang } = useLang()
-  const { state, now, advance, reset } = useOwnerStore()
+  const { state, now, advance, reset } = useDemoTools()
   const deadlines = state.jobs.flatMap((j) => [j.status === 'requested' ? j.replyBy : null, j.proposal?.until]).filter((t): t is number => !!t && t > now)
   const tab = (on: boolean) => `min-h-11 px-3 font-semibold ${on ? 'text-ink underline decoration-2 underline-offset-8' : 'text-soft hover:text-ink'}`
   return (

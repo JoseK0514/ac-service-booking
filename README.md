@@ -2,7 +2,7 @@
 
 Customers request an AC visit in Spanish or English. The owner confirms requests, plans the week and sets his own prices.
 
-The customer screens save to a database through a server. The owner screens still run on example data in one browser tab, because there is no owner sign-in yet. A private test site runs on Vercel. No messages are sent.
+Both sides save to one database through a server. The owner signs in with Face ID, a fingerprint or a one-time link. A private test site runs on Vercel. It sends no messages to customers.
 
 ## Run it
 
@@ -14,13 +14,15 @@ npm run demo
 | Command | What it does |
 | --- | --- |
 | `npm run demo` | Opens the example preview with both sides, customer and owner. Needs no database. |
-| `npm run dev` | Opens the real customer site with its server and a database |
+| `npm run dev` | Opens the real site with its server and a database |
 | `npm test` | Checks the booking and price rules |
-| `npm run test:db` | Checks double bookings, saving and customer privacy on a temporary Postgres. Needs Postgres 15 or later installed. |
-| `npm run build` | Checks types and writes the real customer site to `dist/` |
+| `npm run test:db` | Checks sign-in, double bookings, saving and customer privacy on a temporary Postgres. Needs Postgres 15 or later installed. |
+| `npm run build` | Checks types and writes the real site to `dist/` |
 | `npm run build:demo` | Writes the example preview as one file, `dist-demo/index.html` |
 
 `npm run dev` starts a temporary Postgres with example times and removes it when you stop. To use another database, put `DATABASE_URL` in `.env.local`. Git ignores that file.
+
+To see the owner's side in `npm run dev`, add `#hoy` to the address and ask for a link as `dueno@example.com`. The link appears in the terminal.
 
 In the example preview, the bar at the top switches between **Cliente** and **Dueño**. **Datos de ejemplo** moves the preview clock, so you can see a late reply or an expired offer, and starts over.
 
@@ -35,6 +37,8 @@ In the example preview, the bar at the top switches between **Cliente** and **Du
 | Booking rules | `src/domain/`, then run `npm test` |
 | Database tables | `db/`. Add a new numbered file for each change. |
 | What a customer can do and see | `src/domain/customer.ts`, then run `npm run test:db` |
+| What the owner can do | `src/domain/owner.ts`, then run `npm run test:db` |
+| Who can sign in, and how | `server/auth.ts` and `server/site.ts`, then run `npm run test:db` |
 | Saving and loading | `server/data.ts`, then run `npm run test:db` |
 | What the server accepts from a browser | `server/input.ts` |
 | Customer screens | `src/customer/` |
@@ -46,7 +50,7 @@ Prices are not in the code. The owner enters them in **Ajustes**, and every scre
 ## What is left before customers use it
 
 - A public web address, and the production database it needs.
-- Owner sign-in, and the owner screens connected to the database.
+- The owner's real email, and an email service so his sign-in links arrive by mail.
 - Customer photos. The real site hides that button until there is private storage for them.
 - Email alerts for new requests, backups and a privacy notice.
 - Spam protection. Today one phone number can hold two open requests, but nothing stops a program that invents numbers.
@@ -62,6 +66,24 @@ Prices are not in the code. The owner enters them in **Ajustes**, and every scre
 - The screens are the same in both versions. `src/LiveStore.tsx` talks to the server, and `src/DemoStore.tsx` keeps example data.
 - Files in `server/` and `src/domain/` write `.ts` in their imports, so Node can run them without a build.
 
+## How the owner side works
+
+- The owner opens `#hoy`, `#semana`, `#trabajos` or `#ajustes`. Without a session, each one shows the sign-in. Customers see no link to it.
+- `/api/owner` checks the session on every request, before it reads anything. Signing out works at once.
+- Each button sends one named action. The server checks it with the same rules as the example preview.
+- Confirm, decline and cancel carry the time the owner was looking at. If the customer moved it, nothing is saved and the screen shows the new time.
+- A repeated tap after a lost answer changes nothing twice.
+- The page asks for news each minute and stops after ten minutes without a touch, so the database can sleep.
+- A sign-in link lasts 10 minutes and works once. It opens a page with a button, because mail scanners open links by themselves.
+- A session lasts 30 days. **Ajustes** lists the saved devices. Removing one signs out every other device.
+
+| Setting | What it holds |
+| --- | --- |
+| `OWNER_EMAIL` | Who can sign in. Separate several emails with commas. Taking one out closes its access. |
+| `AUTH_SECRET` | A random text of 32 characters or more, different for each site |
+| `SITE_URL` | The public address. A test site on Vercel finds its own. Saved devices only work on this address, so changing it means saving them again. |
+| `RESEND_API_KEY`, `EMAIL_FROM` | The email service for sign-in links. Without them, a test site writes the link to its private log, and a live site refuses to send one. |
+
 ## Database
 
 The development database is the Neon project `ac-service-booking-dev`, on the Free plan in the organization VELANI Native Development. It holds example services, open times through 23 February 2027 and no prices. Use only made-up customers there.
@@ -72,8 +94,9 @@ Before real customers use the site, move the project to an organization for this
 
 The Vercel project is `ac-service-booking`. Each push to the development branch updates [the test site](https://ac-service-booking-git-claude-l-b003cb-josekarlo-5933s-projects.vercel.app). Every address asks for a Vercel sign-in with access to the team.
 
-- `api/booking.ts` starts the server on Vercel.
-- `DATABASE_URL` is saved in Vercel for preview builds only. The production build has no database until launch, so it opens with "No hay conexión".
+- `api/` starts the server on Vercel. `vercel.json` sends every sign-in address to `api/auth.ts`.
+- The owner there is the made-up `dueno@example.com`. Ask for a link, then open the project's **Logs** in Vercel and look for `Owner sign-in link`.
+- `DATABASE_URL`, `AUTH_SECRET` and `OWNER_EMAIL` are saved in Vercel for preview builds only. The production build has no database until launch, so it opens with "No hay conexión".
 - The site signs in to Neon as `booking_site`. That role reads and writes rows, and cannot change or drop tables.
 
 ## Project references

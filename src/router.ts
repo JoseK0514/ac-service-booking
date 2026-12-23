@@ -23,3 +23,4 @@ export const replace = (route: string) => location.replace(`#${route}`)
 /** The private code in an address such as #visita-abc or #cambiar-abc. */
 export const visitCode = (route: string) => route.match(/^(?:visita|cambiar)-(\w+)$/)?.[1] ?? null
 export const visitLink = (code: string) => `${location.href.split('#')[0]}#visita-${code}`
+export const isOwner = (route: string) => ['hoy', 'semana', 'trabajos', 'ajustes'].includes(route)

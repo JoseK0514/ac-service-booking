@@ -1,5 +1,7 @@
 import type { CustomerAction } from '../src/domain/customer.ts'
-import type { Details, Floor, Lang, Price, PriceType, UnitType } from '../src/domain/types.ts'
+import type { Business, JobFields, OwnerAction } from '../src/domain/owner.ts'
+import { addDays, monday } from '../src/domain/time.ts'
+import type { Details, Floor, Lang, Price, PriceType, QuoteResult, Service, Slot, UnitType } from '../src/domain/types.ts'
 
 // Reads what a browser sent. Anything unexpected throws, so it never reaches the rules or the database.
 
@@ -75,6 +77,152 @@ export function readAction(value: unknown): CustomerAction {
       return { action: 'cancel', code: key(v.code) }
     case 'edit':
       return { action: 'edit', code: key(v.code), pin: text(v.pin, 500) }
+  }
+  throw new BadInput('action')
+}
+
+// The owner's side. The owner is trusted, but a broken page or an old one is not.
+
+const id = (value: unknown) => {
+  if (typeof value !== 'string' || !/^[\w-]{1,64}$/.test(value)) throw new BadInput('id')
+  return value
+}
+const whole = (value: unknown, min: number, max: number) => {
+  if (!Number.isInteger(value) || (value as number) < min || (value as number) > max) throw new BadInput('number')
+  return value as number
+}
+const list = <T,>(value: unknown, max: number, item: (v: unknown) => T) => {
+  if (!Array.isArray(value) || value.length > max) throw new BadInput('list')
+  return value.map(item)
+}
+const unique = <T extends { id: string }>(items: T[]) => {
+  if (new Set(items.map((i) => i.id)).size !== items.length) throw new BadInput('repeated')
+  return items
+}
+const day = (value: unknown) => {
+  if (typeof value !== 'string' || !/^20\d\d-\d\d-\d\d$/.test(value) || Number.isNaN(Date.parse(value)) || addDays(value, 0) !== value) throw new BadInput('day')
+  return value
+}
+const week = (value: unknown) => {
+  const w = day(value)
+  if (monday(w) !== w) throw new BadInput('week')
+  return w
+}
+const both = (value: unknown, max: number) => {
+  const t = fields(value)
+  return { es: text(t.es, max), en: text(t.en, max) }
+}
+/** Dollars with cents, above zero. Not charging is its own price type. */
+const amount = (value: unknown) => {
+  if (typeof value !== 'number' || !(value > 0 && value < 1_000_000) || Math.abs(value * 100 - Math.round(value * 100)) > 1e-6) throw new BadInput('amount')
+  return value
+}
+
+function slots(value: unknown, from: string, to: string): Slot[] {
+  const all = unique(list(value, 100, (v) => {
+    const s = fields(v)
+    const slot = { id: id(s.id), date: day(s.date), town: id(s.town), start: whole(s.start, 0, 1439), end: whole(s.end, 1, 1440) }
+    if (slot.start >= slot.end || slot.date < from || slot.date > to) throw new BadInput('time')
+    return slot
+  }))
+  if (all.some((a) => all.some((b) => a !== b && a.date === b.date && a.start < b.end && b.start < a.end))) throw new BadInput('overlap')
+  return all
+}
+
+function service(value: unknown): Service {
+  const s = fields(value)
+  const priceType = oneOf<PriceType | null>(s.priceType, ['fixed', 'from', 'perUnit', 'quote', 'free', null])
+  const result: Service = {
+    id: id(s.id),
+    on: flag(s.on),
+    name: both(s.name, 80),
+    about: both(s.about, 600),
+    covers: both(s.covers, 300),
+    priceType,
+    amount: s.amount === null ? null : amount(s.amount),
+    townAmounts: Object.fromEntries(Object.entries(fields(s.townAmounts)).map(([town, a]) => [id(town), amount(a)])),
+    ivu: oneOf<Service['ivu']>(s.ivu, ['included', 'added', null]),
+    credited: flag(s.credited),
+    minutes: whole(s.minutes, 15, 999),
+    extraUnitMinutes: whole(s.extraUnitMinutes, 0, 999),
+    asksUnits: flag(s.asksUnits),
+    urgent: flag(s.urgent),
+  }
+  const priced = result.amount !== null || Object.keys(result.townAmounts).length > 0
+  if (!result.name.es || (priced && (!result.ivu || !['fixed', 'from', 'perUnit'].includes(priceType!)))) throw new BadInput('service')
+  return result
+}
+
+function business(value: unknown): Business {
+  const b = fields(value)
+  return {
+    phone: ownPhone(b.phone),
+    license: text(b.license, 60),
+    urgentHours: text(b.urgentHours, 120),
+    towns: unique(list(b.towns, 100, (v) => {
+      const t = fields(v)
+      const town = { id: id(t.id), name: text(t.name, 60), on: flag(t.on) }
+      if (!town.name) throw new BadInput('town')
+      return town
+    })),
+    replyBefore: whole(b.replyBefore, 0, 1439),
+    replyBy: whole(b.replyBy, 0, 1439),
+    replyNextDay: whole(b.replyNextDay, 0, 1439),
+    travel: whole(b.travel, 0, 240),
+  }
+}
+const ownPhone = (value: unknown) => {
+  if (typeof value !== 'string' || !/^(\+1\d{10})?$/.test(value)) throw new BadInput('phone')
+  return value
+}
+
+const LIMITS = { name: 80, phone: 30, address: 200, area: 120, landmark: 200, note: 1000, pin: 500, service: 64 }
+function jobFields(value: unknown): JobFields {
+  const f = fields(value)
+  return Object.fromEntries(Object.entries(LIMITS).flatMap(([name, max]) => (f[name] === undefined ? [] : [[name, text(f[name], max)]])))
+}
+
+export function readOwnerAction(value: unknown): OwnerAction {
+  const v = fields(value)
+  const opening = () => text(v.opening, 64)
+  switch (v.action) {
+    case 'confirm':
+    case 'decline':
+    case 'cancel':
+    case 'offer':
+    case 'schedule':
+      return { action: v.action, id: id(v.id), opening: opening() }
+    case 'keep':
+      return { action: 'keep', id: id(v.id) }
+    case 'finish':
+      return { action: 'finish', id: id(v.id), outcome: oneOf(v.outcome, ['completed', 'noshow'] as const) }
+    case 'quote':
+      return { action: 'quote', id: id(v.id), quote: oneOf<QuoteResult>(v.quote, ['sent', 'won', 'lost', 'silent']) }
+    case 'edit':
+      return { action: 'edit', id: id(v.id), fields: jobFields(v.fields) }
+    case 'sent':
+      return { action: 'sent', id: id(v.id), message: id(v.message) }
+    case 'add':
+      return { action: 'add', key: key(v.key), kind: oneOf(v.kind, ['block', 'visit'] as const), opening: opening(), name: text(v.name, 80), phone: text(v.phone, 30) }
+    case 'outage':
+      return { action: 'outage', ids: list(v.ids, 50, id) }
+    case 'draft':
+    case 'copy':
+    case 'discard':
+      return { action: v.action, week: week(v.week) }
+    case 'day': {
+      const [w, date] = [week(v.week), day(v.date)]
+      if (monday(date) !== w) throw new BadInput('day')
+      return { action: 'day', week: w, date, slots: slots(v.slots, date, date) }
+    }
+    case 'publish': {
+      const w = week(v.week)
+      return { action: 'publish', week: w, slots: slots(v.slots, w, addDays(w, 6)) }
+    }
+    case 'service':
+      return { action: 'service', service: service(v.service), lang: lang(v.lang) }
+    case 'business':
+      return { action: 'business', business: business(v.business) }
   }
   throw new BadInput('action')
 }

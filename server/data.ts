@@ -1,5 +1,5 @@
 import pg from 'pg'
-import type { Result } from '../src/domain/bookings.ts'
+import type { Problem } from '../src/domain/bookings.ts'
 import { heldBy } from '../src/domain/schedule.ts'
 import { monday } from '../src/domain/time.ts'
 import type { Job, Settings, Slot, State } from '../src/domain/types.ts'
@@ -250,8 +250,10 @@ const write = <T>(pool: pg.Pool, work: (db: pg.PoolClient, before: State) => Pro
     return work(db, await load(db))
   })
 
+type No = { ok: false; problem: Problem }
+
 /** Runs a booking action, such as submit or confirm. */
-export async function run(pool: pg.Pool, action: (state: State, now: number) => Result, now = Date.now()): Promise<Result> {
+export async function run<Yes extends { ok: true; state: State }>(pool: pg.Pool, action: (state: State, now: number) => Yes | No, now = Date.now()): Promise<Yes | No> {
   try {
     return await write(pool, async (db, before) => {
       const result = action(before, now)

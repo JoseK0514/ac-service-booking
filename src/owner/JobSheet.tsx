@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react'
-import { cancel, confirm, confirmBlock, decline, edit, finish, jobMinutes, markSent, offer, schedule, setQuote } from '../domain/bookings'
+import { confirmBlock, jobMinutes } from '../domain/bookings'
 import { showPhone, whatsapp } from '../domain/contact'
+import { openingOf, type JobFields } from '../domain/owner'
 import { options } from '../domain/schedule'
 import { at, dateOf, longDate, minutesOf, moment, range } from '../domain/time'
 import type { Job, QuoteResult, Slot } from '../domain/types'
@@ -15,7 +16,7 @@ import { Actions, useJobText } from './JobRow'
 
 export function JobSheet({ id, onClose }: { id: string; onClose: () => void }) {
   const { tx, lang, pick } = useLang()
-  const { state, now, run } = useOwnerStore()
+  const { state, now, save } = useOwnerStore()
   const [mode, setMode] = useState<'view' | 'time' | 'edit' | 'cancel'>('view')
   const describe = useJobText()
   const job = state.jobs.find((j) => j.id === id)
@@ -24,6 +25,7 @@ export function JobSheet({ id, onClose }: { id: string; onClose: () => void }) {
   const step = nextStep(job, now)
   const s = job.slots[0]
   const block = confirmBlock(state, job, now)
+  const opening = openingOf(job)
   const change = job.proposal?.by === 'customer' ? job.proposal : null
 
   if (mode === 'time') return <PickTime job={job} onDone={() => setMode('view')} />
@@ -31,7 +33,7 @@ export function JobSheet({ id, onClose }: { id: string; onClose: () => void }) {
   if (mode === 'cancel') {
     const confirmed = job.status === 'confirmed'
     return (
-      <Sheet title={confirmed ? tx('¿Cancelar esta visita?', 'Cancel this visit?') : tx('¿Rechazar la solicitud?', 'Decline the request?')} onClose={() => setMode('view')} footer={<><Button look="secondary" onClick={() => setMode('view')}>{tx('No, mantenerla', 'No, keep it')}</Button><Button look="danger" onClick={() => { run((st, t) => (confirmed ? cancel(st, id, 'owner', t) : decline(st, id, t))); setMode('view') }}>{confirmed ? tx('Cancelar visita', 'Cancel visit') : tx('Rechazar', 'Decline')}</Button></>}>
+      <Sheet title={confirmed ? tx('¿Cancelar esta visita?', 'Cancel this visit?') : tx('¿Rechazar la solicitud?', 'Decline the request?')} onClose={() => setMode('view')} footer={<><Button look="secondary" onClick={() => setMode('view')}>{tx('No, mantenerla', 'No, keep it')}</Button><Button look="danger" onClick={async () => { await save({ action: confirmed ? 'cancel' : 'decline', id, opening }); setMode('view') }}>{confirmed ? tx('Cancelar visita', 'Cancel visit') : tx('Rechazar', 'Decline')}</Button></>}>
         <p>{tx('La hora se abre para otros clientes. Avísale al cliente por WhatsApp o por teléfono.', 'The time opens for other customers. Tell the customer by WhatsApp or phone.')}</p>
       </Sheet>
     )
@@ -39,7 +41,7 @@ export function JobSheet({ id, onClose }: { id: string; onClose: () => void }) {
 
   if (job.status === 'blocked')
     return (
-      <Sheet title={tx('Horario bloqueado', 'Blocked time')} onClose={onClose} footer={<Button look="secondary" onClick={() => { run((st, t) => cancel(st, id, 'owner', t), tx('Horario abierto otra vez.', 'Time open again.')); onClose() }}>{tx('Quitar bloqueo', 'Remove block')}</Button>}>
+      <Sheet title={tx('Horario bloqueado', 'Blocked time')} onClose={onClose} footer={<Button look="secondary" onClick={async () => { if (await save({ action: 'cancel', id, opening }, tx('Horario abierto otra vez.', 'Time open again.'))) onClose() }}>{tx('Quitar bloqueo', 'Remove block')}</Button>}>
         <p className="wide text-xl first-letter:uppercase">{longDate(s.date, lang)}, {range(s.start, s.end)}</p>
       </Sheet>
     )
@@ -48,8 +50,8 @@ export function JobSheet({ id, onClose }: { id: string; onClose: () => void }) {
   const reschedule = ['requested', 'late', 'offered', 'followup', 'confirmed', 'call'].includes(job.status)
   const footer = (
     <>
-      {pending && !block && <Button onClick={() => run((st, t) => confirm(st, id, t), tx('Visita confirmada.', 'Visit confirmed.'))}>{tx('Confirmar visita', 'Confirm visit')}</Button>}
-      {change && <><Button onClick={() => run((st, t) => confirm(st, id, t), tx('Hora cambiada.', 'Time changed.'))}>{tx('Aceptar cambio', 'Accept change')}</Button><Button look="secondary" onClick={() => run((st, t) => decline(st, id, t))}>{tx('Mantener hora original', 'Keep original time')}</Button></>}
+      {pending && !block && <Button onClick={() => save({ action: 'confirm', id, opening }, tx('Visita confirmada.', 'Visit confirmed.'))}>{tx('Confirmar visita', 'Confirm visit')}</Button>}
+      {change && <><Button onClick={() => save({ action: 'confirm', id, opening }, tx('Hora cambiada.', 'Time changed.'))}>{tx('Aceptar cambio', 'Accept change')}</Button><Button look="secondary" onClick={() => save({ action: 'keep', id })}>{tx('Mantener hora original', 'Keep original time')}</Button></>}
       {reschedule && !change && <Button look={(pending && !block) || job.status === 'confirmed' ? 'secondary' : 'primary'} onClick={() => setMode('time')}>{job.status === 'call' ? tx('Agendar visita', 'Schedule visit') : tx('Sugerir otra hora', 'Suggest another time')}</Button>}
     </>
   )
@@ -77,11 +79,11 @@ export function JobSheet({ id, onClose }: { id: string; onClose: () => void }) {
 
         {job.status === 'confirmed' && s.date <= dateOf(now) && (
           <div className="flex flex-wrap gap-x-7 gap-y-2">
-            <Button onClick={() => run((st, t) => finish(st, id, 'completed', t), tx('Visita completada.', 'Visit completed.'))}>{tx('Visita completada', 'Visit completed')}</Button>
-            <Button look="secondary" onClick={() => run((st, t) => finish(st, id, 'noshow', t))}>{tx('Cliente no estaba', 'Not available')}</Button>
+            <Button onClick={() => save({ action: 'finish', id, outcome: 'completed' }, tx('Visita completada.', 'Visit completed.'))}>{tx('Visita completada', 'Visit completed')}</Button>
+            <Button look="secondary" onClick={() => save({ action: 'finish', id, outcome: 'noshow' })}>{tx('Cliente no estaba', 'Not available')}</Button>
           </div>
         )}
-        {job.status === 'completed' && <Choices<QuoteResult> legend={tx('Cotización', 'Quote')} items={(Object.keys(quotes) as QuoteResult[]).map((q) => ({ value: q, label: pick(quotes[q]) }))} value={job.quote} onChange={(q) => run((st, t) => setQuote(st, id, q, t))} />}
+        {job.status === 'completed' && <Choices<QuoteResult> legend={tx('Cotización', 'Quote')} items={(Object.keys(quotes) as QuoteResult[]).map((q) => ({ value: q, label: pick(quotes[q]) }))} value={job.quote} onChange={(q) => save({ action: 'quote', id, quote: q })} />}
 
         <dl className="divide-y divide-line border-b border-t-2 border-line border-t-ink *:py-3">
           <Row label={tx('Servicio', 'Service')}>{[text.service, job.service && `${tx('unidades', 'units')}: ${unitCount(job.units)}`, job.unitType && pick(unitTypes[job.unitType])].filter(Boolean).join(', ')}</Row>
@@ -118,7 +120,7 @@ const Row = ({ label, children }: { label: string; children: ReactNode }) => <di
 /** Opening a draft proves nothing, so he marks each message himself. */
 function Messages({ job }: { job: Job }) {
   const { tx } = useLang()
-  const { now, update } = useOwnerStore()
+  const { now, save } = useOwnerStore()
   const [minutes, setMinutes] = useState(20)
   const [opened, setOpened] = useState<MessageKind[]>([])
   const kinds: [MessageKind, string][] = [
@@ -141,7 +143,7 @@ function Messages({ job }: { job: Job }) {
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="font-semibold">{label}</span>
               <span className="flex items-center gap-6">
-                {job.sent.includes(kind) ? <Status>{tx('Enviado', 'Sent')}</Status> : opened.includes(kind) && <Button look="quiet" onClick={() => update((st) => markSent(st, job.id, kind))}>{tx('Ya lo envié', 'I sent it')}</Button>}
+                {job.sent.includes(kind) ? <Status>{tx('Enviado', 'Sent')}</Status> : opened.includes(kind) && <Button look="quiet" onClick={() => save({ action: 'sent', id: job.id, message: kind })}>{tx('Ya lo envié', 'I sent it')}</Button>}
                 <LinkButton href={whatsapp(job.phone, message(kind, job, now, minutesOf(now) + minutes))} onClick={() => setOpened([...opened, kind])} aria-label={`${tx('Abrir', 'Open')}: ${label}`}>{tx('Abrir', 'Open')}</LinkButton>
               </span>
             </div>
@@ -155,17 +157,17 @@ function Messages({ job }: { job: Job }) {
 
 function PickTime({ job, onDone }: { job: Job; onDone: () => void }) {
   const { tx } = useLang()
-  const { state, now, run } = useOwnerStore()
+  const { state, now, save } = useOwnerStore()
   const [town, setTown] = useState(job.town || state.settings.towns[0]?.id)
   const [slots, setSlots] = useState<Slot[]>([])
   const direct = job.status === 'call'
   const list = options(state, { town, minutes: jobMinutes(state, job), now, owner: true, exceptJob: job.id }).filter((o) => o.slots[0].id !== job.slots[0]?.id && (direct || at(o.date, 0) - 6 * 3600_000 > now))
-  const save = () => {
-    const saved = run((s, t) => (direct ? schedule(s, job.id, slots, t) : offer(s, job.id, slots, t)), direct ? tx('Visita agendada.', 'Visit scheduled.') : tx('Hora guardada. Ahora envíale el mensaje.', 'Time held. Now send the message.'))
+  const submit = async () => {
+    const saved = await save({ action: direct ? 'schedule' : 'offer', id: job.id, opening: slots[0].id }, direct ? tx('Visita agendada.', 'Visit scheduled.') : tx('Hora guardada. Ahora envíale el mensaje.', 'Time held. Now send the message.'))
     if (saved) onDone()
   }
   return (
-    <Sheet title={direct ? tx('Agendar visita', 'Schedule visit') : tx('Sugerir otra hora', 'Suggest another time')} onClose={onDone} footer={<><Button look="secondary" onClick={onDone}>{tx('Volver', 'Go back')}</Button><Button disabled={!slots.length} onClick={save}>{direct ? tx('Guardar visita', 'Save visit') : tx('Guardar y proponer', 'Hold and suggest')}</Button></>}>
+    <Sheet title={direct ? tx('Agendar visita', 'Schedule visit') : tx('Sugerir otra hora', 'Suggest another time')} onClose={onDone} footer={<><Button look="secondary" onClick={onDone}>{tx('Volver', 'Go back')}</Button><Button disabled={!slots.length} onClick={submit}>{direct ? tx('Guardar visita', 'Save visit') : tx('Guardar y proponer', 'Hold and suggest')}</Button></>}>
       <div className="space-y-5">
         {!direct && <p>{job.status === 'confirmed' ? tx('La hora actual se mantiene hasta que el cliente acepte.', 'The current time stays until the customer accepts.') : tx('Guardamos la hora nueva por 4 horas y soltamos la anterior.', 'We hold the new time for 4 hours and release the old one.')}</p>}
         <Choices legend={tx('Pueblo', 'Town')} items={state.settings.towns.filter((t) => t.on).map((t) => ({ value: t.id, label: t.name }))} value={town} onChange={(t) => { setTown(t); setSlots([]) }} />
@@ -177,16 +179,17 @@ function PickTime({ job, onDone }: { job: Job; onDone: () => void }) {
 
 function EditJob({ job, onDone }: { job: Job; onDone: () => void }) {
   const { tx, pick } = useLang()
-  const { state, run, notify } = useOwnerStore()
-  const [f, setF] = useState({ name: job.name, phone: showPhone(job.phone), address: job.address, area: job.area, landmark: job.landmark, note: job.note, pin: job.pin, service: job.service })
-  const save = () => {
-    const saved = run((s, t) => edit(s, job.id, f, 'owner', t), tx('Detalles guardados.', 'Details saved.'))
-    if (saved) onDone()
-    else notify(tx('Revisa el teléfono o el enlace del mapa.', 'Check the phone or the map link.'))
+  const { state, save } = useOwnerStore()
+  const [first] = useState({ name: job.name, phone: showPhone(job.phone), address: job.address, area: job.area, landmark: job.landmark, note: job.note, pin: job.pin, service: job.service ?? '' })
+  const [f, setF] = useState(first)
+  const submit = async () => {
+    // Sends only what he changed, so a map pin the customer adds meanwhile stays.
+    const fields: JobFields = Object.fromEntries(Object.entries(f).filter(([k, v]) => v !== first[k as keyof typeof first]))
+    if (!Object.keys(fields).length || (await save({ action: 'edit', id: job.id, fields }, tx('Detalles guardados.', 'Details saved.')))) onDone()
   }
   const text = (key: 'name' | 'phone' | 'address' | 'area' | 'landmark' | 'note' | 'pin') => ({ value: f[key], onChange: (e: { target: { value: string } }) => setF({ ...f, [key]: e.target.value }) })
   return (
-    <Sheet title={tx('Editar detalles', 'Edit details')} onClose={onDone} footer={<><Button look="secondary" onClick={onDone}>{tx('Volver', 'Go back')}</Button><Button onClick={save}>{tx('Guardar', 'Save')}</Button></>}>
+    <Sheet title={tx('Editar detalles', 'Edit details')} onClose={onDone} footer={<><Button look="secondary" onClick={onDone}>{tx('Volver', 'Go back')}</Button><Button onClick={submit}>{tx('Guardar', 'Save')}</Button></>}>
       <div className="space-y-6">
         {!job.price && <Choices legend={tx('Servicio', 'Service')} items={state.settings.services.filter((s) => s.on).map((s) => ({ value: s.id, label: pick(s.name) }))} value={f.service} onChange={(service) => setF({ ...f, service })} />}
         <div className="joined">

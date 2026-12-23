@@ -1,10 +1,12 @@
+import { randomBytes } from 'node:crypto'
 import type { ServerResponse } from 'node:http'
 import pg from 'pg'
 import { loadEnv, type Connect, type Plugin } from 'vite'
 import { seed } from '../src/domain/seed.ts'
-import { createApi } from './api.ts'
+import { createApi, createOwnerApi } from './api.ts'
 import { update } from './data.ts'
 import { startPostgres } from './postgres.ts'
+import { siteAuth } from './site.ts'
 
 /** Uses DATABASE_URL from .env.local. Without it, starts a temporary database with example data. */
 async function open(mode: string) {
@@ -20,24 +22,37 @@ async function open(mode: string) {
   return pool
 }
 
-async function answer(api: (r: Request) => Promise<Response>, req: Connect.IncomingMessage, res: ServerResponse) {
+type Api = (r: Request) => Promise<Response>
+
+/** The same three addresses that Vercel serves from api/. */
+async function start(mode: string, host: string): Promise<Record<string, Api>> {
+  const pool = await open(mode)
+  // Without settings, anyone at this computer can ask for a link as this made-up owner. The link appears below.
+  const env = { SITE_URL: `http://${host}`, AUTH_SECRET: randomBytes(32).toString('hex'), OWNER_EMAIL: 'dueno@example.com', ...loadEnv(mode, process.cwd(), ''), ...process.env }
+  const auth = siteAuth(pool, env)
+  return { booking: createApi(pool), owner: createOwnerApi(pool, auth), auth: auth.handler }
+}
+
+async function answer(api: Api, req: Connect.IncomingMessage, res: ServerResponse) {
   const chunks: Buffer[] = []
   for await (const chunk of req) chunks.push(chunk)
   const headers = Object.entries(req.headers).filter((h): h is [string, string] => typeof h[1] === 'string')
-  const response = await api(new Request(`http://localhost${req.originalUrl}`, { method: req.method, headers, ...(chunks.length && { body: Buffer.concat(chunks) }) }))
-  res.writeHead(response.status, Object.fromEntries(response.headers))
+  const response = await api(new Request(`http://${req.headers.host}${req.originalUrl}`, { method: req.method, headers, ...(chunks.length && { body: Buffer.concat(chunks) }) }))
+  res.writeHead(response.status, { ...Object.fromEntries(response.headers), 'set-cookie': response.headers.getSetCookie() })
   res.end(await response.text())
 }
 
 /** Runs the booking server inside `npm run dev` and `npm run preview`. */
 export function bookingApi(): Plugin {
-  let api: Promise<(r: Request) => Promise<Response>> | undefined
+  let apis: Promise<Record<string, Api>> | undefined
   let mode = ''
-  const use = (middlewares: Connect.Server) =>
-    void middlewares.use('/api/booking', (req, res, next) => {
-      api ??= open(mode).then((pool) => createApi(pool))
-      api.then((run) => answer(run, req, res)).catch(next)
-    })
+  const use = (middlewares: Connect.Server) => {
+    for (const name of ['booking', 'owner', 'auth'])
+      middlewares.use(`/api/${name}`, (req, res, next) => {
+        apis ??= start(mode, req.headers.host!)
+        apis.then((all) => answer(all[name], req, res)).catch(next)
+      })
+  }
   return {
     name: 'booking-api',
     configResolved: (config) => { mode = config.mode },

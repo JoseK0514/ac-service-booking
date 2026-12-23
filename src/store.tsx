@@ -1,7 +1,8 @@
 import { createContext, useCallback, useContext, useMemo, useRef, useState } from 'react'
-import { newCode, type Problem, type Result } from './domain/bookings'
+import { newCode, type Problem } from './domain/bookings'
 import type { CustomerAction } from './domain/customer'
-import type { Details, Job, Price, Slot, State, UnitType } from './domain/types'
+import type { OwnerAction } from './domain/owner'
+import type { Details, Price, Slot, State, UnitType } from './domain/types'
 import { useLang } from './lang'
 
 // What every screen can use. LiveStore talks to the server. DemoStore keeps example data in the tab.
@@ -33,31 +34,39 @@ export const newDraft = (): Draft => ({
 /** "offline" means no answer came back. Sending again is safe and never makes a second request. */
 export type Outcome = { ok: true; code: string } | { ok: false; problem: Problem | 'offline' }
 
-export interface Store {
+interface Shared {
   state: State
   now: number
-  draft: Draft
-  setDraft: (change: Partial<Draft>) => void
-  clearDraft: () => void
-  /** Does one customer action. Shows the problem, if there is one. */
-  act: (input: CustomerAction, done?: string) => Promise<Outcome>
   sending: boolean
   message: string
   notify: (text: string) => void
 }
 
-/** The owner's screens run on example data until the owner sign-in exists. */
-export interface OwnerStore extends Store {
-  update: (change: (state: State, now: number) => State) => void
-  /** Runs a booking action. Returns the job, or shows the problem and returns null. */
-  run: (action: (state: State, now: number) => Result, done?: string) => Job | null
+/** The customer's screens. */
+export interface Store extends Shared {
+  draft: Draft
+  setDraft: (change: Partial<Draft>) => void
+  clearDraft: () => void
+  /** Does one customer action. Shows the problem, if there is one. */
+  act: (input: CustomerAction, done?: string) => Promise<Outcome>
+}
+
+/** The owner's screens. */
+export interface OwnerStore extends Shared {
+  /** Does one owner action. Shows the problem and returns false when nothing was saved. */
+  save: (input: OwnerAction, done?: string) => Promise<boolean>
+}
+
+/** The example preview runs both sides in one tab. */
+export interface DemoTools extends Store, OwnerStore {
   advance: (ms: number) => void
   reset: () => void
 }
 
-export const StoreContext = createContext<Store>(null!)
-export const useStore = () => useContext(StoreContext)
+export const StoreContext = createContext<Shared>(null!)
+export const useStore = () => useContext(StoreContext) as Store
 export const useOwnerStore = () => useContext(StoreContext) as OwnerStore
+export const useDemoTools = () => useContext(StoreContext) as DemoTools
 
 export function useProblem() {
   const { tx } = useLang()
@@ -72,6 +81,23 @@ export function useProblem() {
       missing: tx('Falta información para guardar.', 'Some information is missing.'),
       'same-day': tx('La visita es hoy. Llámenos para cambiarla.', 'The visit is today. Call us to change it.'),
       offline: tx('Sin conexión. No sabemos si llegó. Envíelo otra vez, no se duplica.', 'No connection. We don’t know if it arrived. Send it again, it won’t be duplicated.'),
+    })[problem]
+}
+
+/** The same problems, said to the owner. */
+export function useOwnerProblem() {
+  const { tx } = useLang()
+  return (problem: Problem | 'offline') =>
+    ({
+      taken: tx('Otra persona tomó esa hora. Escoge otra.', 'Someone else took that time. Choose another.'),
+      'price-changed': tx('El precio cambió. Revísalo.', 'The price changed. Check it.'),
+      'too-many': tx('Este teléfono ya tiene dos solicitudes abiertas.', 'This phone already has two open requests.'),
+      phone: tx('El teléfono debe tener 10 números.', 'The phone needs 10 digits.'),
+      'not-allowed': tx('Esto cambió mientras lo mirabas. No se guardó nada. Revísalo otra vez.', 'This changed while you were looking. Nothing was saved. Check it again.'),
+      expired: tx('Se acabó el tiempo para hacer esto. Llama al cliente.', 'The time to do this has passed. Call the customer.'),
+      missing: tx('Falta información, o el enlace del mapa no sirve.', 'Some information is missing, or the map link doesn’t work.'),
+      'same-day': tx('La visita es hoy. Llama al cliente.', 'The visit is today. Call the customer.'),
+      offline: tx('Sin conexión. No sabemos si se guardó. Inténtalo otra vez, no se duplica.', 'No connection. We don’t know if it was saved. Try again, it won’t be duplicated.'),
     })[problem]
 }
 

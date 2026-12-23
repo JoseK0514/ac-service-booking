@@ -208,7 +208,7 @@ export const jobMinutes = (state: State, job: Pick<Job, 'service' | 'units'>) =>
 }
 
 /** Quick block needs a window. Quick visit also needs a name or a phone. */
-export function quickAdd(input: State, form: { kind: 'block' | 'visit'; slots: Slot[]; name?: string; phone?: string; note?: string }, now: number): Result {
+export function quickAdd(input: State, form: { key?: string; kind: 'block' | 'visit'; slots: Slot[]; name?: string; phone?: string; note?: string }, now: number): Result {
   const state = expire(input, now)
   if (!isFree(state, form.slots)) return fail('taken')
   const name = form.name?.trim() ?? ''
@@ -217,7 +217,7 @@ export function quickAdd(input: State, form: { kind: 'block' | 'visit'; slots: S
   if (phone === null) return fail('phone')
   if (form.kind === 'visit' && !name && !phone) return fail('missing')
   const block = form.kind === 'block'
-  const job = blankJob(now, { source: block ? 'block' : 'quick', status: block ? 'blocked' : 'confirmed', slots: form.slots, town: form.slots[0].town, name, phone, note: form.note ?? '' })
+  const job = blankJob(now, { key: form.key ?? '', source: block ? 'block' : 'quick', status: block ? 'blocked' : 'confirmed', slots: form.slots, town: form.slots[0].town, name, phone, note: form.note ?? '' })
   return save(state, job, now, 'owner', block ? say('Bloqueaste este horario.', 'You blocked this time.') : say('Añadiste una visita rápida.', 'You added a quick visit.'))
 }
 

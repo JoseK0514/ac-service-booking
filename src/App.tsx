@@ -1,33 +1,21 @@
-import { useEffect, useRef } from 'react'
+import { lazy, Suspense } from 'react'
 import { Customer } from './customer/Customer'
-import { DemoBar } from './DemoBar'
-import { Owner } from './owner/Owner'
-import { useRoute } from './router'
-import { DEMO, useStore } from './store'
+import { LiveStore } from './LiveStore'
+import { Message } from './Message'
+import { isOwner, useRoute } from './router'
+import { DEMO } from './store'
 
-/** Sits in the top layer, so it stays visible over open sheets. */
-function Toast({ text }: { text: string }) {
-  const ref = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    const box = ref.current!
-    if (box.matches(':popover-open')) box.hidePopover()
-    if (text) box.showPopover()
-  }, [text])
-  return <div popover="manual" ref={ref} className="fixed inset-x-4 bottom-auto top-16 mx-auto w-fit max-w-md bg-blue px-5 py-3 font-bold text-white">{text}</div>
-}
-
-const OWNER = ['hoy', 'semana', 'trabajos', 'ajustes']
+// Separate downloads, so a customer's phone never gets the owner's screens.
+const Other = import.meta.env.MODE === 'demo' ? lazy(() => import('./DemoApp')) : lazy(() => import('./owner/OwnerSite'))
 
 export function App() {
   const route = useRoute()
-  const { message } = useStore()
-  const owner = DEMO && OWNER.includes(route)
+  // An owner's address opens the sign-in. The server decides who sees anything after it.
+  if (DEMO || isOwner(route) || route.startsWith('entrar-')) return <Suspense><Other route={route} /></Suspense>
   return (
-    <>
-      {DEMO && <DemoBar owner={owner} />}
-      {DEMO && owner ? <Owner route={route} /> : <Customer route={route} />}
-      <Toast text={message} />
-      <p role="status" className="sr-only">{message}</p>
-    </>
+    <LiveStore route={route}>
+      <Customer route={route} />
+      <Message />
+    </LiveStore>
   )
 }

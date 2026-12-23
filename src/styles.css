@@ -83,6 +83,9 @@
 
 /* Unlayered, so these win over the color utilities inside a black area. */
 .on-dark .text-soft { color: var(--color-frost); }
+/* A white field on a black page keeps the colors of a white page. */
+.on-dark .bg-white { color: var(--color-ink); }
+.on-dark .bg-white .text-soft { color: var(--color-soft); }
 .on-dark .tile:has(input:checked) { border-color: #fff; background: #fff; color: var(--color-ink); }
 .on-dark .tile:has(input:focus-visible) { outline-color: var(--color-ice); }
 

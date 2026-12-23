@@ -1,6 +1,7 @@
 import { useState } from 'react'
-import { confirm, confirmBlock, moveForOutage, needsFollowUp } from '../domain/bookings'
+import { confirmBlock, needsFollowUp } from '../domain/bookings'
 import { whatsapp } from '../domain/contact'
+import { openingOf } from '../domain/owner'
 import { at, dateOf, longDate, moment, range } from '../domain/time'
 import type { Job } from '../domain/types'
 import { useLang } from '../lang'
@@ -11,7 +12,7 @@ import { Actions, JobRow, useJobText } from './JobRow'
 
 export function Today({ onOpen }: { onOpen: (id: string) => void }) {
   const { tx, lang } = useLang()
-  const { state, now, run } = useOwnerStore()
+  const { state, now, save } = useOwnerStore()
   const [moving, setMoving] = useState(false)
   const text = useJobText()
   const today = dateOf(now)
@@ -64,7 +65,7 @@ export function Today({ onOpen }: { onOpen: (id: string) => void }) {
                   {block && <p className="font-bold text-bad">{block === 'taken' ? tx('Otra persona tomó esta hora.', 'Someone else took this time.') : tx('La visita es muy pronto. Llama al cliente.', 'The visit is too soon. Call the customer.')}</p>}
                 </div>
                 <div className="flex flex-wrap items-center gap-x-7">
-                  {canConfirm && <Button onClick={() => run((s, n) => confirm(s, job.id, n), tx('Visita confirmada.', 'Visit confirmed.'))}>{job.proposal ? tx('Aceptar cambio', 'Accept change') : tx('Confirmar', 'Confirm')}</Button>}
+                  {canConfirm && <Button onClick={() => save({ action: 'confirm', id: job.id, opening: openingOf(job) }, tx('Visita confirmada.', 'Visit confirmed.'))}>{job.proposal ? tx('Aceptar cambio', 'Accept change') : tx('Confirmar', 'Confirm')}</Button>}
                   {(job.status === 'call' || block === 'too-late') && <LinkButton look="primary" href={`tel:${job.phone}`}>{tx('Llamar', 'Call')}</LinkButton>}
                   <Button look="secondary" className="justify-end" aria-label={`${tx('Ver', 'View')} ${t.title}`} onClick={() => onOpen(job.id)}>{tx('Ver', 'View')}</Button>
                 </div>
@@ -94,7 +95,7 @@ export function Today({ onOpen }: { onOpen: (id: string) => void }) {
 
 function MoveToday({ visits, onClose }: { visits: Job[]; onClose: () => void }) {
   const { tx } = useLang()
-  const { state, now, update } = useOwnerStore()
+  const { state, now, save } = useOwnerStore()
   const text = useJobText()
   const [listed] = useState(visits)
   const [ids, setIds] = useState(visits.map((v) => v.id))
@@ -103,7 +104,7 @@ function MoveToday({ visits, onClose }: { visits: Job[]; onClose: () => void }) 
     <Sheet
       title={done ? tx('Avísales por WhatsApp', 'Tell them on WhatsApp') : tx('Mover visitas de hoy', 'Move today’s visits')}
       onClose={onClose}
-      footer={done ? <Button onClick={onClose}>{tx('Listo', 'Done')}</Button> : <><Button look="secondary" onClick={onClose}>{tx('Volver', 'Go back')}</Button><Button disabled={!ids.length} onClick={() => { update((s, t) => moveForOutage(s, ids, t)); setDone(true) }}>{tx(`Mover ${ids.length}`, `Move ${ids.length}`)}</Button></>}
+      footer={done ? <Button onClick={onClose}>{tx('Listo', 'Done')}</Button> : <><Button look="secondary" onClick={onClose}>{tx('Volver', 'Go back')}</Button><Button disabled={!ids.length} onClick={async () => setDone(await save({ action: 'outage', ids }))}>{tx(`Mover ${ids.length}`, `Move ${ids.length}`)}</Button></>}
     >
       {done ? (
         <ul className="divide-y divide-line">

@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
-import { expire, type Result } from './domain/bookings'
+import { expire, type Problem } from './domain/bookings'
 import { customerAct } from './domain/customer'
+import { ownerAct } from './domain/owner'
 import { seed } from './domain/seed'
 import type { State } from './domain/types'
-import { newDraft, StoreContext, useMessage, useProblem, type Draft, type OwnerStore } from './store'
+import { newDraft, StoreContext, useMessage, useOwnerProblem, useProblem, type DemoTools, type Draft } from './store'
 
 // The example preview. Everything lives in this browser tab.
 
@@ -24,6 +25,7 @@ export function DemoStore({ children }: { children: ReactNode }) {
   const [tick, setTick] = useState(Date.now)
   const { message, notify } = useMessage()
   const explain = useProblem()
+  const explainOwner = useOwnerProblem()
   const now = tick + state.offset
 
   useEffect(() => {
@@ -40,15 +42,15 @@ export function DemoStore({ children }: { children: ReactNode }) {
     try { sessionStorage.setItem(KEY, JSON.stringify({ state: { ...state, jobs }, draft })) } catch { /* storage is off */ }
   }, [state, draft])
 
-  const value = useMemo<OwnerStore>(() => {
-    const attempt = (action: (state: State, now: number) => Result, done?: string) => {
+  const value = useMemo<DemoTools>(() => {
+    const attempt = <Yes extends { ok: true; state: State }>(action: (state: State, now: number) => Yes | { ok: false; problem: Problem }, words: (p: Problem) => string, done?: string) => {
       const result = action(state, Date.now() + state.offset)
       if (result.ok) {
         setState(result.state)
         if (done) notify(done)
       } else {
         setState((s) => expire(s, Date.now() + s.offset))
-        notify(explain(result.problem))
+        notify(words(result.problem))
       }
       return result
     }
@@ -61,13 +63,9 @@ export function DemoStore({ children }: { children: ReactNode }) {
       sending: false,
       setDraft: (change) => setDraftState((d) => ({ ...d, ...change })),
       clearDraft: () => setDraftState(newDraft()),
-      update: (change) => setState((s) => change(s, Date.now() + s.offset)),
-      run: (action, done) => {
-        const result = attempt(action, done)
-        return result.ok ? result.job : null
-      },
+      save: async (input, done) => attempt((s, t) => ownerAct(s, input, t), explainOwner, done).ok,
       act: async (input, done) => {
-        const result = attempt((s, t) => customerAct(s, input, t), done)
+        const result = attempt((s, t) => customerAct(s, input, t), explain, done)
         return result.ok ? { ok: true, code: result.job.code } : result
       },
       advance: (ms) => setState((s) => ({ ...s, offset: s.offset + ms })),
@@ -77,6 +75,6 @@ export function DemoStore({ children }: { children: ReactNode }) {
         setTick(Date.now())
       },
     }
-  }, [state, now, draft, message, notify, explain])
+  }, [state, now, draft, message, notify, explain, explainOwner])
   return <StoreContext value={value}>{children}</StoreContext>
 }

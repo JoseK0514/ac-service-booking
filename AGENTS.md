@@ -8,18 +8,20 @@ Jose is designing a booking site for a friend's small AC installation business.
 Customers choose a service. The owner decides which times to offer each week.
 Use this file for orientation. Treat the design recommendations as proposals until the owner confirms them.
 Use the development branch of JoseK0514/ac-service-booking for this project.
-The current design is the React app in src/. Customer screens save to Postgres through server/. Owner screens run only in the example preview (npm run demo).
+The current design is the React app in src/. Customer and owner screens save to Postgres through server/. npm run demo opens both with example data and no server.
 outputs/Alero-AC.html is the first prototype, kept for comparison. The PDF plan and design review predate both.
 Customers get only what customerView in src/domain/customer.ts returns. Test any new field for leaks in server/api.check.ts.
 A private test site runs on Vercel with the Neon development database. See README.md.
-The project has no production calendar, owner sign-in, public address or outbound messages.
+The owner signs in with a passkey or a one-time link (server/auth.ts). Check the session before reading anything for the owner.
+Each owner change is a named action in src/domain/owner.ts, checked in server/input.ts. Test it in server/owner.check.ts.
+The project has no production calendar, public address or outbound messages to customers.
 
 ## Where to look
 
 | Question | Source |
 | --- | --- |
 | How do I run it, and which flows were checked? | README.md |
-| Where is the current interactive design? | src/, started with npm run demo (both sides) or npm run dev (customer side with a database) |
+| Where is the current interactive design? | src/, started with npm run demo (both sides) or npm run dev (the real site with a database) |
 | Where do the booking rules live in code? | src/domain/, with tests in rules.test.ts |
 | How is a booking saved? | server/api.ts for requests, server/data.ts for saving, db/ for the tables |
 | What did Jose tell us? | PRODUCT.md |
@@ -30,7 +32,7 @@ The project has no production calendar, owner sign-in, public address or outboun
 | What may be shared? | The PDF uses fictional examples and a generated photo |
 
 Use only fictional details. Closing the tab clears the example preview.
-The Dueño button switches roles in the same tab. It supplies no access control.
+In the example preview, the Dueño button switches roles in the same tab. It supplies no access control.
 Write copy in Spanish and English together with tx(es, en). Address customers as usted and the owner as tú.
 Keep the customer's view and the owner's draft and published hours distinct.
 

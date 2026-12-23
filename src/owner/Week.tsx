@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { copyWeek, newCode, publishWeek } from '../domain/bookings'
+import { newCode, publishWeek } from '../domain/bookings'
 import { holderOf } from '../domain/schedule'
 import { addDays, at, clock, dateOf, dayName, dayNumber, longDate, monday, range, weekRange } from '../domain/time'
 import type { Slot } from '../domain/types'
@@ -14,7 +14,7 @@ import { QuickAdd } from './QuickAdd'
 
 export function Week({ onOpen }: { onOpen: (id: string) => void }) {
   const { tx, lang, pick } = useLang()
-  const { state, now, update, notify } = useOwnerStore()
+  const { state, now, save } = useOwnerStore()
   const text = useJobText()
   const thisWeek = monday(dateOf(now))
   const [week, setWeek] = useState(thisWeek)
@@ -27,10 +27,6 @@ export function Week({ onOpen }: { onOpen: (id: string) => void }) {
   const shown = draft ?? inWeek
   const days = Array.from({ length: 7 }, (_, i) => addDays(week, i)).filter((d) => state.settings.workDays.includes(new Date(d).getUTCDay()) || shown.some((s) => s.date === d)).filter((d) => d >= dateOf(now))
   const town = (id: string) => state.settings.towns.find((t) => t.id === id)?.name ?? ''
-  const setDraft = (slots: Slot[] | null) => update((s) => {
-    const { [week]: _, ...drafts } = s.drafts
-    return { ...s, drafts: slots ? { ...drafts, [week]: slots } : drafts }
-  })
 
   return (
     <>
@@ -47,13 +43,13 @@ export function Week({ onOpen }: { onOpen: (id: string) => void }) {
           <p className="max-w-2xl text-lg font-bold">{tx('Borrador. Los clientes todavía ven la semana anterior a estos cambios.', 'Draft. Customers still see the week without these changes.')}</p>
           <div className="mt-4 flex flex-wrap gap-x-7 gap-y-2">
             <Button onClick={() => setPreview(true)}>{tx('Ver como cliente y publicar', 'Preview and publish')}</Button>
-            <Button look="secondary" onClick={() => update((s) => copyWeek(s, addDays(week, -7), week))}>{tx('Copiar la semana pasada', 'Copy last week')}</Button>
-            <Button look="secondary" onClick={() => setDraft(null)}>{tx('Descartar', 'Discard')}</Button>
+            <Button look="secondary" onClick={() => save({ action: 'copy', week })}>{tx('Copiar la semana pasada', 'Copy last week')}</Button>
+            <Button look="secondary" onClick={() => save({ action: 'discard', week })}>{tx('Descartar', 'Discard')}</Button>
           </div>
         </Slab>
       ) : (
         <div className="mb-6 flex flex-wrap items-center gap-x-6">
-          <Button look="secondary" onClick={() => setDraft(inWeek)}>{tx('Editar horario', 'Edit hours')}</Button>
+          <Button look="secondary" onClick={() => save({ action: 'draft', week })}>{tx('Editar horario', 'Edit hours')}</Button>
           <p className="text-soft">{tx('Toca una hora abierta para bloquearla o añadir una visita.', 'Tap an open time to block it or add a visit.')}</p>
         </div>
       )}
@@ -95,8 +91,8 @@ export function Week({ onOpen }: { onOpen: (id: string) => void }) {
       </div>
 
       {adding && <QuickAdd slot={adding} onClose={() => setAdding(null)} />}
-      {day && draft && <DaySheet date={day} slots={draft.filter((s) => s.date === day)} onClose={() => setDay(null)} onSave={(slots) => { setDraft([...draft.filter((s) => s.date !== day), ...slots]); setDay(null) }} />}
-      {preview && draft && <Preview week={week} draft={draft} onClose={() => setPreview(false)} onPublish={() => { update((s, t) => publishWeek(s, week, t)); setPreview(false); notify(tx('Semana publicada.', 'Week published.')) }} />}
+      {day && draft && <DaySheet date={day} slots={draft.filter((s) => s.date === day)} onClose={() => setDay(null)} onSave={async (slots) => { if (await save({ action: 'day', week, date: day, slots })) setDay(null) }} />}
+      {preview && draft && <Preview week={week} draft={draft} onClose={() => setPreview(false)} onPublish={async () => { if (await save({ action: 'publish', week, slots: draft }, tx('Semana publicada.', 'Week published.'))) setPreview(false) }} />}
     </>
   )
 }

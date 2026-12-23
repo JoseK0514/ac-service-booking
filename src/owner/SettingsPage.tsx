@@ -1,13 +1,14 @@
 import { useState } from 'react'
 import { newCode } from '../domain/bookings'
 import { normalizePhone, showPhone } from '../domain/contact'
-import { hasPrice, parseAmount, priceFor, priceLine, priceText } from '../domain/pricing'
+import { hasPrice, parseAmount, priceFor, priceText } from '../domain/pricing'
 import { clock, moment } from '../domain/time'
 import type { PriceType, Service, Settings } from '../domain/types'
 import { useLang } from '../lang'
-import { useOwnerStore } from '../store'
+import { DEMO, useOwnerStore } from '../store'
 import { Button, Check, Choices, Field, Sheet, Status } from '../ui/controls'
 import { PriceTag } from '../ui/PriceTag'
+import { Access } from './Access'
 
 const blankService = (): Service => ({ id: newCode(8), on: true, name: { es: '', en: '' }, about: { es: '', en: '' }, priceType: null, amount: null, townAmounts: {}, ivu: null, credited: false, covers: { es: '', en: '' }, minutes: 60, extraUnitMinutes: 0, asksUnits: false, urgent: false })
 
@@ -60,6 +61,7 @@ export function SettingsPage() {
         </dl>
         <Button look="secondary" className="mt-4" onClick={() => setBusiness(true)}>{tx('Editar negocio', 'Edit business')}</Button>
       </section>
+      {!DEMO && <Access />}
       {service && <ServiceSheet service={service} onClose={() => setService(null)} />}
       {business && <BusinessSheet onClose={() => setBusiness(false)} />}
     </div>
@@ -71,7 +73,7 @@ const wantsAmount = (type: PriceType | null) => type === 'fixed' || type === 'fr
 
 function ServiceSheet({ service, onClose }: { service: Service; onClose: () => void }) {
   const { tx, lang } = useLang()
-  const { state, update, notify } = useOwnerStore()
+  const { state, save } = useOwnerStore()
   const [s, setS] = useState(service)
   const [amount, setAmount] = useState(show(service.amount))
   const [towns, setTowns] = useState<Record<string, string>>(Object.fromEntries(Object.entries(service.townAmounts).map(([k, v]) => [k, String(v)])))
@@ -96,22 +98,8 @@ function ServiceSheet({ service, onClose }: { service: Service; onClose: () => v
     minutes: Number(minutes.first),
     extraUnitMinutes: Number(minutes.extra),
   }
-  const publish = () => {
-    update((st, t) => {
-      const old = st.settings.services.find((x) => x.id === built.id)
-      const describe = (x?: Service) => (x ? [priceLine(priceFor(x, 1, null), lang), ...Object.entries(x.townAmounts).map(([k, v]) => `${st.settings.towns.find((w) => w.id === k)?.name}: ${v}`)].join('. ') : '')
-      const [from, to] = [describe(old), describe(built)]
-      return {
-        ...st,
-        settings: {
-          ...st.settings,
-          services: old ? st.settings.services.map((x) => (x.id === built.id ? built : x)) : [...st.settings.services, built],
-          priceLog: old && from !== to ? [...st.settings.priceLog, { at: t, service: built.name[lang], from, to }] : st.settings.priceLog,
-        },
-      }
-    })
-    notify(tx('Publicado. Los clientes ya lo ven.', 'Published. Customers can see it.'))
-    onClose()
+  const publish = async () => {
+    if (await save({ action: 'service', service: built, lang }, tx('Publicado. Los clientes ya lo ven.', 'Published. Customers can see it.'))) onClose()
   }
 
   if (step === 'preview')
@@ -184,7 +172,7 @@ function ServiceSheet({ service, onClose }: { service: Service; onClose: () => v
 
 function BusinessSheet({ onClose }: { onClose: () => void }) {
   const { tx } = useLang()
-  const { state, update, notify } = useOwnerStore()
+  const { state, save } = useOwnerStore()
   const [f, setF] = useState<Settings>(state.settings)
   const [phone, setPhone] = useState(showPhone(f.phone))
   const [town, setTown] = useState('')
@@ -203,13 +191,12 @@ function BusinessSheet({ onClose }: { onClose: () => void }) {
       </select>
     </div>
   )
-  const save = () => {
-    update((s) => ({ ...s, settings: { ...f, services: s.settings.services, priceLog: s.settings.priceLog, phone: normalizePhone(phone) ?? '' } }))
-    notify(tx('Cambios publicados.', 'Changes published.'))
-    onClose()
+  const publish = async () => {
+    const { license, urgentHours, towns, replyBefore, replyBy, replyNextDay, travel } = f
+    if (await save({ action: 'business', business: { phone: normalizePhone(phone) ?? '', license, urgentHours, towns, replyBefore, replyBy, replyNextDay, travel } }, tx('Cambios publicados.', 'Changes published.'))) onClose()
   }
   return (
-    <Sheet title={tx('Editar negocio', 'Edit business')} onClose={onClose} footer={<><Button look="secondary" onClick={onClose}>{tx('Volver', 'Go back')}</Button><Button disabled={bad || !f.towns.some((t) => t.on)} onClick={save}>{tx('Publicar cambios', 'Publish changes')}</Button></>}>
+    <Sheet title={tx('Editar negocio', 'Edit business')} onClose={onClose} footer={<><Button look="secondary" onClick={onClose}>{tx('Volver', 'Go back')}</Button><Button disabled={bad || !f.towns.some((t) => t.on)} onClick={publish}>{tx('Publicar cambios', 'Publish changes')}</Button></>}>
       <div className="space-y-6">
         <div className="joined">
         <Field label={tx('Teléfono y WhatsApp', 'Phone and WhatsApp')} type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} error={bad ? tx('El teléfono debe tener 10 números.', 'The phone needs 10 digits.') : ''} />
