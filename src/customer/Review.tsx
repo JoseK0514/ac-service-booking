@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { priceFor, samePrice } from '../domain/pricing'
 import { replyDeadline } from '../domain/schedule'
 import { longDate, moment, range } from '../domain/time'
@@ -8,7 +8,7 @@ import { useStore } from '../store'
 import { Action, Button, Slab } from '../ui/controls'
 import { floors, unitCount, unitTypes } from '../ui/labels'
 import { PriceTag } from '../ui/PriceTag'
-import { Step } from './Shell'
+import { CallInstead, PrivacyLink, Step } from './Shell'
 
 export function Review() {
   const { tx, lang, pick } = useLang()
@@ -17,17 +17,19 @@ export function Review() {
   const slot = draft.slots[0]
   const d = draft.details
   const current = priceFor(service, draft.units, draft.town)
+  const [refused, setRefused] = useState(false)
   const changed = !samePrice(current, draft.seenPrice!)
 
   const send = async () => {
-    const sent = await act({ action: 'submit', key: draft.key, lang, service: service.id, town: draft.town!, units: draft.units, unitType: draft.unitType, opening: slot.id, details: d, seenPrice: draft.seenPrice! })
+    setRefused(false)
+    const sent = await act({ action: 'submit', key: draft.key, lang, service: service.id, town: draft.town!, units: draft.units, unitType: draft.unitType, opening: slot.id, details: d, seenPrice: draft.seenPrice!, trap: draft.trap ?? '' })
     if (sent.ok) {
       clearDraft()
       replace(`visita-${sent.code}`)
     } else if (sent.problem === 'taken') {
       setDraft({ slots: [] })
       go('hora')
-    }
+    } else if (sent.problem === 'refused') setRefused(true)
   }
 
   const Row = ({ label, to, children }: { label: string; to: string; children: ReactNode }) => (
@@ -68,7 +70,11 @@ export function Review() {
         </Slab>
       )}
       <p className="text-lg font-bold">{tx(`Esto es una solicitud. Le contestamos a más tardar ${moment(replyDeadline(state, now), now, 'es')} para confirmar.`, `This is a request. We reply no later than ${moment(replyDeadline(state, now), now, 'en')} to confirm.`)}</p>
-      <p className="text-soft">{tx('Usamos su teléfono y dirección solo para esta visita.', 'We use your phone and address only for this visit.')}</p>
+      <div className="text-soft">
+        <p>{tx('Usamos su teléfono y dirección solo para esta visita.', 'We use your phone and address only for this visit.')}</p>
+        <PrivacyLink />
+      </div>
+      {refused && <CallInstead />}
     </Step>
   )
 }

@@ -4,7 +4,7 @@ import { heldBy, isFree, lateCutoff, offerDeadline, options, replyDeadline, visi
 import { addDays, at, dateOf } from './time.ts'
 import type { Details, Job, Lang, Price, QuoteResult, Slot, State, Text, UnitType } from './types.ts'
 
-export type Problem = 'taken' | 'price-changed' | 'too-many' | 'phone' | 'not-allowed' | 'expired' | 'missing' | 'same-day' | 'photo'
+export type Problem = 'taken' | 'price-changed' | 'too-many' | 'phone' | 'not-allowed' | 'expired' | 'missing' | 'same-day' | 'photo' | 'refused'
 export type Result = { ok: true; state: State; job: Job } | { ok: false; problem: Problem }
 
 const fail = (problem: Problem): Result => ({ ok: false, problem })
@@ -256,7 +256,7 @@ export function setQuote(input: State, id: string, quote: QuoteResult, now: numb
   return save(input, { ...job, quote, quoteAt: quote === 'sent' ? now : job.quoteAt }, now, 'owner', words[quote])
 }
 
-export const needsFollowUp = (job: Job, now: number) => job.quote === 'sent' && job.quoteAt !== null && now - job.quoteAt >= 2 * 86400_000
+export const needsFollowUp = (job: Job, now: number) => !!(job.name || job.phone) && job.quote === 'sent' && job.quoteAt !== null && now - job.quoteAt >= 2 * 86400_000
 
 /** Contact details, notes and the pin. Status changes go through the actions above. */
 export function edit(state: State, id: string, fields: Partial<Pick<Job, keyof Details | 'pin' | 'note' | 'service' | 'units'>>, who: 'owner' | 'customer', now: number): Result {

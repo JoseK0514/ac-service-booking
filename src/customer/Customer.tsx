@@ -2,6 +2,7 @@ import { visitCode } from '../router'
 import { useStore } from '../store'
 import { Call } from './Call'
 import { DetailsStep } from './DetailsStep'
+import { Privacy } from './Privacy'
 import { Review } from './Review'
 import { Start } from './Start'
 import { TimeStep } from './TimeStep'
@@ -12,6 +13,7 @@ export function Customer({ route }: { route: string }) {
   const code = visitCode(route)
   if (code) return route.startsWith('cambiar') ? <ChangeTime key={code} code={code} /> : <VisitPage key={code} code={code} />
   if (route === 'llamada') return <Call />
+  if (route === 'privacidad') return <Privacy />
   // The owner may have turned off the chosen service or town since then.
   const service = state.settings.services.some((s) => s.on && s.id === draft.service)
   const time = draft.slots.length > 0 && state.settings.towns.some((t) => t.on && t.id === draft.town)

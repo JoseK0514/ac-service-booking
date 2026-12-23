@@ -68,11 +68,12 @@ const book = async () => (await post(form())).code!
 const jobOf = async (code: string) => (await read(pool)).jobs.find((j) => j.code === code)!
 const subjects = () => sent.filter((m) => !m.at).map((m) => m.subject)
 
-it('a new request sends one email now and schedules another in 30 minutes', async () => {
+it('a new request sends one email now, another in 30 minutes and a reminder an hour before the deadline', async () => {
   await book()
   expect(sent).toMatchObject([
     { to: OWNERS, subject: 'Solicitud nueva: Instalar un aire en Caguas' },
     { to: OWNERS, subject: 'Sin ver / Not seen yet: Solicitud nueva: Instalar un aire en Caguas', at: now + 30 * MINUTE },
+    { to: OWNERS, subject: 'Queda 1 hora / 1 hour left: Solicitud nueva: Instalar un aire en Caguas', at: at(TUE, 18 * 60) },
   ])
   expect(sent[0].text).toContain('miércoles, 3 de febrero, 10:00 – 11:00 AM')
   expect(sent[0].text).toContain('Contesta antes de: martes, 2 de febrero, 7:00 PM')
@@ -101,7 +102,37 @@ it('answering a job stops its second email only', async () => {
   await post({ action: 'call', key: b.newCode(), lang: 'es', service: null, town: '', units: 1, unitType: null, name: 'Eva Demo', phone: '787-555-0190', bestTime: '' })
   expect(subjects()).toEqual(['Solicitud nueva: Instalar un aire en Caguas', 'Piden que los llames: visita'])
   await post({ action: 'confirm', id: (await jobOf(code)).id, opening: wed10.id }, owner)
+  expect(canceled).toEqual(['mail-1', 'mail-2'])
+})
+
+it('looking does not stop the reminder. Answering does, once', async () => {
+  const code = await book()
+  await look()
   expect(canceled).toEqual(['mail-1'])
+  now += 60 * MINUTE
+  const { id } = await jobOf(code)
+  await post({ action: 'decline', id, opening: wed10.id }, owner)
+  await post({ action: 'decline', id, opening: wed10.id }, owner)
+  expect(canceled).toEqual(['mail-1', 'mail-2'])
+})
+
+it('sends the reminder even when the owner already saw the request', async () => {
+  const quiet = vi.spyOn(console, 'error').mockImplementation(() => {})
+  trouble = () => new MailError(503)
+  const code = await book()
+  await look()
+  trouble = () => null
+  now += 2 * MINUTE
+  await post({ action: 'edit', code, pin: '18.2,-66.0' })
+  expect(sent.map((m) => [m.subject.split(':')[0], m.at])).toEqual([['Queda 1 hora / 1 hour left', at(TUE, 18 * 60)]])
+  quiet.mockRestore()
+})
+
+it('a call has no deadline, and a deadline under an hour away gets no reminder', async () => {
+  await post({ action: 'call', key: b.newCode(), lang: 'es', service: null, town: '', units: 1, unitType: null, name: 'Eva Demo', phone: '787-555-0190', bestTime: '' })
+  await update(pool, (s) => ({ ...s, settings: { ...s.settings, replyBy: 9 * 60 + 45 } }), now)
+  await book()
+  expect(sent.filter((m) => m.key?.endsWith('-3'))).toEqual([])
 })
 
 it('each change a customer makes sends one email, and a repeat sends none', async () => {
@@ -138,13 +169,12 @@ it('the customer gets an answer when the email fails, and the alert goes out lat
   const code = await book()
   expect((await jobOf(code)).status).toBe('requested')
   expect(tries).toBe(3)
-  expect((await look(false)).mailFailing).toBe(false)
-  now += 2 * MINUTE
   expect((await look(false)).mailFailing).toBe(true)
+  now += 2 * MINUTE
   trouble = () => null
   await post({ action: 'edit', code, pin: '18.2,-66.0' })
   await post({ action: 'edit', code, pin: '18.3,-66.0' })
-  expect(sent).toHaveLength(2)
+  expect(sent).toHaveLength(3)
   now += 2 * MINUTE
   expect((await look(false)).mailFailing).toBe(false)
   quiet.mockRestore()
@@ -166,16 +196,27 @@ it('two servers at once send one email', async () => {
   make().later(now)
   make().later(now)
   await settle()
-  expect(sent).toHaveLength(2)
+  expect(sent).toHaveLength(3)
+})
+
+it('a server that stops while sending counts as a failed email after a minute', async () => {
+  const stopped = createApi(pool, createAlerts({ pool, site: SITE, owners: OWNERS, mailer: { send: () => new Promise(() => {}), cancel: async () => {} }, defer: () => {} }), () => now)
+  await stopped(new Request(`${SITE}/api`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(form()) }))
+  await vi.waitFor(async () => expect((await pool.query('select 1 from alerts where tried_at is not null')).rowCount).toBe(1))
+  expect(await alerts.failing(now)).toBe(false)
+  now += 2 * MINUTE
+  expect(await alerts.failing(now)).toBe(true)
 })
 
 it('without an email service, booking works and the owner is told', async () => {
   const quiet = vi.spyOn(console, 'error').mockImplementation(() => {})
-  await post(form(), createApi(pool, make(null), () => now))
+  const none = make(null)
+  await post(form(), createApi(pool, none, () => now))
   now += 2 * MINUTE
-  const reply = await look()
+  const reply = (await (await createOwnerApi(pool, { signedIn: async () => true, site: SITE }, none, () => now)(new Request(SITE, { headers: { 'x-seen': '1' } }))).json()) as Reply
+  await settle()
   expect(reply.state.jobs).toHaveLength(1)
-  expect(reply.mailFailing).toBe(true)
+  expect(await none.failing(now)).toBe(true)
   quiet.mockRestore()
 })
 

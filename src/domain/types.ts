@@ -123,6 +123,8 @@ export interface Settings {
   closing: number
   weeksAhead: number
   workDays: number[]
+  /** Months to keep a customer's details. Null until the owner chooses. */
+  keepMonths: number | null
   towns: Town[]
   services: Service[]
   priceLog: { at: number; service: string; from: string; to: string }[]

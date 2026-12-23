@@ -8,7 +8,7 @@ import { useStore } from '../store'
 import { Action, Choices } from '../ui/controls'
 import { unitCount, unitTypes } from '../ui/labels'
 import { PriceTag } from '../ui/PriceTag'
-import { Contact } from './Shell'
+import { Contact, PrivacyLink } from './Shell'
 
 export function Start() {
   const { tx, pick, lang } = useLang()
@@ -40,6 +40,7 @@ export function Start() {
       <div className="mt-2 text-soft">
         {names && <p>{tx('Visitamos', 'We visit')} {names}.</p>}
         {license && <p>{tx('Licencia', 'License')} {license}</p>}
+        <PrivacyLink />
       </div>
     </>
   )

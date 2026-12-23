@@ -1,5 +1,6 @@
 import { cancel, confirm, copyWeek, decline, edit, expire, finish, jobMinutes, markSent, moveForOutage, offer, publishWeek, quickAdd, schedule, setQuote, type Problem, type Result } from './bookings.ts'
 import { priceFor, priceLine } from './pricing.ts'
+import { canErase, erase, eraseOld, isErased } from './privacy.ts'
 import { options } from './schedule.ts'
 import { addDays, at, dateOf } from './time.ts'
 import type { Job, Lang, QuoteResult, Service, Settings, Slot, State } from './types.ts'
@@ -7,12 +8,12 @@ import type { Job, Lang, QuoteResult, Service, Settings, Slot, State } from './t
 // Everything the owner can do. The server and the example preview both use this file.
 
 export type JobFields = Partial<Pick<Job, 'name' | 'phone' | 'address' | 'area' | 'landmark' | 'note' | 'pin'>> & { service?: string }
-export type Business = Pick<Settings, 'phone' | 'license' | 'urgentHours' | 'towns' | 'replyBefore' | 'replyBy' | 'replyNextDay' | 'travel'>
+export type Business = Pick<Settings, 'phone' | 'license' | 'urgentHours' | 'towns' | 'replyBefore' | 'replyBy' | 'replyNextDay' | 'travel' | 'keepMonths'>
 
 /** "opening" is the time the owner was looking at. If the customer moved it since, nothing is saved. */
 export type OwnerAction =
   | { action: 'confirm' | 'decline' | 'cancel'; id: string; opening: string }
-  | { action: 'keep'; id: string }
+  | { action: 'keep' | 'erase'; id: string }
   | { action: 'offer' | 'schedule'; id: string; opening: string }
   | { action: 'finish'; id: string; outcome: 'completed' | 'noshow' }
   | { action: 'quote'; id: string; quote: QuoteResult }
@@ -70,7 +71,7 @@ export function ownerAct(input: State, a: OwnerAction, now: number): OwnerResult
       // Towns can be turned off, never dropped: old visits still name them.
       const { towns } = a.business
       if (!state.settings.towns.every((t) => towns.some((x) => x.id === t.id)) || !towns.some((t) => t.on)) return no('not-allowed')
-      return ok({ ...state, settings: { ...state.settings, ...a.business } })
+      return ok(eraseOld({ ...state, settings: { ...state.settings, ...a.business } }, now))
     }
   }
 }
@@ -104,12 +105,19 @@ function onJob(state: State, a: Extract<OwnerAction, { id: string }>, now: numbe
       if (!choice?.free) return no('taken')
       return (a.action === 'offer' ? offer : schedule)(state, job.id, choice.slots, now)
     }
+    case 'erase': {
+      if (isErased(job)) return done
+      if (!canErase(job)) return no('not-allowed')
+      const erased = erase(job, 'owner', now)
+      return { ok: true, state: { ...state, jobs: state.jobs.map((j) => (j === job ? erased : j)) }, job: erased }
+    }
     case 'finish':
       if (job.status === a.outcome) return done
       return job.status === 'confirmed' && job.slots[0].date > dateOf(now) ? no('not-allowed') : finish(state, job.id, a.outcome, now)
     case 'quote':
       return job.quote === a.quote ? done : setQuote(state, job.id, a.quote, now)
     case 'edit': {
+      if (isErased(job)) return no('not-allowed')
       const { service } = a.fields
       // The price the customer saw belongs to one service.
       if (service !== undefined && (job.price || !state.settings.services.some((s) => s.id === service))) return no('not-allowed')

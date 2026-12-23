@@ -6,7 +6,7 @@ import { go } from '../router'
 import { useStore } from '../store'
 import { Action, Check, Choices, Field } from '../ui/controls'
 import { floors } from '../ui/labels'
-import { Step } from './Shell'
+import { PrivacyLink, Step, Trap } from './Shell'
 
 export function DetailsStep() {
   const { tx, pick } = useLang()
@@ -39,6 +39,8 @@ export function DetailsStep() {
         </div>
         <Choices<Floor> optional legend={tx('¿Dónde está la unidad?', 'Where is the unit?')} items={(Object.keys(floors) as Floor[]).map((v) => ({ value: v, label: pick(floors[v]) }))} className="grid sm:grid-cols-3" value={d.floor} onChange={(floor) => set({ floor })} />
         <Check label={tx('Hay portón o control de acceso', 'There is a gate or access control')} checked={d.gate} onChange={(gate) => set({ gate })} />
+        <Trap />
+        <PrivacyLink />
       </form>
     </Step>
   )

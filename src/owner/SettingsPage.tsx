@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { newCode } from '../domain/bookings'
 import { normalizePhone, showPhone } from '../domain/contact'
 import { hasPrice, parseAmount, priceFor, priceText } from '../domain/pricing'
+import { KEEP_CHOICES } from '../domain/privacy'
 import { clock, moment } from '../domain/time'
 import type { PriceType, Service, Settings } from '../domain/types'
 import { useLang } from '../lang'
@@ -18,6 +19,7 @@ export function SettingsPage() {
   const [service, setService] = useState<Service | null>(null)
   const [business, setBusiness] = useState(false)
   const { settings } = state
+  const keepText = useKeepText()
   const missing = settings.services.filter((s) => s.on && !hasPrice(priceFor(s, 1, null))).length
   return (
     <div className="space-y-12">
@@ -57,6 +59,7 @@ export function SettingsPage() {
             [tx('Horario de emergencias', 'Emergency hours'), settings.urgentHours || tx('Sin horario', 'Not set')],
             [tx('Contestas', 'You reply'), tx(`Antes de ${clock(settings.replyBefore)}: ese día a las ${clock(settings.replyBy)}. Después: a las ${clock(settings.replyNextDay)} del próximo día laborable.`, `Before ${clock(settings.replyBefore)}: that day by ${clock(settings.replyBy)}. After: by ${clock(settings.replyNextDay)} the next working day.`)],
             [tx('Viaje entre visitas', 'Travel between visits'), `${settings.travel} min`],
+            [tx('Datos de clientes', 'Customer details'), settings.keepMonths ? tx(`Se borran tras ${keepText(settings.keepMonths)} sin actividad`, `Erased after ${keepText(settings.keepMonths)} without activity`) : tx('Falta decidir cuánto tiempo guardarlos', 'Decide how long to keep them')],
           ].map(([k, v]) => <div key={k}><dt className="text-soft">{k}</dt><dd className="font-semibold">{v}</dd></div>)}
         </dl>
         <Button look="secondary" className="mt-4" onClick={() => setBusiness(true)}>{tx('Editar negocio', 'Edit business')}</Button>
@@ -170,8 +173,14 @@ function ServiceSheet({ service, onClose }: { service: Service; onClose: () => v
   )
 }
 
+function useKeepText() {
+  const { tx } = useLang()
+  return (months: number) => (months < 12 ? tx(`${months} meses`, `${months} months`) : months === 12 ? tx('1 año', '1 year') : tx(`${months / 12} años`, `${months / 12} years`))
+}
+
 function BusinessSheet({ onClose }: { onClose: () => void }) {
   const { tx } = useLang()
+  const keepText = useKeepText()
   const { state, save } = useOwnerStore()
   const [f, setF] = useState<Settings>(state.settings)
   const [phone, setPhone] = useState(showPhone(f.phone))
@@ -192,8 +201,8 @@ function BusinessSheet({ onClose }: { onClose: () => void }) {
     </div>
   )
   const publish = async () => {
-    const { license, urgentHours, towns, replyBefore, replyBy, replyNextDay, travel } = f
-    if (await save({ action: 'business', business: { phone: normalizePhone(phone) ?? '', license, urgentHours, towns, replyBefore, replyBy, replyNextDay, travel } }, tx('Cambios publicados.', 'Changes published.'))) onClose()
+    const { license, urgentHours, towns, replyBefore, replyBy, replyNextDay, travel, keepMonths } = f
+    if (await save({ action: 'business', business: { phone: normalizePhone(phone) ?? '', license, urgentHours, towns, replyBefore, replyBy, replyNextDay, travel, keepMonths } }, tx('Cambios publicados.', 'Changes published.'))) onClose()
   }
   return (
     <Sheet title={tx('Editar negocio', 'Edit business')} onClose={onClose} footer={<><Button look="secondary" onClick={onClose}>{tx('Volver', 'Go back')}</Button><Button disabled={bad || !f.towns.some((t) => t.on)} onClick={publish}>{tx('Publicar cambios', 'Publish changes')}</Button></>}>
@@ -214,6 +223,10 @@ function BusinessSheet({ onClose }: { onClose: () => void }) {
           {hours(tx('Las demás, próximo día a las', 'Others, next day by'), 'replyNextDay', 9, 17)}
         </div>
         <Choices legend={tx('Viaje entre visitas', 'Travel between visits')} items={[15, 30, 45, 60].map((m) => ({ value: m, label: `${m} min` }))} value={f.travel} onChange={(travel) => set({ travel })} />
+        <div>
+          <Choices legend={tx('Borrar los datos de un cliente tras', 'Erase a customer’s details after')} items={[...KEEP_CHOICES.map((m) => ({ value: m as number, label: keepText(m) })), { value: 0, label: tx('No borrar', 'Don’t erase') }]} value={f.keepMonths ?? 0} onChange={(m) => set({ keepMonths: m || null })} />
+          <p className="mt-2 text-soft">{tx('Cuenta desde la última actividad del trabajo. Se borran el nombre, el teléfono, la dirección, las notas y las fotos. Lo que ya pasó de ese tiempo se borra al publicar, y no se puede recuperar.', 'Counts from the last activity on the job. The name, phone, address, notes and photos are erased. Anything already older is erased when you publish, and cannot be recovered.')}</p>
+        </div>
       </div>
     </Sheet>
   )

@@ -276,7 +276,7 @@ it('business changes keep services, prices and every town', async () => {
   const cookie = await enter()
   const { settings } = await read(pool)
   const { license, urgentHours, towns, replyBefore, replyBy, replyNextDay } = settings
-  const business = { phone: '+17875550100', license, urgentHours, towns: [...towns, { id: 'nuevo', name: 'Pueblo Nuevo', on: true }], replyBefore, replyBy, replyNextDay, travel: 45 }
+  const business = { phone: '+17875550100', license, urgentHours, towns: [...towns, { id: 'nuevo', name: 'Pueblo Nuevo', on: true }], replyBefore, replyBy, replyNextDay, travel: 45, keepMonths: 24 }
   await act(cookie, { action: 'business', business })
   expect((await read(pool)).settings).toMatchObject({ phone: '+17875550100', travel: 45, services: settings.services, workDays: settings.workDays })
   expect((await act(cookie, { action: 'business', business })).problem).toBeUndefined()
@@ -320,4 +320,38 @@ it('restores the address that Vercel rewrites', () => {
   const of = (url: string) => originalAddress(new Request(url)).url
   expect(of(`${SITE}/api/auth?path=magic-link/verify&token=a`)).toBe(`${SITE}/api/auth/magic-link/verify?token=a`)
   expect(of(`${SITE}/api/auth/get-session`)).toBe(`${SITE}/api/auth/get-session`)
+})
+
+it('erases a customer only after the visit is closed, with photos, link and history', async () => {
+  const cookie = await enter()
+  const full = { landmark: 'Casa azul', note: 'Perro bravo', pin: 'https://maps.apple.com/x', gate: true }
+  await start({ jobs: [{ ...booked('ana', wed10), ...full }, { ...job('luis', { status: 'completed', slots: [thu10], quote: 'won', price: { type: null, amount: null, units: 1, ivu: null, credited: false, covers: { es: '', en: '' } } }), ...full }] })
+  const { code } = await saved('luis')
+  const [photo, data] = [newCode(24), Buffer.from('photo')]
+  await pool.query('insert into photos (id, job, size, data, created_at) values ($1, $2, $3, $4, $5)', [photo, 'luis', data.length, data, new Date(now)])
+  expect((await act(cookie, { action: 'erase', id: 'ana' })).problem).toBe('not-allowed')
+  expect((await saved('ana')).name).toBe('ana Demo')
+  expect((await raw('', { action: 'erase', id: 'luis' })).status).toBe(401)
+  await act(cookie, { action: 'erase', id: 'luis' })
+  expect((await act(cookie, { action: 'erase', id: 'luis' })).problem).toBeUndefined()
+  const left = await saved('luis')
+  expect(left).toMatchObject({ name: '', phone: '', address: '', landmark: '', note: '', pin: '', gate: false, photos: [], quote: 'won', service: 'install', status: 'completed' })
+  expect([left.slots[0].id, left.history.length, left.code === code]).toEqual([thu10.id, 1, false])
+  expect((await pool.query('select 1 from photos')).rowCount).toBe(0)
+  expect((await act(cookie, { action: 'edit', id: 'luis', fields: { name: 'Otro' } })).problem).toBe('not-allowed')
+})
+
+it('choosing how long to keep details erases the older ones at once', async () => {
+  const cookie = await enter()
+  const old = now - 200 * 86400_000
+  await start({ jobs: [booked('ana', wed10), { ...job('luis', { status: 'completed', slots: [] }), createdAt: old }] })
+  const { phone, license, urgentHours, towns, replyBefore, replyBy, replyNextDay, travel } = (await read(pool)).settings
+  const business = { phone, license, urgentHours, towns, replyBefore, replyBy, replyNextDay, travel }
+  await get(cookie)
+  expect((await saved('luis')).name).toBe('luis Demo')
+  for (const keepMonths of [undefined, 0, 1, '6']) expect((await raw(cookie, { action: 'business', business: { ...business, keepMonths } })).status).toBe(400)
+  await act(cookie, { action: 'business', business: { ...business, keepMonths: 12 } })
+  expect((await saved('luis')).name).toBe('luis Demo')
+  await act(cookie, { action: 'business', business: { ...business, keepMonths: 6 } })
+  expect([(await saved('luis')).name, (await saved('ana')).name]).toEqual(['', 'ana Demo'])
 })

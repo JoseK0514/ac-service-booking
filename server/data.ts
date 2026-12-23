@@ -48,6 +48,7 @@ async function load(db: pg.ClientBase): Promise<State> {
     closing: business.closing,
     weeksAhead: business.weeks_ahead,
     workDays: business.work_days,
+    keepMonths: business.keep_months,
     towns: towns.map((t) => ({ id: t.id, name: t.name, on: t.active })),
     services: services.map((s) => ({
       id: s.id,
@@ -131,6 +132,7 @@ async function saveSettings(db: pg.ClientBase, before: Settings, after: Settings
     closing: after.closing,
     weeks_ahead: after.weeksAhead,
     work_days: after.workDays,
+    keep_months: after.keepMonths,
   }, 'id')
   for (const [position, t] of after.towns.entries()) await put(db, 'towns', { id: t.id, position, name: t.name, active: t.on }, 'id')
   await db.query('delete from town_prices')

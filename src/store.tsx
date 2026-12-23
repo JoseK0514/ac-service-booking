@@ -19,6 +19,8 @@ export interface Draft {
   slots: Slot[]
   seenPrice: Price | null
   details: Details
+  /** A hidden field. Only a program fills it. */
+  trap: string
 }
 export const newDraft = (): Draft => ({
   key: newCode(),
@@ -29,6 +31,7 @@ export const newDraft = (): Draft => ({
   slots: [],
   seenPrice: null,
   details: { name: '', phone: '', address: '', area: '', landmark: '', floor: null, gate: false },
+  trap: '',
 })
 
 /** "offline" means no answer came back. Sending again is safe and never makes a second request. */
@@ -85,6 +88,7 @@ export function useProblem() {
       missing: tx('Falta información para guardar.', 'Some information is missing.'),
       'same-day': tx('La visita es hoy. Llámenos para cambiarla.', 'The visit is today. Call us to change it.'),
       photo: tx('No pudimos guardar la foto. Su solicitud sigue igual.', 'We could not save the photo. Your request is unchanged.'),
+      refused: tx('No pudimos recibir su solicitud por aquí. Llámenos.', 'We could not take your request here. Call us.'),
       offline: tx('Sin conexión. No sabemos si llegó. Envíelo otra vez, no se duplica.', 'No connection. We don’t know if it arrived. Send it again, it won’t be duplicated.'),
     })[problem]
 }
@@ -103,6 +107,7 @@ export function useOwnerProblem() {
       missing: tx('Falta información, o el enlace del mapa no sirve.', 'Some information is missing, or the map link doesn’t work.'),
       'same-day': tx('La visita es hoy. Llama al cliente.', 'The visit is today. Call the customer.'),
       photo: tx('No se pudo guardar la foto.', 'The photo could not be saved.'),
+      refused: tx('Llegaron demasiadas solicitudes. Espera un rato.', 'Too many requests came in. Wait a while.'),
       offline: tx('Sin conexión. No sabemos si se guardó. Inténtalo otra vez, no se duplica.', 'No connection. We don’t know if it was saved. Try again, it won’t be duplicated.'),
     })[problem]
 }

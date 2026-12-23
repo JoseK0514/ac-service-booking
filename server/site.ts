@@ -1,6 +1,7 @@
 import type pg from 'pg'
 import { createAlerts, type AlertOptions } from './alerts.ts'
 import { createAuth, LINK_MINUTES } from './auth.ts'
+import { createLimits } from './limits.ts'
 import { resend, type Mailer } from './mail.ts'
 
 // Reads the settings for sign-in and email from the environment. README.md lists them.
@@ -11,7 +12,7 @@ type Env = Record<string, string | undefined>
 function mailerOrLog(env: Env): Mailer | null {
   const mailer = resend(env)
   if (mailer || env.VERCEL_ENV === 'production') return mailer
-  return { send: async ({ subject, at }) => { console.log(`Email to the owner${at ? `, for ${new Date(at).toISOString()}` : ''}: ${subject}`); return 'log' }, cancel: async () => console.log('Second email to the owner stopped') }
+  return { send: async ({ subject, at }) => { console.log(`Email to the owner${at ? `, for ${new Date(at).toISOString()}` : ''}: ${subject}`); return 'log' }, cancel: async () => console.log('Scheduled email to the owner stopped') }
 }
 
 const sendLink = (env: Env) => async (to: string, url: string) => {
@@ -35,6 +36,8 @@ function settings(env: Env) {
 }
 
 export const siteAuth = (pool: pg.Pool, env: Env) => createAuth({ pool, ...settings(env), sendLink: sendLink(env) })
+
+export const siteLimits = (env: Env) => createLimits(settings(env).secret)
 
 export function siteAlerts(pool: pg.Pool, env: Env, defer: AlertOptions['defer']) {
   const { site, owners } = settings(env)

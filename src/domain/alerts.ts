@@ -9,6 +9,12 @@ export type AlertKind = 'new' | 'call' | 'time' | 'accepted' | 'declined' | 'can
 /** These wait for an answer, so a second email follows when the owner has not looked. */
 export const needsAnswer = (kind: AlertKind) => kind === 'new' || kind === 'call' || kind === 'time'
 export const SECOND_AFTER = 30 * 60_000
+const REMIND_BEFORE = 60 * 60_000
+
+/** When the customer's answer is due, or null when nobody waits for one. */
+const deadline = (job: Job) => (job.proposal?.by === 'customer' ? job.proposal.until : job.status === 'requested' ? job.replyBy : null)
+export const isWaiting = (job: Job) => deadline(job) !== null
+export const remindAt = (job: Job) => { const until = deadline(job); return until && until - REMIND_BEFORE }
 
 /** Compares a job before and after a customer's action. A repeated request changes nothing, so it returns null. */
 export function alertFor(state: State, after: Job, now: number): AlertKind | null {
@@ -35,13 +41,13 @@ export function alertText(state: State, job: Job, kind: AlertKind, site: string)
   const service = state.settings.services.find((s) => s.id === job.service)
   const town = state.settings.towns.find((t) => t.id === job.town)?.name
   const slot = (job.proposal?.slots ?? job.slots)[0]
-  const until = job.proposal?.until ?? job.replyBy
+  const until = deadline(job)
   const write = (lang: Lang) => {
     const what = service?.name[lang] ?? (lang === 'es' ? 'visita' : 'visit')
     const title = `${titles[kind][lang]}: ${what}${town ? `${lang === 'es' ? ' en' : ' in'} ${town}` : ''}`
     const lines = [title]
     if (slot) lines.push(`${longDate(slot.date, lang)}, ${range(slot.start, slot.end)}`)
-    if (needsAnswer(kind) && until) lines.push(`${lang === 'es' ? 'Contesta antes de' : 'Reply before'}: ${longDate(dateOf(until), lang)}, ${clock(minutesOf(until))}`)
+    if (until) lines.push(`${lang === 'es' ? 'Contesta antes de' : 'Reply before'}: ${longDate(dateOf(until), lang)}, ${clock(minutesOf(until))}`)
     return { title, text: lines.join('\n') }
   }
   const [es, en] = [write('es'), write('en')]

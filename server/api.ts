@@ -2,11 +2,13 @@ import type pg from 'pg'
 import { expire, type Problem } from '../src/domain/bookings.ts'
 import { customerAct, customerView, visitOf } from '../src/domain/customer.ts'
 import { ownerAct, ownerView } from '../src/domain/owner.ts'
+import { eraseOld } from '../src/domain/privacy.ts'
 import type { State } from '../src/domain/types.ts'
 import type { Alerts } from './alerts.ts'
 import type { Auth } from './auth.ts'
-import { read, run } from './data.ts'
+import { read, run, update } from './data.ts'
 import { BadInput, key, readAction, readOwnerAction } from './input.ts'
+import { Flood, forget, type Limits } from './limits.ts'
 
 /** What every reply holds. "problem" means that nothing was saved. Only customers get a code, and only the owner hears that emails fail. */
 export interface Reply { now: number; state: State; code?: string; problem?: Problem; mailFailing?: boolean }
@@ -51,17 +53,30 @@ const guard = (work: (request: Request) => Promise<Reply | Response>) =>
     }
   }
 
-const customerReply = async (pool: pg.Pool, code: string | null, now: number): Promise<Reply> => ({ now, state: customerView(expire(await read(pool), now), code, now) })
+/** Reads everything. The first visit after a customer's time is up also erases their details, so no timer is needed. */
+async function readFresh(pool: pg.Pool, now: number): Promise<State> {
+  const state = await read(pool)
+  return eraseOld(state, now) === state ? state : update(pool, eraseOld, now)
+}
+
+const customerReply = async (pool: pg.Pool, code: string | null, now: number): Promise<Reply> => ({ now, state: customerView(expire(await readFresh(pool, now), now), code, now) })
 
 /** One address for customers: GET reads, POST does one thing from src/domain/customer.ts. */
-export const createApi = (pool: pg.Pool, alerts: Alerts, clock = Date.now) =>
+export const createApi = (pool: pg.Pool, alerts: Alerts, clock = Date.now, limits: Limits | null = null) =>
   guard(async (request) => {
     const now = clock()
     // The private code travels in a header, so it stays out of address logs.
     if (request.method === 'GET') return customerReply(pool, request.headers.get('x-visit'), now)
 
     const input = await readBody(request, readAction)
-    const result = await run(pool, (state, t) => customerAct(state, input, t), now, (db, before, r) => alerts.note(db, before, r.state, r.job, now))
+    const result = await run(pool, (state, t) => customerAct(state, input, t), now, async (db, before, r) => {
+      if (limits && !before.jobs.some((j) => j.id === r.job.id)) await limits.count(db, request.headers, now)
+      await alerts.note(db, before, r.state, r.job, now)
+    }).catch((error) => {
+      if (!(error instanceof Flood)) throw error
+      console.error('booking api: too many requests from', error.message)
+      return { ok: false as const, problem: 'refused' as const }
+    })
     // Also sends an older alert that could not leave before.
     alerts.later(now)
     if (result.ok) return { ...(await customerReply(pool, result.job.code, now)), code: result.job.code }
@@ -77,13 +92,17 @@ export const createOwnerApi = (pool: pg.Pool, auth: Pick<Auth, 'signedIn' | 'sit
     if (request.method === 'GET') {
       // The page says when someone is looking at Today. Before the read, so a request that comes in between stays unseen.
       if (request.headers.get('x-seen') && (await alerts.seen(now))) alerts.later(now)
-      return { now, state: ownerView(await read(pool), now), mailFailing: await alerts.failing(now) }
+      await forget(pool, now)
+      return { now, state: ownerView(await readFresh(pool, now), now), mailFailing: await alerts.failing(now) }
     }
 
     if (request.headers.get('origin') !== auth.site) throw new Refused(403, 'origin')
     const action = await readBody(request, readOwnerAction)
     const result = await run(pool, (state, t) => ownerAct(state, action, t), now)
-    if (result.ok && 'id' in action && (await alerts.seen(now, action.id))) alerts.later(now)
+    if (result.ok) {
+      const seen = 'id' in action && (await alerts.seen(now, action.id))
+      if ((await alerts.answered(result.state, now)) || seen) alerts.later(now)
+    }
     return { now, state: ownerView(result.ok ? result.state : await read(pool), now), mailFailing: await alerts.failing(now), ...(!result.ok && { problem: result.problem }) }
   })
 

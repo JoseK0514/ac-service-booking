@@ -2,7 +2,7 @@
 
 Version 2 • 23 December 2026 • Proposed, the owner confirms the values
 
-This file is the only source for booking rules. If the plan, the PDF or the research report says something different, follow this file. Customer and owner screens follow these rules through the server and database. Email alerts to the owner work. Reminders before a deadline and messages to customers are not built.
+This file is the only source for booking rules. If the plan, the PDF or the research report says something different, follow this file. Customer and owner screens follow these rules through the server and database. Email alerts and deadline reminders to the owner work. Messages to customers are not built.
 
 ## 1. The owner controls the business details
 
@@ -68,7 +68,7 @@ Ask for the number of units: 1, 2, 3 or 4 or more. Work out the length from the 
 
 ### Reply deadline
 
-Default: reply by 7 PM for requests before 4 PM, otherwise by noon the next working day. Remind the owner one hour before. The owner can change both times.
+Default: reply by 7 PM for requests before 4 PM, otherwise by noon the next working day. Remind the owner one hour before, unless he already answered. The owner can change both times.
 
 ### Late reply
 
@@ -116,7 +116,7 @@ An exported calendar feed won't stop customers from booking over his personal ap
 - **Location pin:** ask "¿Está en la casa ahora?" before using the phone's location. Directions uses the pin when there is one. A pin sent by WhatsApp stays in the chat, so give the owner a place to paste it.
 - **Photos:** shrink them on the phone before upload, keep the unit label readable and remove hidden location data. A failed photo never affects the request.
 - **Phone numbers:** save every number in one format, +1 and ten digits, so the limit on open requests can't be avoided with spaces or dashes.
-- **Spam:** use a hidden trap field and request limits first. Add a challenge only if spam gets through.
+- **Spam:** use a hidden trap field and request limits first. Add a challenge only if spam gets through. Proposed limits: 5 new requests an hour and 12 a day from one connection, 12 an hour and 30 a day in total. Past that, ask the customer to call.
 - **Urgent help:** if the owner offers repairs, show "¿Emergencia o unidad botando agua? Llame o escriba por WhatsApp." State the hours someone answers.
 
 ## 6. The day of the visit
@@ -157,4 +157,6 @@ I tested these database rules on 23 December 2026 in a temporary PostgreSQL 16 d
 - Sign in with a passkey. Keep an email link as backup for a lost phone, and protect that email account with two-step sign-in.
 - Email the owner about each request, change and cancellation. If he hasn't opened Today or answered after 30 minutes, email him again. A text message could replace that second email later.
 - Alert the person maintaining the site when an email fails. The Today screen always shows every request, even if messages fail.
+- Say on a privacy page what the site keeps and who sees it. Puerto Rico's Ley 39-2012 requires it.
+- The owner chooses how long to keep customer details: 6 months, 1, 2 or 5 years after the last activity. He can also erase one customer when the job is closed. The service, town, date, price and quote stay.
 - Back up the database daily and test restoring it before launch.

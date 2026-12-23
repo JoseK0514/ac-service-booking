@@ -1,5 +1,6 @@
 import type { CustomerAction } from '../src/domain/customer.ts'
 import type { Business, JobFields, OwnerAction } from '../src/domain/owner.ts'
+import { KEEP_CHOICES } from '../src/domain/privacy.ts'
 import { addDays, monday } from '../src/domain/time.ts'
 import type { Details, Floor, Lang, Price, PriceType, QuoteResult, Service, Slot, UnitType } from '../src/domain/types.ts'
 
@@ -66,9 +67,9 @@ export function readAction(value: unknown): CustomerAction {
   const v = fields(value)
   switch (v.action) {
     case 'submit':
-      return { action: 'submit', key: key(v.key), lang: lang(v.lang), service: text(v.service, 64), town: text(v.town, 64), units: units(v.units), unitType: unitType(v.unitType), opening: text(v.opening, 64), details: details(v.details), seenPrice: price(v.seenPrice) }
+      return { action: 'submit', key: key(v.key), lang: lang(v.lang), service: text(v.service, 64), town: text(v.town, 64), units: units(v.units), unitType: unitType(v.unitType), opening: text(v.opening, 64), details: details(v.details), seenPrice: price(v.seenPrice), trap: text(v.trap ?? '', 500) }
     case 'call':
-      return { action: 'call', key: key(v.key), lang: lang(v.lang), service: v.service === null ? null : text(v.service, 64), town: text(v.town, 64), units: units(v.units), unitType: unitType(v.unitType), name: text(v.name, 80), phone: text(v.phone, 30), bestTime: oneOf(v.bestTime, ['', 'morning', 'afternoon']) }
+      return { action: 'call', key: key(v.key), lang: lang(v.lang), service: v.service === null ? null : text(v.service, 64), town: text(v.town, 64), units: units(v.units), unitType: unitType(v.unitType), name: text(v.name, 80), phone: text(v.phone, 30), bestTime: oneOf(v.bestTime, ['', 'morning', 'afternoon']), trap: text(v.trap ?? '', 500) }
     case 'answer':
       return { action: 'answer', code: key(v.code), accept: flag(v.accept), opening: text(v.opening, 64) }
     case 'change':
@@ -172,6 +173,7 @@ function business(value: unknown): Business {
     replyBy: whole(b.replyBy, 0, 1439),
     replyNextDay: whole(b.replyNextDay, 0, 1439),
     travel: whole(b.travel, 0, 240),
+    keepMonths: oneOf<number | null>(b.keepMonths, [...KEEP_CHOICES, null]),
   }
 }
 const ownPhone = (value: unknown) => {
@@ -196,7 +198,8 @@ export function readOwnerAction(value: unknown): OwnerAction {
     case 'schedule':
       return { action: v.action, id: id(v.id), opening: opening() }
     case 'keep':
-      return { action: 'keep', id: id(v.id) }
+    case 'erase':
+      return { action: v.action, id: id(v.id) }
     case 'finish':
       return { action: 'finish', id: id(v.id), outcome: oneOf(v.outcome, ['completed', 'noshow'] as const) }
     case 'quote':

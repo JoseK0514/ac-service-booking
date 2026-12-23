@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { expire, type Problem } from './domain/bookings'
 import { customerAct } from './domain/customer'
+import { eraseOld } from './domain/privacy'
 import { ownerAct } from './domain/owner'
 import { seed } from './domain/seed'
 import type { State } from './domain/types'
@@ -38,7 +39,7 @@ export function DemoStore({ children }: { children: ReactNode }) {
   }, [])
 
   // Holds and offers end while a screen is open.
-  useEffect(() => setState((s) => expire(s, now)), [now])
+  useEffect(() => setState((s) => eraseOld(expire(s, now), now)), [now, state.settings.keepMonths])
 
   useEffect(() => {
     // Photos stay in memory only. They would fill the browser's storage.

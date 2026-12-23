@@ -8,6 +8,7 @@ import type { Slot } from '../src/domain/types.ts'
 import { createApi, type Reply } from './api.ts'
 import { createAlerts } from './alerts.ts'
 import { read, run, update } from './data.ts'
+import { createLimits, forget, network } from './limits.ts'
 
 const TUE = '2027-02-02'
 const WED = '2027-02-03'
@@ -157,4 +158,69 @@ it('a database failure says nothing about the customer', async () => {
   for (const secret of ['Ana', '0177', 'hunter2']) expect(JSON.stringify(log.mock.calls)).not.toContain(secret)
   log.mockRestore()
   await closed.end()
+})
+
+// Spam limits
+const guarded = createApi(pool, quiet, () => now, createLimits('a secret for these checks'))
+const phoneNo = (n: number) => ({ ...details, phone: `787-555-0${100 + n}` })
+const callForm = (n: number, extra = {}) => ({ action: 'call', key: b.newCode(), lang: 'es', service: null, town: '', units: 1, unitType: null, name: 'Eva Demo', phone: phoneNo(n).phone, bestTime: '', trap: '', ...extra })
+const from = async (ip: string, body: unknown) =>
+  (await (await guarded(new Request('http://test/api/booking', { method: 'POST', headers: { 'content-type': 'application/json', 'x-real-ip': ip }, body: JSON.stringify(body) }))).json()) as Reply
+
+it('a program that fills the hidden field is refused and nothing is saved', async () => {
+  for (const f of [form(wed10.id, { trap: 'http://spam' }), callForm(1, { trap: 'x' })]) expect((await post(f)).problem).toBe('refused')
+  expect((await read(pool)).jobs).toEqual([])
+})
+
+it('one connection can send five new requests an hour, and the sixth saves nothing', async () => {
+  const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+  await pool.query('truncate request_counts')
+  const first = callForm(1)
+  await from('203.0.113.7', first)
+  for (let n = 2; n <= 5; n++) expect((await from('203.0.113.7', callForm(n))).problem).toBeUndefined()
+  const sixth = await from('203.0.113.7', callForm(6))
+  expect([sixth.problem, sixth.code, mine(sixth)]).toEqual(['refused', undefined, []])
+  expect((await read(pool)).jobs).toHaveLength(5)
+  expect((await pool.query('select 1 from alerts')).rowCount).toBe(5)
+  // Sending an old one again, or changing a visit, still works.
+  const code = (await from('203.0.113.7', first)).code!
+  expect((await from('203.0.113.7', { action: 'cancel', code })).problem).toBeUndefined()
+  expect((await from('203.0.113.8', callForm(7))).problem).toBeUndefined()
+  now += 61 * 60_000
+  expect((await from('203.0.113.7', callForm(8))).problem).toBeUndefined()
+  expect(JSON.stringify([log.mock.calls, (await pool.query('select * from request_counts')).rows])).not.toContain('203.0.113')
+  now += 25 * 3600_000
+  await forget(pool, now)
+  expect((await pool.query('select 1 from request_counts')).rowCount).toBe(0)
+  log.mockRestore()
+})
+
+it('many connections together also reach a limit, even at the same moment', async () => {
+  const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+  await pool.query('truncate request_counts')
+  const replies = await Promise.all(Array.from({ length: 16 }, (_, n) => from(`198.51.100.${n}`, callForm(n))))
+  expect(replies.filter((r) => !r.problem)).toHaveLength(12)
+  expect((await read(pool)).jobs).toHaveLength(12)
+  log.mockRestore()
+})
+
+it('counts one home with many IPv6 addresses as one', () => {
+  expect(network('2001:db8:1:2:aaaa::1')).toBe(network('2001:0db8:1:2:bbbb:1:2:3'))
+  expect(network('2001:db8::1')).toBe(network('2001:db8:0:0:5::'))
+  expect(network('2001:db8:1:3::1')).not.toBe(network('2001:db8:1:2::1'))
+  expect(network('203.0.113.7')).toBe('203.0.113.7')
+})
+
+it('erases old customers when anyone opens the page, and their link closes', async () => {
+  const code = await book()
+  const late = now + 190 * 86400_000
+  await update(pool, (s) => ({ ...s, settings: { ...s.settings, keepMonths: 6 } }), now)
+  expect(mine(await get(code))).toHaveLength(1)
+  now = late
+  expect(mine(await get(code))).toEqual([])
+  const [job] = (await read(pool)).jobs
+  expect(job).toMatchObject({ name: '', phone: '', address: '', area: '', landmark: '', key: '', status: 'declined', service: 'install' })
+  expect(job.slots[0].id).toBe(wed10.id)
+  const all = JSON.stringify((await pool.query('select j.*, h.what from jobs j join job_history h on h.job = j.id')).rows)
+  for (const secret of ['Ana', '5550177', 'Calle Prueba', 'Casa azul', code]) expect(all).not.toContain(secret)
 })

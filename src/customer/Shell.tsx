@@ -45,6 +45,33 @@ export function Contact() {
   )
 }
 
+/** Programs that fill every field give themselves away here. People never see or reach it. */
+export function Trap() {
+  const { draft, setDraft } = useStore()
+  return (
+    <div aria-hidden="true" className="absolute -left-[999rem]">
+      <label>No escriba aquí / Leave this empty<input name="extra-line" tabIndex={-1} autoComplete="off" data-1p-ignore data-lpignore="true" value={draft.trap ?? ''} onChange={(e) => setDraft({ trap: e.target.value })} /></label>
+    </div>
+  )
+}
+
+/** Stays on screen when the server refused a new request. */
+export function CallInstead() {
+  const { tx } = useLang()
+  return (
+    <section role="alert" className="border-t-2 border-bad pt-4">
+      <p className="text-lg font-bold text-bad">{tx('Su solicitud no se envió.', 'Your request was not sent.')}</p>
+      <p>{tx('Nos llegaron muchas solicitudes en poco tiempo. Llámenos o escríbanos y le damos una hora.', 'Many requests came in at once. Call or write to us and we will give you a time.')}</p>
+      <Contact />
+    </section>
+  )
+}
+
+export function PrivacyLink() {
+  const { tx } = useLang()
+  return <a href="#privacidad" className="inline-flex min-h-11 items-center font-semibold underline decoration-2 underline-offset-[0.35em] hover:decoration-4">{tx('Cómo cuidamos sus datos', 'How we handle your information')}</a>
+}
+
 export function Summary() {
   const { draft, state } = useStore()
   const { tx, lang, pick } = useLang()

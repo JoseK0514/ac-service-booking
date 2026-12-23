@@ -1,5 +1,6 @@
 import type { Tone } from './controls'
 import { needsFollowUp } from '../domain/bookings'
+import { isErased } from '../domain/privacy'
 import type { Floor, Job, QuoteResult, Text, UnitType } from '../domain/types'
 
 const t = (es: string, en: string): Text => ({ es, en })
@@ -13,9 +14,9 @@ export const unitCount = (n: number) => (n >= 4 ? '4+' : String(n))
 export function nextStep(job: Job, now: number): { text: Text; tone: Tone } {
   if (job.status === 'confirmed' && job.proposal?.by === 'customer') return { text: t('Quiere cambiar la hora', 'Wants a new time'), tone: 'act' }
   if (job.status === 'confirmed' && job.proposal) return { text: t('Esperas respuesta', 'Waiting for reply'), tone: 'plain' }
-  if (job.status === 'confirmed' && !job.address) return { text: t('Falta dirección', 'Needs address'), tone: 'act' }
+  if (job.status === 'confirmed' && !job.address && !isErased(job)) return { text: t('Falta dirección', 'Needs address'), tone: 'act' }
   if (needsFollowUp(job, now)) return { text: t('Dale seguimiento', 'Follow up'), tone: 'act' }
-  if (job.status === 'completed' && !job.quote) return { text: t('Marca la cotización', 'Set quote result'), tone: 'act' }
+  if (job.status === 'completed' && !job.quote && !isErased(job)) return { text: t('Marca la cotización', 'Set quote result'), tone: 'act' }
   const map: Record<Job['status'], { text: Text; tone: Tone }> = {
     requested: { text: t('Por contestar', 'Needs reply'), tone: 'act' },
     late: { text: t('Tarde', 'Late'), tone: 'bad' },

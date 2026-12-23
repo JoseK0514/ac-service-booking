@@ -7,8 +7,8 @@ import type { Details, Job, Lang, Price, State, UnitType } from './types.ts'
 // Everything a customer can do and see. The server and the example preview both use this file.
 
 export type CustomerAction =
-  | { action: 'submit'; key: string; lang: Lang; service: string; town: string; units: number; unitType: UnitType | null; opening: string; details: Details; seenPrice: Price }
-  | { action: 'call'; key: string; lang: Lang; service: string | null; town: string; units: number; unitType: UnitType | null; name: string; phone: string; bestTime: string }
+  | { action: 'submit'; key: string; lang: Lang; service: string; town: string; units: number; unitType: UnitType | null; opening: string; details: Details; seenPrice: Price; trap: string }
+  | { action: 'call'; key: string; lang: Lang; service: string | null; town: string; units: number; unitType: UnitType | null; name: string; phone: string; bestTime: string; trap: string }
   | { action: 'answer'; code: string; accept: boolean; opening: string }
   | { action: 'change'; code: string; opening: string }
   | { action: 'cancel'; code: string }
@@ -25,13 +25,15 @@ export function customerAct(state: State, input: CustomerAction, now: number): R
   const { settings } = state
   const slotsOf = (id: string) => state.published.filter((s) => s.id === id)
 
+  // People cannot see this field. Only a program fills it.
+  if ('trap' in input && input.trap) return no('refused')
   if (input.action === 'submit') {
-    const { action: _, details, opening, ...form } = input
+    const { action: _, trap: __, details, opening, ...form } = input
     if (!settings.towns.some((t) => t.id === form.town && t.on)) return no('taken')
     return submit(state, { ...form, ...details, slots: slotsOf(opening) }, now)
   }
   if (input.action === 'call') {
-    const { action: _, ...form } = input
+    const { action: _, trap: __, ...form } = input
     const service = settings.services.find((s) => s.id === form.service && s.on)
     const town = settings.towns.some((t) => t.id === form.town && t.on) ? form.town : ''
     return requestCall(state, { ...form, service: service?.id ?? null, town, price: service ? priceFor(service, form.units, town || null) : null }, now)

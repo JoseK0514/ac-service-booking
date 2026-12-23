@@ -16,7 +16,7 @@ npm run demo
 | `npm run demo` | Opens the example preview with both sides, customer and owner. Needs no database. |
 | `npm run dev` | Opens the real site with its server and a database |
 | `npm test` | Checks the booking and price rules |
-| `npm run test:db` | Checks sign-in, double bookings, saving, photos, alerts and customer privacy on a temporary Postgres. Needs Postgres 15 or later installed. |
+| `npm run test:db` | Checks sign-in, double bookings, saving, photos, alerts, spam limits, erasing and customer privacy on a temporary Postgres. Needs Postgres 15 or later installed. |
 | `npm run build` | Checks types and writes the real site to `dist/` |
 | `npm run build:demo` | Writes the example preview as one file, `dist-demo/index.html` |
 
@@ -39,6 +39,7 @@ In the example preview, the bar at the top switches between **Cliente** and **Du
 | What a customer can do and see | `src/domain/customer.ts`, then run `npm run test:db` |
 | What the owner can do | `src/domain/owner.ts`, then run `npm run test:db` |
 | Who can sign in, and how | `server/auth.ts` and `server/site.ts`, then run `npm run test:db` |
+| What erasing a customer removes | `src/domain/privacy.ts`, then run `npm run test:db` |
 | Which changes the owner hears about, and the email text | `src/domain/alerts.ts`, then run `npm run test:db` |
 | Saving and loading | `server/data.ts`, then run `npm run test:db` |
 | What the server accepts from a browser | `server/input.ts` |
@@ -52,10 +53,9 @@ Prices are not in the code. The owner enters them in **Ajustes**, and every scre
 
 - A public web address, and the production database it needs.
 - The owner's real email and an email service. Until then, sign-in links and alerts only appear in the server log.
-- A reminder one hour before a reply deadline.
-- How long to keep old visits and their photos.
-- Backups and a privacy notice.
-- Spam protection. Today one phone number can hold two open requests, but nothing stops a program that invents numbers.
+- The owner's approval of the privacy notice. Then set its first day in `src/customer/Privacy.tsx`. Until then the page says it is a draft.
+- The owner's choice of how long to keep customer details, in **Ajustes**. Until then nothing is erased by itself.
+- Daily backups. Check that the notice still says how long they hold old details.
 - Reading the owner's own calendar.
 - The owner's real services, towns, hours, prices, phone and license.
 
@@ -81,7 +81,22 @@ Prices are not in the code. The owner enters them in **Ajustes**, and every scre
 - If the change needs an answer, a second email is scheduled for 30 minutes later. Opening **Hoy** or answering that job stops it.
 - An email names the service, town and time. The customer's name, phone and address stay behind the sign-in.
 - The alert is saved together with the customer's change, and leaves after the customer has an answer. If an email fails, the server tries three times, then again with the next customer action for 23 hours.
+- When a request or a new time waits for an answer, a reminder is scheduled for one hour before the deadline. Looking does not stop it. Answering does.
 - **Hoy** says so when the last email did not leave.
+
+## Spam limits
+
+- The details form and the call form have a hidden field. A program that fills it is refused.
+- One connection can send 5 new requests an hour and 12 a day. All together, 12 an hour and 30 a day. Past that, the page asks the customer to call. The numbers are at the top of `server/limits.ts`.
+- Sending the same request again and changing a visit do not count.
+- The `request_counts` table holds a scrambled code of the connection's address for about a day, never the address.
+- `npm run dev` runs without these limits.
+
+## Customer details and privacy
+
+- `#privacidad` tells customers what the site keeps, who sees it and how to have it erased. Puerto Rico's Ley 39-2012 requires a notice and fines one that does not match what the site does. When you change what the site stores or shares, change `src/customer/Privacy.tsx` too.
+- The owner can erase a customer from any closed job. The service, town, date, price and quote stay.
+- After the time chosen in **Ajustes**, old customers are erased the next time anyone opens the site. The rules are in `src/domain/privacy.ts`.
 
 ## How the owner side works
 

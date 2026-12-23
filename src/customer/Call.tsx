@@ -4,20 +4,22 @@ import { useLang } from '../lang'
 import { replace } from '../router'
 import { useStore } from '../store'
 import { Action, Choices, Field } from '../ui/controls'
-import { Header } from './Shell'
+import { CallInstead, Header, PrivacyLink, Trap } from './Shell'
 
 export function Call() {
   const { tx, lang, pick } = useLang()
   const { state, draft, clearDraft, setDraft, act, sending } = useStore()
   const [best, setBest] = useState<string | null>(null)
   const [tried, setTried] = useState(false)
+  const [refused, setRefused] = useState(false)
   const d = draft.details
   const service = state.settings.services.find((s) => s.on && s.id === draft.service)
   const send = async () => {
     setTried(true)
     if (!d.name.trim() || !normalizePhone(d.phone)) return
-    const sent = await act({ action: 'call', key: draft.key, lang, name: d.name, phone: d.phone, service: service?.id ?? null, units: draft.units, unitType: draft.unitType, town: draft.town ?? '', bestTime: best ?? '' })
-    if (!sent.ok) return
+    setRefused(false)
+    const sent = await act({ action: 'call', key: draft.key, lang, name: d.name, phone: d.phone, service: service?.id ?? null, units: draft.units, unitType: draft.unitType, town: draft.town ?? '', bestTime: best ?? '', trap: draft.trap ?? '' })
+    if (!sent.ok) return setRefused(sent.problem === 'refused')
     clearDraft()
     replace(`visita-${sent.code}`)
   }
@@ -33,6 +35,9 @@ export function Call() {
           <Field label={tx('Teléfono', 'Phone')} type="tel" autoComplete="tel" value={d.phone} onChange={(e) => setDraft({ details: { ...d, phone: e.target.value } })} error={tried && !normalizePhone(d.phone) ? tx('Escriba un teléfono de 10 números, como 787-555-0100.', 'Enter a 10-digit phone number, such as 787-555-0100.') : ''} />
           </div>
           <Choices optional legend={tx('Mejor hora para llamar', 'Best time to call')} items={[{ value: 'morning', label: tx('Mañana', 'Morning') }, { value: 'afternoon', label: tx('Tarde', 'Afternoon') }]} value={best} onChange={setBest} />
+          <Trap />
+          <PrivacyLink />
+          {refused && <CallInstead />}
           <Action type="submit" aria-busy={sending}>{sending ? tx('Enviando', 'Sending') : tx('Pedir la llamada', 'Request the call')}</Action>
         </form>
       </main>

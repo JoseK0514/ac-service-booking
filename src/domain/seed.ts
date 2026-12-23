@@ -36,6 +36,7 @@ export const defaultSettings = (): Settings => ({
   closing: 17 * 60,
   weeksAhead: 3,
   workDays: [1, 2, 3, 4, 5],
+  keepMonths: null,
   towns: [
     { id: 'caguas', name: 'Caguas', on: true },
     { id: 'carolina', name: 'Carolina', on: true },

@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react'
 import { confirmBlock, jobMinutes } from '../domain/bookings'
 import { showPhone, whatsapp } from '../domain/contact'
 import { openingOf, type JobFields } from '../domain/owner'
+import { canErase, isErased } from '../domain/privacy'
 import { options } from '../domain/schedule'
 import { at, dateOf, longDate, minutesOf, moment, range } from '../domain/time'
 import type { Job, QuoteResult, Slot } from '../domain/types'
@@ -18,7 +19,7 @@ import { Actions, useJobText } from './JobRow'
 export function JobSheet({ id, onClose }: { id: string; onClose: () => void }) {
   const { tx, lang, pick } = useLang()
   const { state, now, save } = useOwnerStore()
-  const [mode, setMode] = useState<'view' | 'time' | 'edit' | 'cancel'>('view')
+  const [mode, setMode] = useState<'view' | 'time' | 'edit' | 'cancel' | 'erase'>('view')
   const describe = useJobText()
   const job = state.jobs.find((j) => j.id === id)
   if (!job) return null
@@ -40,6 +41,17 @@ export function JobSheet({ id, onClose }: { id: string; onClose: () => void }) {
     )
   }
 
+  if (mode === 'erase')
+    return (
+      <Sheet title={tx('¿Borrar los datos de este cliente?', 'Erase this customer’s details?')} onClose={() => setMode('view')} footer={<><Button look="secondary" onClick={() => setMode('view')}>{tx('No, guardarlos', 'No, keep them')}</Button><Button look="danger" onClick={async () => { await save({ action: 'erase', id }, tx('Datos borrados.', 'Details erased.')); setMode('view') }}>{tx('Borrar datos', 'Erase details')}</Button></>}>
+        <div className="space-y-3">
+          <p>{tx(`Se borran el nombre, el teléfono, la dirección, las notas y las fotos de ${text.title}. Su enlace deja de abrir.`, `This erases the name, phone, address, notes and photos of ${text.title}. Their link stops working.`)}</p>
+          <p>{tx('Se quedan el servicio, el pueblo, la fecha, el precio y la cotización. No se puede deshacer.', 'The service, town, date, price and quote stay. You cannot undo this.')}</p>
+        </div>
+      </Sheet>
+    )
+
+  const erased = isErased(job)
   if (job.status === 'blocked')
     return (
       <Sheet title={tx('Horario bloqueado', 'Blocked time')} onClose={onClose} footer={<Button look="secondary" onClick={async () => { if (await save({ action: 'cancel', id, opening }, tx('Horario abierto otra vez.', 'Time open again.'))) onClose() }}>{tx('Quitar bloqueo', 'Remove block')}</Button>}>
@@ -88,7 +100,7 @@ export function JobSheet({ id, onClose }: { id: string; onClose: () => void }) {
 
         <dl className="divide-y divide-line border-b border-t-2 border-line border-t-ink *:py-3">
           <Row label={tx('Servicio', 'Service')}>{[text.service, job.service && `${tx('unidades', 'units')}: ${unitCount(job.units)}`, job.unitType && pick(unitTypes[job.unitType])].filter(Boolean).join(', ')}</Row>
-          <Row label={tx('Dirección', 'Address')}>{[job.address, job.area, text.town].filter(Boolean).join(', ') || tx('Falta', 'Missing')}</Row>
+          {!erased && <Row label={tx('Dirección', 'Address')}>{[job.address, job.area, text.town].filter(Boolean).join(', ') || tx('Falta', 'Missing')}</Row>}
           {(job.landmark || job.floor || job.gate) && <Row label={tx('Acceso', 'Access')}>{[job.landmark, job.floor && pick(floors[job.floor]), job.gate && tx('Portón o control de acceso', 'Gate or access control')].filter(Boolean).join(', ')}</Row>}
           {job.phone && <Row label={tx('Teléfono', 'Phone')}>{showPhone(job.phone)}</Row>}
           {job.bestTime && <Row label={tx('Mejor hora para llamar', 'Best time to call')}>{job.bestTime === 'morning' ? tx('Mañana', 'Morning') : tx('Tarde', 'Afternoon')}</Row>}
@@ -104,8 +116,9 @@ export function JobSheet({ id, onClose }: { id: string; onClose: () => void }) {
         {job.phone && <Messages job={job} />}
 
         <div className="flex flex-wrap gap-x-7">
-          <Button look="quiet" onClick={() => setMode('edit')}>{tx('Editar detalles', 'Edit details')}</Button>
-          <LinkButton look="quiet" href={`#visita-${job.code}`}>{tx('Ver página del cliente', 'See customer page')}</LinkButton>
+          {!erased && <><Button look="quiet" onClick={() => setMode('edit')}>{tx('Editar detalles', 'Edit details')}</Button>
+          <LinkButton look="quiet" href={`#visita-${job.code}`}>{tx('Ver página del cliente', 'See customer page')}</LinkButton></>}
+          {canErase(job) && <Button look="quiet" className="text-bad!" onClick={() => setMode('erase')}>{tx('Borrar datos del cliente', 'Erase customer details')}</Button>}
           {(reschedule && !change) && <Button look="quiet" className="text-bad!" onClick={() => setMode('cancel')}>{job.status === 'confirmed' ? tx('Cancelar visita', 'Cancel visit') : tx('Rechazar', 'Decline')}</Button>}
         </div>
 

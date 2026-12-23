@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { directions, showPhone, whatsapp } from '../domain/contact'
+import { isErased } from '../domain/privacy'
 import { range, shortDate } from '../domain/time'
 import type { Job } from '../domain/types'
 import { useLang } from '../lang'
@@ -14,7 +15,7 @@ export function useJobText() {
     const service = state.settings.services.find((s) => s.id === job.service)
     const slot = job.slots[0] ?? job.proposal?.slots[0]
     return {
-      title: job.name || (job.phone ? showPhone(job.phone) : tx('Horario bloqueado', 'Blocked time')),
+      title: job.name || (job.phone ? showPhone(job.phone) : isErased(job) ? tx('Cliente borrado', 'Erased customer') : tx('Horario bloqueado', 'Blocked time')),
       service: service ? pick(service.name) : job.status === 'blocked' ? job.note : tx('Visita rápida', 'Quick visit'),
       town: state.settings.towns.find((t) => t.id === job.town)?.name ?? '',
       when: slot ? `${shortDate(slot.date, lang)}, ${range(slot.start, slot.end)}` : '',
