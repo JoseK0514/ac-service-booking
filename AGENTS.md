@@ -47,6 +47,7 @@ Give this business an independent identity. Jose rejected the visual overlap wit
 Jose replaced the first hard-edged black look on 23 December 2026. The current look is calm and light: cool page, white cards, soft lines, normal-width Archivo.
 Black belongs to the brand bar, the footer and the owner's sign-in page only. The name goes next to the mark, which reads "JRO" alone.
 Blue marks what is chosen and what to press. A chosen thing always has the pale blue fill and blue border. Red marks a problem. Booked time in the owner's week is gray.
+The browser tab and home screen icon is a flat "JR" in public/. The full mark is too wide to read there.
 Icons come from src/ui/Icon.tsx, service drawings from src/ui/ServiceArt.tsx and dates from src/ui/DayTile.tsx. Draw a missing one in the same style. Do not add an icon library.
 The phone bar holds five places. Ajustes sits in the top bar on a phone.
 Take colors, sizes, corners and shadows from the tokens in src/styles.css. Use its card, tile, field and press utilities.
