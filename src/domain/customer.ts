@@ -89,7 +89,7 @@ export function customerView(state: State, code: string | null, now: number): St
       towns: settings.towns.filter((t) => t.on || t.id === own?.town),
       services: settings.services.filter((s) => s.on || s.id === own?.service),
       priceLog: [],
-      billing: invoices.length ? { ...settings.billing, days: null, firstNumber: 1 } : blankBilling(),
+      billing: invoices.length ? { ...settings.billing, taxRate: null, howToPay: '', days: null, firstNumber: 1 } : blankBilling(),
     },
     published: state.published.filter(soon),
     drafts: {},

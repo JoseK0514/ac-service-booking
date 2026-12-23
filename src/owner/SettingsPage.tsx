@@ -94,8 +94,7 @@ function ServiceSheet({ service, onClose }: { service: Service; onClose: () => v
   const badMinutes = (text: string, min: number) => !/^\d{1,3}$/.test(text) || Number(text) < min
   const amountError = wantsAmount(s.priceType) && badAmount(amount) ? tx('Escribe una cantidad mayor de cero. Si no cobras, escoge Gratis.', 'Enter an amount above zero. If you don’t charge, choose Free.') : ''
   const townError = (id: string) => (wantsAmount(s.priceType) && badAmount(towns[id] ?? '') ? tx('Escribe una cantidad mayor de cero.', 'Enter an amount above zero.') : '')
-  const ivuMissing = wantsAmount(s.priceType) && !s.ivu && !!(parseAmount(amount) || Object.values(towns).some(parseAmount))
-  const errors = [ivuMissing ? 'x' : '', s.name.es.trim() ? '' : 'x', amountError, ...state.settings.towns.map((t) => townError(t.id)), badMinutes(minutes.first, 15) ? 'x' : '', badMinutes(minutes.extra, 0) ? 'x' : '']
+  const errors = [s.name.es.trim() ? '' : 'x', amountError, ...state.settings.towns.map((t) => townError(t.id)), badMinutes(minutes.first, 15) ? 'x' : '', badMinutes(minutes.extra, 0) ? 'x' : '']
 
   const built: Service = {
     ...s,
@@ -144,7 +143,7 @@ function ServiceSheet({ service, onClose }: { service: Service; onClose: () => v
         {wantsAmount(s.priceType) && (
           <>
             <Field label={tx('Cantidad en dólares', 'Amount in dollars')} hint={tx('En blanco: el cliente ve que le confirmas el costo.', 'Blank: customers see that you confirm the cost.')} inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} error={amountError} />
-            <Choices legend="IVU" error={tried && ivuMissing ? tx('Escoge si el IVU está incluido.', 'Choose whether IVU is included.') : ''} items={[{ value: 'included' as const, label: tx('Incluido', 'Included') }, { value: 'added' as const, label: tx('Se añade', 'Added') }]} value={s.ivu} onChange={(ivu) => set({ ivu })} />
+            <Choices legend="IVU" items={[{ value: 'none' as const, label: tx('Sin IVU', 'No IVU') }, { value: 'added' as const, label: tx('Se añade', 'Added') }, { value: 'included' as const, label: tx('Incluido', 'Included') }]} value={s.ivu ?? 'none'} onChange={(ivu) => set({ ivu: ivu === 'none' ? null : ivu })} />
             <Check label={tx('Se acredita al trabajo', 'Credited to the job')} note={tx('Si el cliente te contrata', 'If the customer hires you')} checked={s.credited} onChange={(credited) => set({ credited })} />
             <details open={Object.keys(towns).length > 0}>
               <summary className="min-h-11 py-2 font-medium">{tx('Otro precio por pueblo', 'Different price by town')}</summary>

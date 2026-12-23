@@ -16,7 +16,7 @@ The owner signs in with a passkey or a one-time link (server/auth.ts). Check the
 Each owner change is a named action in src/domain/owner.ts, checked in server/input.ts. Test it in server/owner.check.ts.
 A customer change that the owner must hear about is an alert in src/domain/alerts.ts. Emails never carry contact details. Test in server/alerts.check.ts.
 New requests pass the limits in server/limits.ts. A new place that stores customer details must also be cleared in src/domain/privacy.ts and named in src/customer/Privacy.tsx.
-Invoice rules live in src/domain/invoices.ts, with tests in invoices.test.ts. An issued invoice never changes: the owner voids it and makes another. The customer never gets a draft. Reminders are drafts that the owner sends.
+Invoice rules live in src/domain/invoices.ts, with tests in invoices.test.ts. An issued invoice never changes: the owner voids it and makes another. The customer never gets a draft. Invoices and prices start without IVU; the owner types the percent and the payment method. Reminders are drafts that the owner sends.
 Photos open only through createPhotoApi in server/api.ts. Test it in server/photos.check.ts.
 The project has no production calendar, public address or outbound messages to customers.
 

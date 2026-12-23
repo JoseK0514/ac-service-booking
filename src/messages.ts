@@ -1,7 +1,7 @@
 import { balanceOf, invoiceTotal, type Debt } from './domain/invoices'
 import { dollars, hasPrice, priceLine } from './domain/pricing'
 import { addDays, clock, longDate, moment, range } from './domain/time'
-import type { Billing, Invoice, Job, Slot } from './domain/types'
+import type { Invoice, Job, Slot } from './domain/types'
 import { invoiceLink, visitLink } from './router'
 
 /** WhatsApp drafts in the customer's language. The owner reviews and sends each one himself. */
@@ -43,10 +43,10 @@ export function message(kind: MessageKind, job: Job, now: number, arrival?: numb
   return [hello(job), ...parts[kind]()].join(' ')
 }
 
-const howToPay = (billing: Billing, es: boolean) => (billing.howToPay ? [`${es ? 'Cómo pagar' : 'How to pay'}: ${billing.howToPay.trim().replace(/\s*\n+\s*/g, '; ').replace(/\.?$/, '.')}`] : [])
+const payLine = (text: string, es: boolean) => (text.trim() ? [`${es ? 'Método de pago' : 'Payment method'}: ${text.trim().replace(/\s*\n+\s*/g, '; ').replace(/\.?$/, '.')}`] : [])
 
 /** Sends the invoice, or the receipt once it is paid. */
-export function invoiceMessage(job: Job, i: Invoice, billing: Billing): string {
+export function invoiceMessage(job: Job, i: Invoice): string {
   const es = i.lang === 'es'
   const link = invoiceLink(job.code, i.id)
   const left = balanceOf(i)
@@ -55,13 +55,13 @@ export function invoiceMessage(job: Job, i: Invoice, billing: Billing): string {
     : [
         es ? `Su factura ${i.number} es de ${dollars(invoiceTotal(i))}${left < invoiceTotal(i) ? ` y faltan ${dollars(left)}` : ''}. ${i.days ? `Vence el ${longDate(i.due!, 'es')}.` : 'Se paga al recibirla.'}` : `Your invoice ${i.number} is for ${dollars(invoiceTotal(i))}${left < invoiceTotal(i) ? `, with ${dollars(left)} left` : ''}. ${i.days ? `It is due ${longDate(i.due!, 'en')}.` : 'It is due on receipt.'}`,
         es ? `Véala aquí: ${link}` : `See it here: ${link}`,
-        ...howToPay(billing, es),
+        ...payLine(i.payWith, es),
       ]
   return [hello({ name: job.name, lang: i.lang }), ...parts].join(' ')
 }
 
 /** One reminder for all the late invoices of a customer. The owner reads it and sends it himself. */
-export function reminderMessage(debt: Debt, code: (job: string) => string, billing: Billing, today: string): string {
+export function reminderMessage(debt: Debt, code: (job: string) => string, today: string): string {
   const es = debt.lang === 'es'
   const { invoices, tone, days } = debt
   const one = invoices.length === 1 ? invoices[0] : null
@@ -79,5 +79,5 @@ export function reminderMessage(debt: Debt, code: (job: string) => string, billi
     neutral: es ? '¿Qué día nos puede enviar el pago?' : 'What day can you send the payment?',
     firm: es ? `Necesitamos recibir el pago antes del ${deadline}.` : `We need to receive the payment before ${deadline}.`,
   }[tone]
-  return [hello(debt), fact, ...howToPay(billing, es), es ? `Véala${one ? '' : 's'} aquí: ${links}` : `See ${one ? 'it' : 'them'} here: ${links}`, ask].join(' ')
+  return [hello(debt), fact, ...payLine(invoices.at(-1)!.payWith, es), es ? `Véala${one ? '' : 's'} aquí: ${links}` : `See ${one ? 'it' : 'them'} here: ${links}`, ask].join(' ')
 }

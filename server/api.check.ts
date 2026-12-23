@@ -228,7 +228,7 @@ it('erases old customers when anyone opens the page, and their link closes', asy
 it('an invoice opens only with the private link of its own job', async () => {
   const code = await book()
   const other = await book(thu10.id, { details: { ...details, name: 'Luis Demo', phone: '787-555-0188' } })
-  const line = (what: string) => ({ lines: [{ what, qty: 1, price: 12.5, taxed: false }], ivu: 'none' as const, credit: 0, days: 0, note: '', lang: 'es' as const, taxRate: null, payments: [], createdAt: now })
+  const line = (what: string) => ({ lines: [{ what, qty: 1, price: 12.5, taxed: false }], ivu: 'none' as const, credit: 0, days: 0, payWith: '', note: '', lang: 'es' as const, taxRate: null, payments: [], createdAt: now })
   await update(pool, (s) => {
     const [ana, luis] = [code, other].map((c) => s.jobs.find((j) => j.code === c)!.id)
     const out = { status: 'issued' as const, issued: TUE, due: TUE }

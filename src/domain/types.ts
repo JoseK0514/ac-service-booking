@@ -122,12 +122,15 @@ export interface InvoiceLine {
 /** What the owner fills in. Issued invoices never change: the owner voids one and makes another. */
 export interface InvoiceBody {
   lines: InvoiceLine[]
-  /** Null until the owner answers. */
-  ivu: 'added' | 'included' | 'none' | null
+  /** Starts without tax. The owner adds it and types the percent. */
+  ivu: 'added' | 'included' | 'none'
+  taxRate: number | null
   /** A visit fee or a deposit already paid. */
   credit: number
   /** Days to pay, counted from the day it goes out. */
   days: number
+  /** The payment method in the owner's words, as it prints. */
+  payWith: string
   note: string
 }
 export type PayMethod = 'cash' | 'ath' | 'check' | 'card' | 'transfer' | 'other'
@@ -144,9 +147,8 @@ export interface Invoice extends InvoiceBody {
   number: number | null
   status: 'draft' | 'issued' | 'void'
   lang: Lang
-  /** Copied when it goes out, like the tax rate. */
+  /** Copied when it goes out. */
   to: { name: string; address: string }
-  taxRate: number | null
   issued: string | null
   due: string | null
   payments: Payment[]
@@ -160,6 +162,7 @@ export interface Billing {
   merchant: string
   days: number | null
   firstNumber: number
+  /** Starts the payment line of each new invoice. */
   howToPay: string
   address: string
 }

@@ -154,7 +154,7 @@ function service(value: unknown): Service {
     urgent: flag(s.urgent),
   }
   const priced = result.amount !== null || Object.keys(result.townAmounts).length > 0
-  if (!result.name.es || (priced && (!result.ivu || !['fixed', 'from', 'perUnit'].includes(priceType!)))) throw new BadInput('service')
+  if (!result.name.es || (priced && !['fixed', 'from', 'perUnit'].includes(priceType!))) throw new BadInput('service')
   return result
 }
 
@@ -191,6 +191,12 @@ function jobFields(value: unknown): JobFields {
 /** Zero is fine on a line or as a credit. */
 const orZero = (value: unknown) => (value === 0 ? 0 : amount(value))
 
+function percent(value: unknown): number | null {
+  if (value === null) return null
+  if (typeof value !== 'number' || !(value > 0 && value < 100) || Math.abs(value * 1000 - Math.round(value * 1000)) > 1e-6) throw new BadInput('rate')
+  return value
+}
+
 function invoiceBody(value: unknown): InvoiceBody {
   const b = fields(value)
   return {
@@ -200,17 +206,18 @@ function invoiceBody(value: unknown): InvoiceBody {
       if (qty > 9999) throw new BadInput('quantity')
       return { what: text(l.what, 200), qty, price: l.price === null ? null : orZero(l.price), taxed: flag(l.taxed) }
     }),
-    ivu: oneOf<InvoiceBody['ivu']>(b.ivu, ['added', 'included', 'none', null]),
+    ivu: oneOf<InvoiceBody['ivu']>(b.ivu, ['added', 'included', 'none']),
+    taxRate: percent(b.taxRate),
     credit: orZero(b.credit),
     days: whole(b.days, 0, 90),
+    payWith: text(b.payWith, 200),
     note: text(b.note, 500),
   }
 }
 
 function billing(value: unknown): Billing {
   const b = fields(value)
-  if (b.taxRate !== null && (typeof b.taxRate !== 'number' || !(b.taxRate > 0 && b.taxRate < 100) || Math.abs(b.taxRate * 1000 - Math.round(b.taxRate * 1000)) > 1e-6)) throw new BadInput('rate')
-  return { taxRate: b.taxRate, merchant: text(b.merchant, 40), days: b.days === null ? null : whole(b.days, 0, 90), firstNumber: whole(b.firstNumber, 1, 9_999_999), howToPay: text(b.howToPay, 400), address: text(b.address, 200) }
+  return { taxRate: percent(b.taxRate), merchant: text(b.merchant, 40), days: b.days === null ? null : whole(b.days, 0, 90), firstNumber: whole(b.firstNumber, 1, 9_999_999), howToPay: text(b.howToPay, 200), address: text(b.address, 200) }
 }
 
 function readInvoiceAction(v: Fields): InvoiceAction | null {

@@ -13,7 +13,7 @@ import type { InvoiceBody, Job, Price, State } from './types.ts'
 const TODAY = '2027-02-02'
 const now = at(TODAY, 600)
 const job = (id: string, f: Partial<Job> = {}): Job => blankJob(now, { id, name: `${id} Demo`, phone: '+17875550177', address: 'Calle Prueba 5', town: 'caguas', service: 'repair', status: 'completed', ...f })
-const body = (f: Partial<InvoiceBody> = {}): InvoiceBody => ({ lines: [{ what: 'Trabajo', qty: 1, price: 100, taxed: true }], ivu: 'none', credit: 0, days: 15, note: '', ...f })
+const body = (f: Partial<InvoiceBody> = {}): InvoiceBody => ({ lines: [{ what: 'Trabajo', qty: 1, price: 100, taxed: true }], ivu: 'none', taxRate: 10, credit: 0, days: 15, payWith: '', note: '', ...f })
 const base = (jobs = [job('ana')]): State => ({ offset: 0, settings: { ...defaultSettings(), billing: { taxRate: 10, merchant: 'M-1', days: 15, firstNumber: 40, howToPay: 'ATH Demo', address: '' } }, published: [], drafts: {}, closed: [], jobs, invoices: [] })
 const must = (s: State, a: InvoiceAction, t = now): State => { const r = invoiceAct(s, a, t); if (!r.ok) throw new Error(r.problem); return r.state }
 const problem = (s: State, a: InvoiceAction, t = now) => { const r = invoiceAct(s, a, t); return r.ok ? null : r.problem }
@@ -24,13 +24,13 @@ const pay = (id: string, p: string, amount: number, on = TODAY): InvoiceAction =
 describe('sums', () => {
   const lines = [{ what: 'a', qty: 3, price: 19.99, taxed: true }, { what: 'b', qty: 1.5, price: 10.01, taxed: false }]
   it('adds the tax only to taxed lines, in whole cents', () => {
-    expect(totals(body({ lines, ivu: 'added' }), 10)).toEqual({ subtotal: 74.99, tax: 6, gross: 80.99, total: 80.99 })
+    expect(totals(body({ lines, ivu: 'added' }))).toEqual({ subtotal: 74.99, tax: 6, gross: 80.99, total: 80.99 })
   })
   it('shows the tax inside a price that includes it', () => {
-    expect(totals(body({ lines: [{ what: 'a', qty: 1, price: 110, taxed: true }], ivu: 'included' }), 10)).toEqual({ subtotal: 110, tax: 10, gross: 110, total: 110 })
+    expect(totals(body({ lines: [{ what: 'a', qty: 1, price: 110, taxed: true }], ivu: 'included' }))).toEqual({ subtotal: 110, tax: 10, gross: 110, total: 110 })
   })
   it('takes the credit off after the tax', () => {
-    expect(totals(body({ ivu: 'added', credit: 25.5 }), 10).total).toBe(84.5)
+    expect(totals(body({ ivu: 'added', credit: 25.5 })).total).toBe(84.5)
   })
 })
 
@@ -41,7 +41,10 @@ describe('starting from a job', () => {
     expect(start(price({}))).toMatchObject({ what: 'Reparar un aire', qty: 1, price: 80 })
     expect(start(price({ type: 'perUnit' }))).toMatchObject({ qty: 2, price: 80 })
     for (const p of [price({ type: 'from' }), price({ type: 'quote', amount: null }), price({ amount: null }), null]) expect(start(p).price).toBeNull()
-    expect(startInvoice(base(), job('ana')).ivu).toBeNull()
+  })
+  it('starts without tax, with the owner’s percent and payment text ready to change', () => {
+    expect(startInvoice(base(), job('ana'))).toMatchObject({ ivu: 'none', taxRate: 10, payWith: 'ATH Demo' })
+    expect(startInvoice(base(), job('ana', { price: price({}) })).ivu).toBe('added')
   })
   it('credits what the customer paid for the visit', () => {
     const ana = job('ana', { price: price({ credited: true }) })
@@ -51,15 +54,14 @@ describe('starting from a job', () => {
 })
 
 describe('issuing', () => {
-  it('needs every price, an answer about the tax and the total the owner saw', () => {
+  it('needs every price, a percent when there is tax and the total the owner saw', () => {
     const start = (b: Partial<InvoiceBody>) => problem(draft(base(), 'a', body(b)), { action: 'issueInvoice', invoice: 'a', total: 100 })
     expect(start({ lines: [] })).toBe('missing')
     expect(start({ lines: [{ what: 'x', qty: 1, price: null, taxed: true }] })).toBe('missing')
-    expect(start({ ivu: null })).toBe('missing')
     expect(start({ credit: 200 })).toBe('missing')
     expect(start({ ivu: 'added' })).toBe('price-changed')
-    const noRate = base(); noRate.settings.billing.taxRate = null
-    expect(problem(draft(noRate, 'a', body({ ivu: 'added' })), { action: 'issueInvoice', invoice: 'a', total: 100 })).toBe('missing')
+    expect(start({ ivu: 'added', taxRate: null })).toBe('missing')
+    expect(start({ taxRate: null })).toBeNull()
   })
   it('numbers in order from the owner’s first number and never reuses one', () => {
     let s = issue(issue(base(), 'a', 100), 'b', 100)
@@ -136,11 +138,12 @@ it('lists finished work to bill, without open estimates or free visits', () => {
 
 describe('privacy', () => {
   it('a customer sees only their own issued invoices', () => {
-    const s = must(draft(issue(issue(base([job('ana'), job('luis')]), 'a', 100), 'l', 100, body({ note: 'Nota de Luis' }), 'luis'), 'secret'), { action: 'reminded', invoices: ['a'] })
+    const s = must(draft(issue(issue(base([job('ana'), job('luis')]), 'a', 100, body({ payWith: 'Cheque Demo' })), 'l', 100, body({ note: 'Nota de Luis' }), 'luis'), 'secret'), { action: 'reminded', invoices: ['a'] })
     const code = (id: string) => s.jobs.find((j) => j.id === id)!.code
     const view = customerView(s, code('ana'), now)
     expect(view.invoices.map((i) => [i.id, i.reminded])).toEqual([['a', null]])
-    expect(view.settings.billing).toMatchObject({ howToPay: 'ATH Demo', firstNumber: 1 })
+    expect(view.invoices[0].payWith).toBe('Cheque Demo')
+    expect(view.settings.billing).toMatchObject({ howToPay: '', taxRate: null, firstNumber: 1 })
     expect(JSON.stringify(view)).not.toContain('luis')
     for (const other of [customerView(s, null, now), customerView(base(), base().jobs[0].code, now)]) {
       expect(other.invoices).toEqual([])

@@ -76,7 +76,7 @@ function Who({ onPick, onClose }: { onPick: (job: Job, customer: NewCustomer | n
 
 function Issued({ invoice: i, job, onClose }: { invoice: Invoice; job?: Job; onClose: () => void }) {
   const { tx, lang, pick } = useLang()
-  const { state, save } = useOwnerStore()
+  const { save } = useOwnerStore()
   const [mode, setMode] = useState<'view' | 'pay' | 'void'>('view')
   const [opened, setOpened] = useState('')
   const text = useInvoiceText()(i)
@@ -95,7 +95,7 @@ function Issued({ invoice: i, job, onClose }: { invoice: Invoice; job?: Job; onC
   const told = job?.sent.includes(kind)
   const send = phone && job && i.status === 'issued' && (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-      <LinkButton look={told || opened === kind ? 'secondary' : 'primary'} icon="whatsapp" href={whatsapp(phone, invoiceMessage(job, i, state.settings.billing))} onClick={() => setOpened(kind)}>{left > 0 ? tx('Enviar factura', 'Send invoice') : tx('Enviar recibo', 'Send receipt')}</LinkButton>
+      <LinkButton look={told || opened === kind ? 'secondary' : 'primary'} icon="whatsapp" href={whatsapp(phone, invoiceMessage(job, i))} onClick={() => setOpened(kind)}>{left > 0 ? tx('Enviar factura', 'Send invoice') : tx('Enviar recibo', 'Send receipt')}</LinkButton>
       {told ? <Status>{tx('Enviada', 'Sent')}</Status> : opened === kind && <Button onClick={() => save({ action: 'sent', id: job.id, message: kind })}>{tx('Ya lo envié', 'I sent it')}</Button>}
     </div>
   )

@@ -17,17 +17,17 @@ export const blankBilling = (): Billing => ({ taxRate: null, merchant: '', days:
 export interface Totals { subtotal: number; tax: number; gross: number; total: number }
 
 /** Adds everything up in cents. A visit fee or a deposit comes off after the tax. */
-export function totals(body: InvoiceBody, taxRate: number | null): Totals {
+export function totals(body: InvoiceBody): Totals {
   const sum = (lines: InvoiceBody['lines']) => lines.reduce((n, l) => n + lineCents(l), 0)
   const subtotal = sum(body.lines)
   const taxable = sum(body.lines.filter((l) => l.taxed))
-  const rate = (taxRate ?? 0) / 100
+  const rate = (body.taxRate ?? 0) / 100
   const tax = body.ivu === 'added' ? Math.round(taxable * rate) : body.ivu === 'included' ? Math.round(taxable - taxable / (1 + rate)) : 0
   const gross = subtotal + (body.ivu === 'added' ? tax : 0)
   return { subtotal: subtotal / 100, tax: tax / 100, gross: gross / 100, total: (gross - cents(body.credit)) / 100 }
 }
 
-export const invoiceTotal = (i: Invoice) => totals(i, i.taxRate).total
+export const invoiceTotal = (i: Invoice) => totals(i).total
 export const paidOf = (i: Invoice) => i.payments.reduce((n, p) => n + cents(p.amount), 0) / 100
 export const balanceOf = (i: Invoice) => (cents(invoiceTotal(i)) - cents(paidOf(i))) / 100
 
@@ -53,20 +53,21 @@ export function startInvoice(state: State, job: Job): InvoiceBody {
   const credit = p?.credited ? state.invoices.filter((i) => i.job === job.id && i.status === 'issued').reduce((n, i) => n + cents(paidOf(i)), 0) / 100 : 0
   return {
     lines: [{ what: service?.name[job.lang] ?? '', qty: known && p.type === 'perUnit' ? p.units : 1, price: known ? p.amount : null, taxed: true }],
-    ivu: p?.ivu ?? null,
+    ivu: p?.ivu ?? 'none',
+    taxRate: state.settings.billing.taxRate,
     credit,
     days: state.settings.billing.days ?? 0,
+    payWith: state.settings.billing.howToPay,
     note: '',
   }
 }
 
 /** The first thing missing before the invoice can go out. */
-export function missing(body: InvoiceBody, taxRate: number | null): 'lines' | 'price' | 'ivu' | 'rate' | 'credit' | null {
+export function missing(body: InvoiceBody): 'lines' | 'price' | 'rate' | 'credit' | null {
   if (!body.lines.length || body.lines.some((l) => !l.what)) return 'lines'
   if (body.lines.some((l) => l.price === null)) return 'price'
-  if (!body.ivu) return 'ivu'
-  if (body.ivu !== 'none' && taxRate === null) return 'rate'
-  return totals(body, taxRate).total < 0 ? 'credit' : null
+  if (body.ivu !== 'none' && body.taxRate === null) return 'rate'
+  return totals(body).total < 0 ? 'credit' : null
 }
 
 export type InvoiceAction =
@@ -110,7 +111,7 @@ export function invoiceAct(state: State, a: InvoiceAction, now: number): Answer 
       jobs = [...jobs, job]
     }
     if (!job || job.status === 'blocked' || (!job.name && !job.phone)) return no('not-allowed')
-    const invoice: Invoice = { ...a.body, id: a.invoice, job: job.id, number: null, status: 'draft', lang: job.lang, to: { name: '', address: '' }, taxRate: null, issued: null, due: null, payments: [], reminded: null, createdAt: now }
+    const invoice: Invoice = { ...a.body, id: a.invoice, job: job.id, number: null, status: 'draft', lang: job.lang, to: { name: '', address: '' }, issued: null, due: null, payments: [], reminded: null, createdAt: now }
     return { ok: true, state: { ...state, jobs, invoices: [...state.invoices, invoice] } }
   }
 
@@ -124,14 +125,13 @@ export function invoiceAct(state: State, a: InvoiceAction, now: number): Answer 
       const job = state.jobs.find((j) => j.id === old.job)
       const { billing } = state.settings
       if (old.status !== 'draft' || !job) return no('not-allowed')
-      if (!job.name || missing(old, billing.taxRate)) return no('missing')
-      const taxRate = old.ivu === 'none' ? null : billing.taxRate
+      if (!job.name || missing(old)) return no('missing')
       // Another device may have changed a line or the tax since the owner looked.
-      if (cents(totals(old, taxRate).total) !== cents(a.total)) return no('price-changed')
+      if (cents(totals(old).total) !== cents(a.total)) return no('price-changed')
       const number = Math.max(billing.firstNumber, ...state.invoices.map((i) => (i.number ?? 0) + 1))
       const town = state.settings.towns.find((t) => t.id === job.town)?.name
       return swap(
-        { ...old, status: 'issued', number, taxRate, lang: job.lang, to: { name: job.name, address: [job.address, job.area, job.address && town].filter(Boolean).join(', ') }, issued: today, due: addDays(today, old.days) },
+        { ...old, status: 'issued', number, taxRate: old.ivu === 'none' ? null : old.taxRate, lang: job.lang, to: { name: job.name, address: [job.address, job.area, job.address && town].filter(Boolean).join(', ') }, issued: today, due: addDays(today, old.days) },
         { es: `Emitiste la factura ${number}.`, en: `You issued invoice ${number}.` },
       )
     }

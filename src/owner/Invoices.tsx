@@ -8,7 +8,6 @@ import { useLang } from '../lang'
 import { reminderMessage } from '../messages'
 import { useOwnerStore } from '../store'
 import { Button, Choices, LinkButton, Status } from '../ui/controls'
-import { BillingSheet } from './BillingSheet'
 import { InvoiceSheet } from './InvoiceSheet'
 import { useInvoiceText } from './InvoiceText'
 import { JobMark, useJobText } from './JobRow'
@@ -19,7 +18,6 @@ export function Invoices() {
   const { tx } = useLang()
   const { state, now, save } = useOwnerStore()
   const [open, setOpen] = useState<Open | null>(null)
-  const [billing, setBilling] = useState(false)
   const [show, setShow] = useState<'open' | 'paid' | 'all'>('open')
   const text = useInvoiceText()
   const jobText = useJobText()
@@ -27,7 +25,6 @@ export function Invoices() {
   const due = owed(state, today)
   const late = debts(state, today)
   const pending = toBill(state)
-  const { howToPay } = state.settings.billing
   const list = state.invoices
     .filter((i) => { const s = text(i).state; return show === 'all' || (show === 'paid' ? s === 'paid' : s !== 'paid' && s !== 'void') })
     .sort((a, b) => (b.number ?? Infinity) - (a.number ?? Infinity) || b.createdAt - a.createdAt)
@@ -43,7 +40,6 @@ export function Invoices() {
           </div>
           <Button icon="plus" onClick={() => setOpen({})}>{tx('Nueva factura', 'New invoice')}</Button>
         </div>
-        {!howToPay && <p className="-mt-4 flex flex-wrap items-center gap-x-3">{tx('Escribe cómo te pagan para que salga en cada factura.', 'Write how customers pay you so it goes on every invoice.')} <Button look="quiet" onClick={() => setBilling(true)}>{tx('Escribirlo', 'Write it')}</Button></p>}
 
         {late.length > 0 && (
           <section>
@@ -79,7 +75,6 @@ export function Invoices() {
         )}
       </div>
       {open && <InvoiceSheet {...open} onClose={() => setOpen(null)} />}
-      {billing && <BillingSheet onClose={() => setBilling(false)} />}
     </>
   )
 }
@@ -103,7 +98,7 @@ function Late({ debt: d, today, onOpen }: { debt: Debt; today: string; onOpen: (
   const [opened, setOpened] = useState(false)
   const text = useInvoiceText()
   const ago = (day: string) => { const n = daysBetween(day, today); return n === 0 ? tx('hoy', 'today') : n === 1 ? tx('ayer', 'yesterday') : tx(`hace ${n} días`, `${n} days ago`) }
-  const words = reminderMessage(d, (job) => state.jobs.find((j) => j.id === job)?.code ?? '', state.settings.billing, today)
+  const words = reminderMessage(d, (job) => state.jobs.find((j) => j.id === job)?.code ?? '', today)
   const reminded = d.reminded ? dateOf(d.reminded) : null
   const tone = { gentle: tx('Suave, porque casi siempre paga a tiempo', 'Gentle, because they usually pay on time'), neutral: tx('Neutral', 'Neutral'), firm: tx('Firme, porque casi siempre paga tarde', 'Firm, because they usually pay late') }[d.tone]
   return (

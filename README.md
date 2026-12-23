@@ -119,11 +119,13 @@ Prices are not in the code. The owner enters them in **Ajustes**, and every scre
 ## Invoices
 
 - The owner makes an invoice from a finished job, from a confirmed one, or for a new customer. A draft has no number and the customer cannot see it.
-- Issuing gives it the next number and copies the customer's name, address and tax rate. After that it cannot change. A mistake is voided, and the number stays used.
+- Issuing gives it the next number and copies the customer's name and address. After that it cannot change. A mistake is voided, and the number stays used.
 - The customer opens it from the private link of the visit, `#factura-<visit>-<invoice>`, and can print it or save it as a PDF.
 - The owner records each payment by hand. The site takes no payments.
 - **Facturas** groups late invoices by customer and writes one WhatsApp reminder for each. Its tone depends on how that customer paid before. It holds the reminder back when the customer paid something in the last 14 days. The owner reads it and sends it.
-- The tax rate, merchant number, time to pay, payment instructions and first number are in **Ajustes** and start empty. An accountant should confirm the rate, what is taxed, what an invoice must show and how long to keep the customer's name on it.
+- An invoice starts without IVU, because the owner works it out separately. They can add it and type the percent on the invoice. Service prices work the same way.
+- The payment method is a line the owner types on each invoice.
+- **Ajustes** can hold a percent and a payment method that new invoices start with. It also holds the merchant number, the time to pay and the first number. An accountant should confirm what an invoice must show and how long to keep the customer's name on it.
 - The rules are in `src/domain/invoices.ts` and the messages in `src/messages.ts`.
 
 ## Database

@@ -292,7 +292,7 @@ it('refuses anything unexpected and saves nothing', async () => {
   const bad: unknown[] = [
     null, {}, { action: 'submit' }, { action: 'confirm', id: '' }, { action: 'finish', id: 'a', outcome: 'confirmed' }, { action: 'quote', id: 'a', quote: 'x' },
     { action: 'copy', week: WED }, { action: 'copy', week: '2027-02-31' }, { ...day, date: NEXT }, { ...day, slots: [thu10] }, { ...day, slots: [{ ...wed10, end: 600 }] }, { ...day, slots: [wed10, wed10] }, { ...day, slots: [wed10, { ...wed10, id: 'otro' }] },
-    { action: 'service', lang: 'es', service: { ...service, priceType: 'fixed', amount: 0, ivu: 'added' } }, { action: 'service', lang: 'es', service: { ...service, priceType: 'fixed', amount: 5 } }, { action: 'service', lang: 'es', service: { ...service, priceType: 'free', amount: 5, ivu: 'added' } }, { action: 'service', lang: 'es', service: { ...service, minutes: 1 } }, { action: 'service', lang: 'es', service: { ...service, name: { es: ' ', en: '' } } },
+    { action: 'service', lang: 'es', service: { ...service, priceType: 'fixed', amount: 0, ivu: 'added' } }, { action: 'service', lang: 'es', service: { ...service, priceType: 'fixed', amount: 5, ivu: 'none' } }, { action: 'service', lang: 'es', service: { ...service, priceType: 'free', amount: 5, ivu: 'added' } }, { action: 'service', lang: 'es', service: { ...service, minutes: 1 } }, { action: 'service', lang: 'es', service: { ...service, name: { es: ' ', en: '' } } },
     { action: 'business', business: { ...before.settings, phone: '123' } }, { action: 'outage', ids: 'all' }, { action: 'add', key: 'x', kind: 'visit', opening: wed10.id, name: 'a', phone: '' },
   ]
   for (const body of bad) expect([body, (await raw(cookie, body)).status]).toEqual([body, 400])
@@ -357,7 +357,7 @@ it('choosing how long to keep details erases the older ones at once', async () =
 })
 
 // Amounts below are made up to test the sums.
-const work = { lines: [{ what: 'Trabajo', qty: 2, price: 50.25, taxed: true }], ivu: 'added', credit: 0, days: 15, note: '' }
+const work = { lines: [{ what: 'Trabajo', qty: 2, price: 50.25, taxed: true }], ivu: 'added', taxRate: 10, credit: 0, days: 15, payWith: 'Demo', note: '' }
 const billing = { taxRate: 10, merchant: 'M-1', days: 15, firstNumber: 5, howToPay: 'Demo', address: '' }
 
 it('bills a finished job, records payments and keeps every number', async () => {
@@ -407,7 +407,7 @@ it('refuses broken invoice data', async () => {
   const payment = { id: newCode(), on: TUE, amount: 5, method: 'cash' }
   const bad = [
     ...[{ qty: 0 }, { qty: -1 }, { price: -5 }, { price: 1.005 }, { price: '5' }, { what: 'x'.repeat(201) }, { taxed: 1 }].map((l) => ({ action: 'saveInvoice', invoice, job: 'ana', customer: null, body: { ...work, lines: [{ ...line, ...l }] } })),
-    ...[{ ivu: 'maybe' }, { credit: -1 }, { days: 1.5 }, { days: 400 }, { lines: Array(31).fill(line) }].map((b) => ({ action: 'saveInvoice', invoice, job: 'ana', customer: null, body: { ...work, ...b } })),
+    ...[{ ivu: 'maybe' }, { ivu: null }, { taxRate: 0 }, { taxRate: '10' }, { payWith: 'x'.repeat(201) }, { credit: -1 }, { days: 1.5 }, { days: 400 }, { lines: Array(31).fill(line) }].map((b) => ({ action: 'saveInvoice', invoice, job: 'ana', customer: null, body: { ...work, ...b } })),
     ...[{ taxRate: 0 }, { taxRate: 100 }, { taxRate: '10' }, { firstNumber: 0 }, { days: -1 }].map((b) => ({ action: 'billing', billing: { ...billing, ...b } })),
     ...[{ amount: 0 }, { amount: 1.001 }, { on: '2027-02-30' }, { method: 'gold' }, { id: 'x' }].map((p) => ({ action: 'pay', invoice, payment: { ...payment, ...p } })),
     { action: 'issueInvoice', invoice, total: NaN }, { action: 'voidInvoice', invoice: 'short' }, { action: 'reminded', invoices: 'all' },

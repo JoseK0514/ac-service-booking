@@ -7,7 +7,7 @@ import { useOwnerStore } from '../store'
 import { Button, Check, Choices, Field, Sheet } from '../ui/controls'
 import { InvoicePaper } from '../ui/InvoicePaper'
 import { dueChoices } from '../ui/labels'
-import { BillingSheet, useNextNumber } from './BillingSheet'
+import { parsePercent, useNextNumber } from './BillingSheet'
 
 type Line = { what: string; qty: string; price: string; taxed: boolean }
 const typed = (n: number | null) => (n === null ? '' : String(n))
@@ -18,26 +18,26 @@ export interface NewCustomer { name: string; phone: string; address: string }
 export function InvoiceEditor({ id, job, draft, customer, onClose }: { id: string; job: Job; draft?: Invoice; customer: NewCustomer | null; onClose: () => void }) {
   const { tx, lang, pick } = useLang()
   const { state, save } = useOwnerStore()
-  const { billing, services } = state.settings
+  const { services } = state.settings
   const [first] = useState<InvoiceBody>(() => draft ?? startInvoice(state, job))
   const [lines, setLines] = useState<Line[]>(first.lines.map((l) => ({ ...l, qty: String(l.qty), price: typed(l.price) })))
-  const [f, setF] = useState({ ivu: first.ivu, credit: first.credit ? String(first.credit) : '', days: first.days, note: first.note })
-  const [mode, setMode] = useState<'edit' | 'read' | 'billing' | 'discard'>('edit')
+  const [f, setF] = useState({ ivu: first.ivu, rate: typed(first.taxRate), credit: first.credit ? String(first.credit) : '', days: first.days, payWith: first.payWith, note: first.note })
+  const [mode, setMode] = useState<'edit' | 'read' | 'discard'>('edit')
   const [tried, setTried] = useState(false)
   const next = useNextNumber()
 
   const qtyOf = (l: Line) => { const n = parseAmount(l.qty); return n && n <= 9999 ? n : undefined }
   const credit = parseAmount(f.credit)
-  const body: InvoiceBody = { ...f, credit: credit ?? 0, lines: lines.map((l) => ({ what: l.what.trim(), qty: qtyOf(l) ?? 1, price: parseAmount(l.price) ?? null, taxed: l.taxed })) }
-  const rate = f.ivu === 'none' ? null : billing.taxRate
-  const total = totals(body, rate).total
-  const broken = credit === undefined || lines.some((l) => !qtyOf(l) || parseAmount(l.price) === undefined)
-  const gap = missing(body, billing.taxRate)
+  const rate = parsePercent(f.rate)
+  const body: InvoiceBody = { ivu: f.ivu, taxRate: rate ?? null, credit: credit ?? 0, days: f.days, payWith: f.payWith, note: f.note, lines: lines.map((l) => ({ what: l.what.trim(), qty: qtyOf(l) ?? 1, price: parseAmount(l.price) ?? null, taxed: l.taxed })) }
+  const total = totals(body).total
+  const badRate = f.ivu !== 'none' && !rate
+  const broken = credit === undefined || (f.ivu !== 'none' && rate === undefined) || lines.some((l) => !qtyOf(l) || parseAmount(l.price) === undefined)
+  const gap = missing(body)
   const set = (n: number, change: Partial<Line>) => setLines(lines.map((l, i) => (i === n ? { ...l, ...change } : l)))
   const store = () => save({ action: 'saveInvoice', invoice: id, job: job.id, customer, body })
   const seen = job.price && hasPrice(job.price) && first.lines[0]?.price === null ? priceText(job.price, lang).main : ''
 
-  if (mode === 'billing') return <BillingSheet onClose={() => setMode('edit')} />
   if (mode === 'discard')
     return (
       <Sheet title={tx('¿Borrar este borrador?', 'Delete this draft?')} onClose={() => setMode('edit')} footer={<><Button look="secondary" onClick={() => setMode('edit')}>{tx('No, seguir', 'No, keep it')}</Button><Button look="danger" onClick={async () => { if (await save({ action: 'discardInvoice', invoice: id }, tx('Borrador borrado.', 'Draft deleted.'))) onClose() }}>{tx('Borrar borrador', 'Delete draft')}</Button></>}>
@@ -48,7 +48,7 @@ export function InvoiceEditor({ id, job, draft, customer, onClose }: { id: strin
     return (
       <Sheet title={tx('Así la recibe el cliente', 'What the customer gets')} onClose={() => setMode('edit')} footer={<><Button look="secondary" onClick={() => setMode('edit')}>{tx('Volver', 'Go back')}</Button><Button onClick={() => save({ action: 'issueInvoice', invoice: id, total })}>{tx(`Emitir factura ${next}`, `Issue invoice ${next}`)}</Button></>}>
         <p className="mb-4">{tx('Después de emitirla no se puede cambiar. Si tiene un error, la anulas y haces otra.', 'Once issued it can’t change. If something is wrong, you void it and make another.')}</p>
-        <InvoicePaper level={3} settings={state.settings} invoice={{ ...body, id, job: job.id, number: next, status: 'draft', lang: job.lang, to: { name: job.name, address: [job.address, job.area, job.address && state.settings.towns.find((t) => t.id === job.town)?.name].filter(Boolean).join(', ') }, taxRate: rate, issued: null, due: null, payments: [], reminded: null, createdAt: 0 }} />
+        <InvoicePaper level={3} settings={state.settings} invoice={{ ...body, id, job: job.id, number: next, status: 'draft', lang: job.lang, to: { name: job.name, address: [job.address, job.area, job.address && state.settings.towns.find((t) => t.id === job.town)?.name].filter(Boolean).join(', ') }, issued: null, due: null, payments: [], reminded: null, createdAt: 0 }} />
       </Sheet>
     )
 
@@ -82,21 +82,20 @@ export function InvoiceEditor({ id, job, draft, customer, onClose }: { id: strin
                     {lines.length > 1 && <Button look="remove" onClick={() => setLines(lines.filter((_, i) => i !== n))}>{tx('Quitar', 'Remove')}<span className="sr-only"> {l.what || n + 1}</span></Button>}
                   </div>
                 )}
-                {lines.length > 1 && f.ivu && f.ivu !== 'none' && <Check label={tx('Lleva IVU', 'IVU tax applies')} checked={l.taxed} onChange={(taxed) => set(n, { taxed })} />}
+                {lines.length > 1 && f.ivu !== 'none' && <Check label={tx('Lleva IVU', 'IVU tax applies')} checked={l.taxed} onChange={(taxed) => set(n, { taxed })} />}
               </li>
             )
           })}
         </ol>
         {lines.length < 30 && <Button look="secondary" icon="plus" className="-mt-3" onClick={() => setLines([...lines, blank])}>{tx('Añadir trabajo o pieza', 'Add work or a part')}</Button>}
 
-        <div>
-          <Choices legend="IVU" items={[{ value: 'added' as const, label: tx('Se añade', 'Added') }, { value: 'included' as const, label: tx('Incluido', 'Included') }, { value: 'none' as const, label: tx('Sin IVU', 'No IVU') }]} value={f.ivu} onChange={(ivu) => setF({ ...f, ivu })} error={tried && !f.ivu ? tx('Escoge una.', 'Choose one.') : ''} />
-          {f.ivu && f.ivu !== 'none' && (billing.taxRate
-            ? <p className="mt-2 text-label text-soft">{tx(`A ${billing.taxRate}%`, `At ${billing.taxRate}%`)}</p>
-            : <p className={`mt-2 flex flex-wrap items-center gap-x-3 ${tried ? 'font-medium text-bad' : ''}`}>{tx('Falta tu por ciento de IVU.', 'Your IVU percent is missing.')} <Button look="quiet" onClick={() => setMode('billing')}>{tx('Ponerlo ahora', 'Add it now')}</Button></p>)}
+        <div className="space-y-4">
+          <Choices legend="IVU" items={[{ value: 'none' as const, label: tx('Sin IVU', 'No IVU') }, { value: 'added' as const, label: tx('Se añade', 'Added') }, { value: 'included' as const, label: tx('Incluido', 'Included') }]} value={f.ivu} onChange={(ivu) => setF({ ...f, ivu })} />
+          {f.ivu !== 'none' && <Field label={tx('Por ciento de IVU', 'IVU tax percent')} hint={state.settings.billing.taxRate ? undefined : tx('Si lo guardas en Ajustes, no tienes que escribirlo cada vez.', 'Save it in Settings and you won’t type it each time.')} inputMode="decimal" value={f.rate} onChange={(e) => setF({ ...f, rate: e.target.value })} error={tried && badRate ? tx('Escribe solo el número del por ciento.', 'Enter only the percent number.') : ''} />}
         </div>
         <Choices legend={tx('Tiempo para pagar', 'Time to pay')} className="grid grid-cols-2 sm:grid-cols-4" items={dueChoices.map((d) => ({ value: d.days, label: pick(d.text) }))} value={f.days} onChange={(days) => setF({ ...f, days })} />
         <Field optional label={tx('Ya pagado o acreditado', 'Already paid or credited')} hint={tx('Un depósito o el cargo de la visita. Se resta del total.', 'A deposit or the visit fee. It comes off the total.')} inputMode="decimal" value={f.credit} onChange={(e) => setF({ ...f, credit: e.target.value })} error={tried && (credit === undefined || gap === 'credit') ? (credit === undefined ? tx('Escribe solo el número.', 'Enter only the number.') : tx('Es más que el total.', 'It is more than the total.')) : ''} />
+        <Field optional label={tx('Método de pago', 'Payment method')} hint={tx('Sale en la factura como lo escribas.', 'It goes on the invoice as you type it.')} maxLength={200} value={f.payWith} onChange={(e) => setF({ ...f, payWith: e.target.value })} />
         <Field optional multiline label={tx('Nota para el cliente', 'Note for the customer')} hint={tx('Por ejemplo, la garantía o el modelo de la unidad.', 'For example, the warranty or the unit’s model.')} maxLength={500} value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} />
         {draft && <Button look="remove" onClick={() => setMode('discard')}>{tx('Borrar borrador', 'Delete draft')}</Button>}
       </div>
