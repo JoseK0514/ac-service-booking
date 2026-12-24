@@ -37,6 +37,7 @@ export const defaultSettings = (): Settings => ({
   weeksAhead: 3,
   workDays: [1, 2, 3, 4, 5],
   keepMonths: null,
+  assistant: false,
   billing: blankBilling(),
   services: [
     service('install', ['Instalar un aire', 'Visitamos, medimos el espacio y preparamos la cotización.'], ['Install an AC', 'We visit, measure the space and prepare a quote.'], { asksUnits: true, extraUnitMinutes: 15 }),

@@ -10,6 +10,7 @@ import { unitCount, unitTypes } from '../ui/labels'
 import { PriceTag } from '../ui/PriceTag'
 import { ServiceArt } from '../ui/ServiceArt'
 import { TopBar } from '../ui/TopBar'
+import { Assistant } from './Assistant'
 import { Legal } from './Privacy'
 import { Contact } from './Shell'
 
@@ -47,6 +48,7 @@ export function Start() {
           {license && <p className="mb-3">{tx('Licencia', 'License')} {license}.</p>}
           <h2 className="mb-2 hidden text-label font-medium lg:block">{tx('¿Prefiere hablar con nosotros?', 'Would you rather talk to us?')}</h2>
           <Contact stacked />
+          <div className="mt-2 empty:hidden"><Assistant /></div>
         </section>
 
         <div className="mt-6">

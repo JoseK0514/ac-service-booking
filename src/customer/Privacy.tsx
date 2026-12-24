@@ -1,9 +1,10 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { longDate } from '../domain/time'
 import { useLang } from '../lang'
 import { useStore } from '../store'
 import { Sheet } from '../ui/controls'
+import { usePanel } from '../ui/panel'
 import { TopBar } from '../ui/TopBar'
 import { Contact } from './Shell'
 
@@ -23,7 +24,7 @@ const Part = ({ title, children }: { title: string; children: ReactNode }) => (
 function PrivacyText() {
   const { tx } = useLang()
   const { state } = useStore()
-  const { keepMonths, phone } = state.settings
+  const { keepMonths, phone, assistant } = state.settings
   const time = keepMonths && (keepMonths < 12 ? tx(`${keepMonths} meses`, `${keepMonths} months`) : keepMonths === 12 ? tx('un año', 'one year') : tx(`${keepMonths / 12} años`, `${keepMonths / 12} years`))
   return (
     <div className="space-y-7">
@@ -41,6 +42,12 @@ function PrivacyText() {
         <p>{tx('Vercel opera la página y ve la dirección de su conexión. Neon guarda la base de datos. Los avisos por correo al dueño dicen el servicio, el pueblo y la hora, sin su nombre, teléfono ni dirección.', 'Vercel runs the site and sees your connection’s address. Neon stores the database. Email alerts to the owner give the service, town and time, without your name, phone or address.')}</p>
         <p>{tx('Cuando el dueño le escribe por WhatsApp o busca la ruta en un mapa, esa compañía recibe su teléfono o su dirección.', 'When the owner writes to you on WhatsApp or looks up the route on a map, that company receives your phone or your address.')}</p>
       </Part>
+      {assistant && (
+        <Part title={tx('El asistente', 'The assistant')}>
+          <p>{tx('Un programa contesta las preguntas del asistente. Lo que usted escribe ahí va a Neon y a las compañías que operan el programa para Neon, Databricks y Anthropic, para preparar la respuesta. Ellas pueden conservarlo por un tiempo, según sus propias políticas.', 'A program answers the assistant’s questions. What you type there goes to Neon and to the companies that run the program for Neon, Databricks and Anthropic, to prepare the answer. They may keep it for a time, under their own policies.')}</p>
+          <p>{tx('Nosotros no guardamos sus preguntas ni las respuestas. El asistente no ve su solicitud ni sus datos. No escriba ahí su nombre, teléfono ni dirección.', 'We do not keep your questions or the answers. The assistant cannot see your request or your information. Do not type your name, phone or address there.')}</p>
+        </Part>
+      )}
       <Part title={tx('Por cuánto tiempo', 'For how long')}>
         <p>{time
           ? tx(`Borramos su nombre, teléfono, dirección, notas y fotos cuando pasa ${time} sin actividad en su visita. Se quedan el servicio, el pueblo, la fecha y el precio, sin su nombre.`, `We erase your name, phone, address, notes and photos after ${time} without activity on your visit. The service, town, date and price stay, without your name.`)
@@ -55,7 +62,9 @@ function PrivacyText() {
       <Part title={tx('En su teléfono', 'On your phone')}>
         <p>{tx('Su navegador guarda el idioma y lo que va escribiendo hasta que cierra la pestaña. No les ponemos cookies a los clientes. El filtro de seguridad de Vercel puede usar una para comprobar que usted no es un programa.', 'Your browser keeps the language and what you are typing until you close the tab. We set no cookies for customers. Vercel’s security filter may use one to check that you are not a program.')}</p>
         <p>{tx('No seguimos lo que hace en otras páginas ni dejamos que otros lo sigan aquí. Por eso la página funciona igual si su navegador envía la señal Do Not Track.', 'We do not follow what you do on other sites, and we let no one else follow you here. So the site works the same if your browser sends a Do Not Track signal.')}</p>
-        <p>{tx('Cuando usted envía una solicitud, guardamos cerca de un día un código que sale de la dirección de su conexión. Sirve para frenar programas que envían solicitudes falsas.', 'When you send a request, we keep a code made from your connection’s address for about a day. It helps us stop programs that send fake requests.')}</p>
+        <p>{assistant
+          ? tx('Cuando usted envía una solicitud o le pregunta al asistente, guardamos cerca de un día un código que sale de la dirección de su conexión. Sirve para frenar programas que envían solicitudes o preguntas falsas.', 'When you send a request or ask the assistant, we keep a code made from your connection’s address for about a day. It helps us stop programs that send fake requests or questions.')
+          : tx('Cuando usted envía una solicitud, guardamos cerca de un día un código que sale de la dirección de su conexión. Sirve para frenar programas que envían solicitudes falsas.', 'When you send a request, we keep a code made from your connection’s address for about a day. It helps us stop programs that send fake requests.')}</p>
       </Part>
       <Part title={tx('Si esto cambia', 'If this changes')}>
         <p>{tx('Ponemos la versión nueva en esta página, con la fecha en que empieza, antes de aplicarla.', 'We put the new version on this page, with the date it starts, before we apply it.')}</p>
@@ -67,24 +76,17 @@ function PrivacyText() {
 /** The small link. The text rises from the bottom over the page the customer is on, and the phone's Back button closes it. */
 export function PrivacyLink() {
   const { tx } = useLang()
-  const [open, setOpen] = useState(false)
-  useEffect(() => {
-    if (!open) return
-    const back = () => setOpen(false)
-    addEventListener('popstate', back)
-    return () => removeEventListener('popstate', back)
-  }, [open])
+  const { open, show, close } = usePanel()
   const title = tx('Política de privacidad', 'Privacy policy')
   return (
     <>
       <a href="#privacidad" aria-haspopup="dialog" className="inline-flex min-h-11 items-center text-meta text-soft underline underline-offset-4 hover:text-ink in-[.on-dark]:hover:text-white" onClick={(e) => {
         if (e.metaKey || e.ctrlKey || e.shiftKey) return
         e.preventDefault()
-        history.pushState(null, '')
-        setOpen(true)
+        show()
       }}>{title}</a>
       {/* Outside the page's own markup, so a dark footer does not color it. */}
-      {open && createPortal(<Sheet rise title={title} onClose={() => { setOpen(false); history.back() }}><PrivacyText /></Sheet>, document.body)}
+      {open && createPortal(<Sheet rise title={title} onClose={() => close()}><PrivacyText /></Sheet>, document.body)}
     </>
   )
 }

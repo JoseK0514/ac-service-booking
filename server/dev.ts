@@ -4,7 +4,9 @@ import pg from 'pg'
 import { loadEnv, type Connect, type Plugin } from 'vite'
 import { seed } from '../src/domain/seed.ts'
 import { createApi, createOwnerApi, createPhotoApi } from './api.ts'
+import { createAssistantApi } from './assistant.ts'
 import { update } from './data.ts'
+import { gatewayModel } from './model.ts'
 import { startPostgres } from './postgres.ts'
 import { siteAlerts, siteAuth } from './site.ts'
 
@@ -31,7 +33,7 @@ async function start(mode: string, host: string): Promise<Record<string, Api>> {
   const env = { SITE_URL: `http://${host}`, AUTH_SECRET: randomBytes(32).toString('hex'), OWNER_EMAIL: 'dueno@example.com', ...loadEnv(mode, process.cwd(), ''), ...process.env }
   const auth = siteAuth(pool, env)
   const alerts = siteAlerts(pool, env, () => {})
-  return { booking: createApi(pool, alerts), owner: createOwnerApi(pool, auth, alerts), photo: createPhotoApi(pool, auth), auth: auth.handler }
+  return { booking: createApi(pool, alerts), owner: createOwnerApi(pool, auth, alerts), photo: createPhotoApi(pool, auth), auth: auth.handler, assistant: createAssistantApi(pool, gatewayModel(env)) }
 }
 
 async function answer(api: Api, req: Connect.IncomingMessage, res: ServerResponse) {
@@ -48,7 +50,7 @@ export function bookingApi(): Plugin {
   let apis: Promise<Record<string, Api>> | undefined
   let mode = ''
   const use = (middlewares: Connect.Server) => {
-    for (const name of ['booking', 'owner', 'photo', 'auth'])
+    for (const name of ['booking', 'owner', 'photo', 'auth', 'assistant'])
       middlewares.use(`/api/${name}`, (req, res, next) => {
         apis ??= start(mode, req.headers.host!)
         apis.then((all) => answer(all[name], req, res)).catch(next)

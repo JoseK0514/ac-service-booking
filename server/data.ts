@@ -48,6 +48,7 @@ async function load(db: pg.ClientBase): Promise<State> {
     weeksAhead: business.weeks_ahead,
     workDays: business.work_days,
     keepMonths: business.keep_months,
+    assistant: business.assistant,
     billing: { taxRate: business.tax_rate, merchant: business.merchant, days: business.days_to_pay, firstNumber: business.first_invoice, howToPay: business.how_to_pay, address: business.billing_address },
     services: services.map((s) => ({
       id: s.id,
@@ -151,6 +152,7 @@ async function saveSettings(db: pg.ClientBase, before: Settings, after: Settings
     weeks_ahead: after.weeksAhead,
     work_days: after.workDays,
     keep_months: after.keepMonths,
+    assistant: after.assistant,
     tax_rate: after.billing.taxRate,
     merchant: after.billing.merchant,
     days_to_pay: after.billing.days,

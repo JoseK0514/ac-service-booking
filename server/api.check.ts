@@ -56,6 +56,14 @@ it('shows open and busy times to everyone, and nothing about people', async () =
   expect(reply.state.jobs.flatMap((j) => j.slots)).toEqual([{ id: '', date: WED, start: 600, end: 660 }])
 })
 
+it('tells a visitor whether the assistant is on, and nothing else about it', async () => {
+  expect((await get()).state.settings.assistant).toBe(false)
+  await update(pool, (s) => ({ ...s, settings: { ...s.settings, assistant: true } }), now)
+  const { settings } = (await get()).state
+  expect(settings.assistant).toBe(true)
+  expect(Object.keys(settings).sort()).toEqual(['assistant', 'billing', 'keepMonths', 'license', 'phone', 'priceLog', 'replyBefore', 'replyBy', 'replyNextDay', 'services', 'travel', 'urgentHours', 'weeksAhead', 'workDays'])
+})
+
 it('shows one visit per private link, without the owner’s records', async () => {
   const code = await book()
   await book(thu10.id, { details: { ...details, name: 'Luis Demo', phone: '787-555-0188', address: 'Otra 9' } })

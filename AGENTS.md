@@ -16,6 +16,7 @@ The owner signs in with a passkey or a one-time link (server/auth.ts). Check the
 Each owner change is a named action in src/domain/owner.ts, checked in server/input.ts. Test it in server/owner.check.ts.
 A customer change that the owner must hear about is an alert in src/domain/alerts.ts. Emails never carry contact details. Test in server/alerts.check.ts.
 New requests pass the limits in server/limits.ts. A new place that stores customer details must also be cleared in src/domain/privacy.ts and named in src/customer/Privacy.tsx.
+The assistant answers customers' questions with a Claude model through Neon's AI Gateway (server/assistant.ts, server/model.ts). It is off until the owner turns it on in Ajustes. It is told only what src/domain/assistant.ts builds from customerView without a private link, and it cannot book. Never save or log a question. Test in server/assistant.check.ts. The privacy text has a part that shows while it is on. Change both together.
 Invoice rules live in src/domain/invoices.ts, with tests in invoices.test.ts. An issued invoice never changes: the owner voids it and makes another. The customer never gets a draft. Invoices and prices start without IVU; the owner types the percent and the payment method. Reminders are drafts that the owner sends.
 Photos open only through createPhotoApi in server/api.ts. Test it in server/photos.check.ts.
 The project has no production site, production calendar or outbound messages to customers.
@@ -57,6 +58,7 @@ Show the phone number itself on the call button.
 The privacy link always reads "Política de privacidad" / "Privacy policy". It stays a small line at the bottom of the page (Legal in src/customer/Privacy.tsx) and opens a panel that slides up from the bottom. #privacidad shows the same text as a page.
 Every wait shows itself. A Button whose onClick returns a promise shows the thin moving line and ignores more taps; a form's button takes `busy`. Loading pages use the outlines in src/ui/Loading.tsx. Update them when a page's layout changes.
 Motion stays under 0.3 seconds, with one exception that Jose asked for: the air that crosses the card once when a request is received or a visit is confirmed (src/customer/Breeze.tsx). It never delays the words. Snowflakes and a solid date only mean confirmed. All motion stops when the phone asks for less motion. Never put `enter` around the fixed main button.
+The assistant is a panel with one question box at the top and the answers as plain text below, newest first (src/customer/Assistant.tsx). No bubbles, avatars or typing dots. It says that a program answers and keeps the phone number in view.
 Jose also removed the line under "¿Qué necesita?", the promise to confirm the cost and the example emergency hours. A blank price reads "El precio se determina según la cotización".
 Jose removed the towns and veteran lines from the first page. Do not add them back. The logo already says veteran owned.
 The owner has no service towns and no hours or prices by town. The early prototype made those up. The town is only part of the address, in step 3. Do not build a rule on an example value before the owner confirms it.

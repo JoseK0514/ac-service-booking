@@ -32,6 +32,8 @@ const pictures = {
   settings: <>{line('M12 21a9 9 0 1 1 0-18 9 9 0 0 1 0 18z')}{solid('M11 4h2v8h-2zM12 9.5a3 3 0 1 0 0 6 3 3 0 0 0 0-6z')}</>,
   camera: solid('M8 4h8l1.5 3H22v13H2V7h4.5zM12 9a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9zM12 11a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5z'),
   lock: <>{line('M8 11V7.5a4 4 0 0 1 8 0V11')}{solid('M4.5 10.5h15V21h-15z')}</>,
+  // A question, with its dot solid.
+  ask: <>{line('M7.5 9a4.5 4.5 0 1 1 7 3.7c-1.6 1.1-2.5 1.8-2.5 3.8')}{solid('M10.7 18.5h2.6v2.6h-2.6z')}</>,
   storm: solid('M13.5 2 4.5 13.5H11L9.5 22l10-12.5H13z'),
   print: <>{line('M7 8V3h10v5M7 17H3V8h18v9h-4')}{solid('M7 13h10v8H7z')}</>,
 } satisfies Record<string, ReactNode>

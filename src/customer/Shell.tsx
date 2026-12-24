@@ -10,6 +10,7 @@ import { PriceTag } from '../ui/PriceTag'
 import { ServiceArt } from '../ui/ServiceArt'
 import { TopBar } from '../ui/TopBar'
 import { unitCount } from '../ui/labels'
+import { Assistant } from './Assistant'
 
 /** One thin line that fills up. The words next to it say the same. */
 export const Track = ({ done, of }: { done: number; of: number }) => (
@@ -100,6 +101,7 @@ export function Step({ n, title, back, children, action }: { n: number; title: s
           <StepTrack n={n} />
           <h1 tabIndex={-1} className="enter mt-5 mb-6">{title}</h1>
           <div className="enter space-y-6">{children}</div>
+          {!last && <div className="mt-4 empty:hidden"><Assistant quiet /></div>}
           {action}
         </div>
         {!last && <Summary />}

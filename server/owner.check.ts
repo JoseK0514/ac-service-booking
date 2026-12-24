@@ -290,10 +290,24 @@ it('business changes keep services, and prices', async () => {
   const cookie = await enter()
   const { settings } = await read(pool)
   const { license, urgentHours, replyBefore, replyBy, replyNextDay } = settings
-  const business = { phone: '+17875550100', license, urgentHours, replyBefore, replyBy, replyNextDay, travel: 45, keepMonths: 24 }
+  const business = { phone: '+17875550100', license, urgentHours, replyBefore, replyBy, replyNextDay, travel: 45, keepMonths: 24, assistant: false }
   await act(cookie, { action: 'business', business })
   expect((await read(pool)).settings).toMatchObject({ phone: '+17875550100', travel: 45, services: settings.services, workDays: settings.workDays })
   expect((await act(cookie, { action: 'business', business })).problem).toBeUndefined()
+})
+
+it('the assistant is off until the owner turns it on, and only the owner can', async () => {
+  const cookie = await enter()
+  const { phone, license, urgentHours, replyBefore, replyBy, replyNextDay, travel, keepMonths, assistant } = (await read(pool)).settings
+  expect(assistant).toBe(false)
+  const business = { phone, license, urgentHours, replyBefore, replyBy, replyNextDay, travel, keepMonths }
+  for (const value of [undefined, null, 'true', 1]) expect((await raw(cookie, { action: 'business', business: { ...business, assistant: value } })).status).toBe(400)
+  expect((await raw('', { action: 'business', business: { ...business, assistant: true } })).status).toBe(401)
+  expect((await read(pool)).settings.assistant).toBe(false)
+  await act(cookie, { action: 'business', business: { ...business, assistant: true } })
+  expect((await read(pool)).settings.assistant).toBe(true)
+  await act(cookie, { action: 'business', business: { ...business, assistant: false } })
+  expect((await read(pool)).settings.assistant).toBe(false)
 })
 
 it('refuses anything unexpected and saves nothing', async () => {
@@ -357,7 +371,7 @@ it('choosing how long to keep details erases the older ones at once', async () =
   const old = now - 200 * 86400_000
   await start({ jobs: [booked('ana', wed10), { ...job('luis', { status: 'completed', slots: [] }), createdAt: old }] })
   const { phone, license, urgentHours, replyBefore, replyBy, replyNextDay, travel } = (await read(pool)).settings
-  const business = { phone, license, urgentHours, replyBefore, replyBy, replyNextDay, travel }
+  const business = { phone, license, urgentHours, replyBefore, replyBy, replyNextDay, travel, assistant: false }
   await get(cookie)
   expect((await saved('luis')).name).toBe('luis Demo')
   for (const keepMonths of [undefined, 0, 1, '6']) expect((await raw(cookie, { action: 'business', business: { ...business, keepMonths } })).status).toBe(400)

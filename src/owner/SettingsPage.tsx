@@ -63,6 +63,7 @@ export function SettingsPage() {
             [tx('Emergencias', 'Emergencies'), settings.urgentHours || tx('Sin horario', 'Not set')],
             [tx('Contestas', 'You reply'), tx(`Antes de ${clock(settings.replyBefore)}: ese día a las ${clock(settings.replyBy)}. Después: a las ${clock(settings.replyNextDay)} del próximo día laborable.`, `Before ${clock(settings.replyBefore)}: that day by ${clock(settings.replyBy)}. After: by ${clock(settings.replyNextDay)} the next working day.`)],
             [tx('Viaje', 'Travel'), tx(`${settings.travel} minutos entre visitas`, `${settings.travel} minutes between visits`)],
+            [tx('Asistente', 'Assistant'), settings.assistant ? tx('Encendido. Contesta preguntas de los clientes', 'On. It answers customers’ questions') : tx('Apagado', 'Off')],
             [tx('Datos de clientes', 'Customer details'), settings.keepMonths ? tx(`Se borran tras ${keepText(settings.keepMonths)} sin actividad`, `Erased after ${keepText(settings.keepMonths)} without activity`) : tx('Falta decidir cuánto tiempo guardarlos', 'Decide how long to keep them')],
           ].map(([k, v]) => <Fact key={k} label={k}>{v}</Fact>)}
         </Facts>
@@ -205,8 +206,8 @@ function BusinessSheet({ onClose }: { onClose: () => void }) {
     </div>
   )
   const publish = async () => {
-    const { license, urgentHours, replyBefore, replyBy, replyNextDay, travel, keepMonths } = f
-    if (await save({ action: 'business', business: { phone: normalizePhone(phone) ?? '', license, urgentHours, replyBefore, replyBy, replyNextDay, travel, keepMonths } }, tx('Cambios publicados.', 'Changes published.'))) onClose()
+    const { license, urgentHours, replyBefore, replyBy, replyNextDay, travel, keepMonths, assistant } = f
+    if (await save({ action: 'business', business: { phone: normalizePhone(phone) ?? '', license, urgentHours, replyBefore, replyBy, replyNextDay, travel, keepMonths, assistant } }, tx('Cambios publicados.', 'Changes published.'))) onClose()
   }
   return (
     <Sheet title={tx('Editar negocio', 'Edit business')} onClose={onClose} footer={<><Button look="secondary" onClick={onClose}>{tx('Volver', 'Go back')}</Button><Button disabled={bad} onClick={publish}>{tx('Publicar cambios', 'Publish changes')}</Button></>}>
@@ -222,6 +223,10 @@ function BusinessSheet({ onClose }: { onClose: () => void }) {
           {hours(tx('Las demás, próximo día a las', 'Others, next day by'), 'replyNextDay', 9, 17)}
         </div>
         <Choices legend={tx('Viaje entre visitas', 'Travel between visits')} items={[15, 30, 45, 60].map((m) => ({ value: m, label: `${m} min` }))} value={f.travel} onChange={(travel) => set({ travel })} />
+        <div>
+          <Choices legend={tx('Asistente para los clientes', 'Assistant for customers')} items={[{ value: 1, label: tx('Encendido', 'On') }, { value: 0, label: tx('Apagado', 'Off') }]} value={f.assistant ? 1 : 0} onChange={(on) => set({ assistant: on === 1 })} />
+          <p className="mt-2 text-label text-soft">{tx('Contesta las preguntas de los clientes con tus servicios, tus precios y las horas que publicas. No ve a tus clientes ni sus datos, y no puede dar, cambiar ni cancelar una visita. Cada respuesta tiene un costo pequeño.', 'It answers customers’ questions with your services, your prices and the hours you publish. It can’t see your customers or their details, and it can’t give, change or cancel a visit. Each answer has a small cost.')}</p>
+        </div>
         <div>
           <Choices legend={tx('Borrar los datos de un cliente tras', 'Erase a customer’s details after')} items={[...KEEP_CHOICES.map((m) => ({ value: m as number, label: keepText(m) })), { value: 0, label: tx('No borrar', 'Don’t erase') }]} value={f.keepMonths ?? 0} onChange={(m) => set({ keepMonths: m || null })} className="flex flex-wrap" />
           <p className="mt-2 text-label text-soft">{tx('Cuenta desde la última actividad del trabajo. Se borran el nombre, el teléfono, la dirección, las notas y las fotos. Lo que ya pasó de ese tiempo se borra al publicar, y no se puede recuperar.', 'Counts from the last activity on the job. The name, phone, address, notes and photos are erased. Anything already older is erased when you publish, and cannot be recovered.')}</p>

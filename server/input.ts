@@ -1,3 +1,4 @@
+import { ANSWER_MAX, inOrder, type Turn } from '../src/domain/assistant.ts'
 import type { CustomerAction } from '../src/domain/customer.ts'
 import type { Business, JobFields, OwnerAction } from '../src/domain/owner.ts'
 import { KEEP_CHOICES } from '../src/domain/privacy.ts'
@@ -71,6 +72,18 @@ function price(value: unknown): Price {
     // Not trimmed: it has to match the owner's text exactly.
     covers: { es: String(covers.es), en: String(covers.en) },
   }
+}
+
+/** The talk with the assistant so far. It ends with the customer's new question. */
+export function readQuestion(value: unknown): Turn[] {
+  const { turns } = fields(value)
+  if (!Array.isArray(turns) || turns.length > 20) throw new BadInput('turns')
+  const read = turns.map((turn): Turn => {
+    const t = fields(turn)
+    return { who: oneOf<Turn['who']>(t.who, ['customer', 'assistant']), text: text(t.text, ANSWER_MAX) }
+  })
+  if (!inOrder(read)) throw new BadInput('turns')
+  return read
 }
 
 export function readAction(value: unknown): CustomerAction {
@@ -178,6 +191,7 @@ function business(value: unknown): Business {
     replyNextDay: whole(b.replyNextDay, 0, 1439),
     travel: whole(b.travel, 0, 240),
     keepMonths: oneOf<number | null>(b.keepMonths, [...KEEP_CHOICES, null]),
+    assistant: flag(b.assistant),
   }
 }
 const ownPhone = (value: unknown) => {

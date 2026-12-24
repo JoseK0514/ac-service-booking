@@ -3,6 +3,7 @@ import { expire, type Problem } from './domain/bookings'
 import { customerAct } from './domain/customer'
 import { eraseOld } from './domain/privacy'
 import { ownerAct } from './domain/owner'
+import { useLang } from './lang'
 import { seed } from './domain/seed'
 import type { State } from './domain/types'
 import { dataUrl } from './ui/photos'
@@ -27,6 +28,7 @@ export function DemoStore({ children }: { children: ReactNode }) {
   const [tick, setTick] = useState(Date.now)
   const { message, notify } = useMessage()
   const explain = useProblem()
+  const { tx, lang } = useLang()
   const explainOwner = useOwnerProblem()
   const now = tick + state.offset
   /** Several photos arrive one after another, before the screen draws again. */
@@ -77,6 +79,11 @@ export function DemoStore({ children }: { children: ReactNode }) {
       mailFailing: false,
       act,
       addPhoto: async (code, picture) => act({ action: 'addPhoto', code, photo: await dataUrl(picture) }),
+      // The example has no server, so nothing is sent anywhere.
+      ask: async () => {
+        await new Promise((done) => setTimeout(done, 700))
+        return { text: tx('Esta vista de ejemplo no tiene el asistente conectado. En el sitio real contesta con los servicios, los precios y las horas que publica el dueño.', 'This example preview has no assistant connected. On the real site it answers with the services, prices and times the owner publishes.') }
+      },
       advance: (ms) => setState((s) => ({ ...s, offset: s.offset + ms })),
       reset: () => {
         setState(seed(Date.now()))
@@ -84,6 +91,6 @@ export function DemoStore({ children }: { children: ReactNode }) {
         setTick(Date.now())
       },
     }
-  }, [state, now, draft, message, notify, explain, explainOwner])
+  }, [state, now, draft, message, notify, explain, explainOwner, lang])
   return <StoreContext value={value}>{children}</StoreContext>
 }

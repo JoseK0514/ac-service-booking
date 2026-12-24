@@ -173,6 +173,8 @@ export interface Settings {
   workDays: number[]
   /** Months to keep a customer's details. Null until the owner chooses. */
   keepMonths: number | null
+  /** Answers customers' questions on the booking pages. Off until the owner turns it on. */
+  assistant: boolean
   billing: Billing
   services: Service[]
   priceLog: { at: number; service: string; from: string; to: string }[]

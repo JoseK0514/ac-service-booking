@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Reply } from '../server/api'
+import type { Turn } from './domain/assistant'
 import type { State } from './domain/types'
+import type { NoAnswer } from './store'
 
 // Talks to the server for both sides. The customer's store and the owner's store use it.
 
@@ -20,6 +22,17 @@ async function call(path: string, init: RequestInit, seconds = 15): Promise<Repl
 }
 const why = (error: unknown) => (error instanceof Refusal && error.status === 401 ? 'signed-out' : 'offline')
 export type Failure = 'signed-out' | 'offline'
+
+/** One question to the assistant. It gets more time than a page, because the answer is written on the spot. */
+export async function askAssistant(turns: Turn[]): Promise<{ text: string } | { error: NoAnswer }> {
+  try {
+    const response = await fetch('/api/assistant', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ turns }), signal: AbortSignal.timeout(45_000) })
+    if (response.ok) return { text: String((await response.json()).text) }
+    return { error: response.status === 429 ? 'busy' : 'down' }
+  } catch {
+    return { error: 'offline' }
+  }
+}
 
 const nothing = () => false
 

@@ -3,7 +3,7 @@ import type { Reply } from '../server/api'
 import { newCode } from './domain/bookings'
 import type { CustomerAction } from './domain/customer'
 import { useLang } from './lang'
-import { useLive } from './live'
+import { askAssistant, useLive } from './live'
 import { visitCode } from './router'
 import { newDraft, StoreContext, useMessage, useProblem, type Draft, type Outcome, type Store } from './store'
 import { Button } from './ui/controls'
@@ -77,6 +77,7 @@ export function LiveStore({ route, children }: { route: string; children: ReactN
       clearDraft: () => setDraftState(newDraft()),
       act,
       addPhoto,
+      ask: askAssistant,
       sending,
       message,
       notify,

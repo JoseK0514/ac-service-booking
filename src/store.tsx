@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useMemo, useRef, useState } from 'react'
 import { newCode, type Problem } from './domain/bookings'
+import type { Turn } from './domain/assistant'
 import type { CustomerAction } from './domain/customer'
 import type { OwnerAction } from './domain/owner'
 import type { Details, Price, Slot, State, UnitType } from './domain/types'
@@ -32,6 +33,9 @@ export const newDraft = (): Draft => ({
   trap: '',
 })
 
+/** Why the assistant gave no answer: too many questions, a failure on our side, or no signal. */
+export type NoAnswer = 'busy' | 'down' | 'offline'
+
 /** "offline" means no answer came back. Sending again is safe and never makes a second request. */
 export type Outcome = { ok: true; code: string } | { ok: false; problem: Problem | 'offline' }
 
@@ -52,6 +56,8 @@ export interface Store extends Shared {
   act: (input: CustomerAction, done?: string) => Promise<Outcome>
   /** Saves one photo of a visit, already shrunk. */
   addPhoto: (code: string, picture: Blob) => Promise<Outcome>
+  /** Sends the talk so far to the assistant. The last turn is the new question. */
+  ask: (turns: Turn[]) => Promise<{ text: string } | { error: NoAnswer }>
 }
 
 /** The owner's screens. */

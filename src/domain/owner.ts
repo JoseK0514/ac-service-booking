@@ -9,7 +9,7 @@ import type { Job, Lang, QuoteResult, Service, Settings, Slot, State } from './t
 // Everything the owner can do. The server and the example preview both use this file.
 
 export type JobFields = Partial<Pick<Job, 'name' | 'phone' | 'address' | 'area' | 'town' | 'landmark' | 'note' | 'pin'>> & { service?: string }
-export type Business = Pick<Settings, 'phone' | 'license' | 'urgentHours' | 'replyBefore' | 'replyBy' | 'replyNextDay' | 'travel' | 'keepMonths'>
+export type Business = Pick<Settings, 'phone' | 'license' | 'urgentHours' | 'replyBefore' | 'replyBy' | 'replyNextDay' | 'travel' | 'keepMonths' | 'assistant'>
 
 /** "opening" is the time the owner was looking at. If the customer moved it since, nothing is saved. */
 export type OwnerAction =

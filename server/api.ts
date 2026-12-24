@@ -18,9 +18,9 @@ const MAX_BODY = 20_000
 const MAX_PHOTO = 3_000_000
 /** All photos together. Beyond this, new ones are refused, so photos never fill the database and stop bookings. */
 const MAX_PHOTOS_SIZE = 250_000_000
-const json = (body: unknown, status = 200) => Response.json(body, { status, headers: { 'cache-control': 'no-store' } })
+export const json = (body: unknown, status = 200) => Response.json(body, { status, headers: { 'cache-control': 'no-store' } })
 
-class Refused extends Error {
+export class Refused extends Error {
   status: number
   constructor(status: number, reason: string) {
     super(reason)
@@ -29,7 +29,7 @@ class Refused extends Error {
 }
 
 /** Reads one action from a POST. A form on another website can only send other content types. */
-async function readBody<T>(request: Request, reader: (value: unknown) => T): Promise<T> {
+export async function readBody<T>(request: Request, reader: (value: unknown) => T): Promise<T> {
   if (request.method !== 'POST') throw new Refused(405, 'method')
   if (!request.headers.get('content-type')?.startsWith('application/json')) throw new Refused(415, 'type')
   const body = await request.text()
@@ -40,7 +40,7 @@ async function readBody<T>(request: Request, reader: (value: unknown) => T): Pro
   }
 }
 
-const guard = (work: (request: Request) => Promise<Reply | Response>) =>
+export const guard = (work: (request: Request) => Promise<Reply | Response>) =>
   async (request: Request): Promise<Response> => {
     try {
       const answer = await work(request)
@@ -54,7 +54,7 @@ const guard = (work: (request: Request) => Promise<Reply | Response>) =>
   }
 
 /** Reads everything. The first visit after a customer's time is up also erases their details, so no timer is needed. */
-async function readFresh(pool: pg.Pool, now: number): Promise<State> {
+export async function readFresh(pool: pg.Pool, now: number): Promise<State> {
   const state = await read(pool)
   return eraseOld(state, now) === state ? state : update(pool, eraseOld, now)
 }

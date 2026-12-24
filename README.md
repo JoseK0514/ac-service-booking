@@ -16,7 +16,7 @@ npm run demo
 | `npm run demo` | Opens the example preview with both sides, customer and owner. Needs no database. |
 | `npm run dev` | Opens the real site with its server and a database |
 | `npm test` | Checks the booking, price and invoice rules |
-| `npm run test:db` | Checks sign-in, double bookings, saving, photos, alerts, spam limits, erasing and customer privacy on a temporary Postgres. Needs Postgres 15 or later installed. |
+| `npm run test:db` | Checks sign-in, double bookings, saving, photos, alerts, spam limits, the assistant, erasing and customer privacy on a temporary Postgres. Needs Postgres 15 or later installed. |
 | `npm run build` | Checks types and writes the real site to `dist/` |
 | `npm run build:demo` | Writes the example preview as one file, `dist-demo/index.html` |
 
@@ -39,6 +39,7 @@ In the example preview, the bar at the top switches between **Cliente** and **Du
 | What a customer can do and see | `src/domain/customer.ts`, then run `npm run test:db` |
 | What the owner can do | `src/domain/owner.ts`, then run `npm run test:db` |
 | Who can sign in, and how | `server/auth.ts` and `server/site.ts`, then run `npm run test:db` |
+| What the assistant is told, and its rules | `src/domain/assistant.ts`, then run `npm test` and `npm run test:db` |
 | What erasing a customer removes | `src/domain/privacy.ts`, then run `npm run test:db` |
 | Which changes the owner hears about, and the email text | `src/domain/alerts.ts`, then run `npm run test:db` |
 | Saving and loading | `server/data.ts`, then run `npm run test:db` |
@@ -93,6 +94,19 @@ Prices are not in the code. The owner enters them in **Ajustes**, and every scre
 - Sending the same request again and changing a visit do not count.
 - The `request_counts` table holds a scrambled code of the connection's address for about a day, never the address.
 - `npm run dev` runs without these limits.
+
+## The assistant
+
+Customers can ask a question on the booking pages and get a short answer, in Spanish or English. It is off until the owner turns it on in Ajustes, under "Editar negocio".
+
+- It is told what any visitor can already see: the services, the owner's prices, the phone, the open times and the reply deadline. `src/domain/assistant.ts` writes that text and the rules it follows. It never learns anything about a customer or a visit.
+- It cannot book, change or cancel. It names a service, and the page offers a link that chooses it.
+- No question or answer is saved or written to the log. `server/assistant.check.ts` checks that.
+- The answers come from a Claude model, reached through Neon's AI Gateway (`server/model.ts`). Neon's prepaid credits pay for each answer. Below $2 of credit, the panel says it could not answer and shows the phone number.
+- `NEON_AI_GATEWAY_BASE_URL` is the branch's gateway address. `NEON_AI_GATEWAY_TOKEN` is a Neon credential with the `ai_gateway:invoke` scope only. `ASSISTANT_MODEL` picks another model of the gateway.
+- One connection can ask 15 questions an hour and 30 a day. All together, 40 an hour and 120 a day. The numbers are at the top of `server/limits.ts`. Neon also stops at its own daily spending limit.
+- The privacy text gains a part about the assistant while it is on. If who receives the questions changes, change that text in `src/customer/Privacy.tsx` too.
+- `npm run demo` answers with one fixed sentence and sends nothing.
 
 ## Customer details and privacy
 

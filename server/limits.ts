@@ -8,6 +8,9 @@ import { dateOf } from '../src/domain/time.ts'
 const HOUR = 3600_000
 const VISITOR = { hour: 5, day: 12 }
 const EVERYONE = { hour: 12, day: 30 }
+// Each question to the assistant costs money. These stop a program from running up the bill.
+const ASKING = { hour: 15, day: 30 }
+const ALL_ASKING = { hour: 40, day: 120 }
 
 /** Thrown inside the save, so the request is not kept. */
 export class Flood extends Error {}
@@ -20,24 +23,33 @@ export function network(ip: string) {
 }
 
 /** Runs with each request and each time the owner looks, so no code stays much longer than a day. */
-export const forget = (db: Pick<pg.Pool, 'query'>, now: number) => db.query('delete from request_counts where at < $1', [new Date(now - 24 * HOUR)])
+export async function forget(db: Pick<pg.Pool, 'query'>, now: number) {
+  for (const table of ['request_counts', 'question_counts']) await db.query(`delete from ${table} where at < $1`, [new Date(now - 24 * HOUR)])
+}
 
-export const createLimits = (secret: string) => ({
-  /** Counts one new request, inside the same transaction. */
-  async count(db: pg.ClientBase, headers: Headers, now: number) {
+type Most = { hour: number; day: number }
+
+export function createLimits(secret: string) {
+  async function count(db: Pick<pg.Pool, 'query'>, table: 'request_counts' | 'question_counts', one: Most, all: Most, headers: Headers, now: number) {
     // Vercel writes this header itself. A visitor cannot fake it.
     const ip = headers.get('x-real-ip') ?? 'unknown'
     const visitor = createHmac('sha256', secret).update(`${dateOf(now)} ${network(ip)}`).digest('hex').slice(0, 24)
     await forget(db, now)
-    await db.query('insert into request_counts (visitor, at) values ($1, $2)', [visitor, new Date(now)])
+    await db.query(`insert into ${table} (visitor, at) values ($1, $2)`, [visitor, new Date(now)])
     const { rows } = await db.query(
       `select count(*) filter (where visitor = $1 and at > $2)::int as mine_hour, count(*) filter (where visitor = $1)::int as mine_day,
-              count(*) filter (where at > $2)::int as all_hour, count(*)::int as all_day from request_counts`,
+              count(*) filter (where at > $2)::int as all_hour, count(*)::int as all_day from ${table}`,
       [visitor, new Date(now - HOUR)],
     )
     const n = rows[0]
-    if (n.mine_hour > VISITOR.hour || n.mine_day > VISITOR.day) throw new Flood('one visitor')
-    if (n.all_hour > EVERYONE.hour || n.all_day > EVERYONE.day) throw new Flood('everyone')
-  },
-})
+    if (n.mine_hour > one.hour || n.mine_day > one.day) throw new Flood('one visitor')
+    if (n.all_hour > all.hour || n.all_day > all.day) throw new Flood('everyone')
+  }
+  return {
+    /** Counts one new request, inside the same transaction. */
+    count: (db: pg.ClientBase, headers: Headers, now: number) => count(db, 'request_counts', VISITOR, EVERYONE, headers, now),
+    /** Counts one question to the assistant, before it is sent on. */
+    ask: (db: Pick<pg.Pool, 'query'>, headers: Headers, now: number) => count(db, 'question_counts', ASKING, ALL_ASKING, headers, now),
+  }
+}
 export type Limits = ReturnType<typeof createLimits>
