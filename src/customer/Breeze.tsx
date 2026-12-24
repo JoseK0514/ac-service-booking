@@ -26,7 +26,7 @@ const arm = (r: number) => `M0 0V${-r}M${-r * 0.3} ${-r * 0.92}L0 ${-r * 0.6}L${
 export function Breeze({ play, snow }: { play: boolean; snow: boolean }) {
   return (
     <svg viewBox="0 0 640 94" preserveAspectRatio="xMinYMin slice" aria-hidden="true" fill="none" strokeWidth="2" className={`-mr-5 mb-4 block h-23.5 w-[calc(100%+1.25rem)] sm:-mr-6 sm:w-[calc(100%+1.5rem)] ${play ? 'breeze' : ''}`}>
-      {air.map((d, i) => <path key={d} d={d} pathLength={1} strokeDasharray="1" strokeLinecap="round" className={`air ${i % 2 ? 'stroke-rule' : 'stroke-blue'}`} style={{ animationDelay: `${420 + i * 70}ms` }} />)}
+      {air.map((d, i) => <path key={d} d={d} pathLength={1} strokeDasharray="1" strokeLinecap="round" className={`air ${i % 2 ? 'stroke-wave' : 'stroke-blue'}`} style={{ animationDelay: `${420 + i * 70}ms` }} />)}
       <path d="M1 1h98v33H1z" className="stroke-ink" />
       <path d="M12 21h76v7H12z" className="vent fill-blue" />
       <path d="M12 10h14" className="stroke-ink" />

@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { jobMinutes, MAX_PHOTOS } from '../domain/bookings'
 import { visitOf } from '../domain/customer'
 import { options } from '../domain/schedule'
+import { showPhone } from '../domain/contact'
 import { at, dateOf, longDate, moment, range } from '../domain/time'
 import type { Job, Slot, Text } from '../domain/types'
 import { useLang } from '../lang'
@@ -100,11 +101,12 @@ export function VisitPage({ code }: { code: string }) {
     <>
       <TopBar />
       <main className="enter mx-auto max-w-[37.5rem] space-y-8 px-4 pt-6 pb-4 sm:pt-10">
-        <article className="card divide-y divide-line *:p-5 sm:*:p-6">
+        <article className="paper paper-cut card *:p-5 sm:*:p-6">
           <header className="overflow-clip">
             {good && <Breeze key={`air ${news}`} play={play} snow={confirmed} />}
-            <h1 tabIndex={-1}>{pick(title)}</h1>
-            <p className="mt-1.5 text-soft">{pick(text)}</p>
+            <p className="mb-2 text-label"><span className="font-semibold">{job.status === 'call' ? tx('Solicitud de llamada', 'Call request') : tx('Solicitud de visita', 'Visit request')}</span>{job.createdAt > 0 && <span className="text-soft">, {tx(`recibida ${moment(job.createdAt, now, 'es')}`, `received ${moment(job.createdAt, now, 'en')}`)}</span>}</p>
+            <h1 tabIndex={-1} className="text-display">{pick(title)}</h1>
+            <p className="mt-2.5 text-soft">{pick(text)}</p>
             {(active || job.status === 'completed') && job.status !== 'call' && <Progress key={`line ${news}`} step={step} play={play} />}
           </header>
           {job.slots[0] && active && (
@@ -143,6 +145,8 @@ export function VisitPage({ code }: { code: string }) {
                 {confirmed && <LinkButton icon="week" href={calendarLink(job, service ? pick(service.name) : tx('visita', 'visit'))}>{tx('Añadir al calendario', 'Add to calendar')}</LinkButton>}
                 <Button look="quiet" onClick={() => setCanceling(true)}>{confirmed ? tx('Cancelar visita', 'Cancel visit') : tx('Retirar solicitud', 'Withdraw request')}</Button>
               </div>)}
+          {/* Like any paper from the business, it ends with who issued it. */}
+          <footer className="py-4! text-label text-soft">{['JR Climate Solutions', state.settings.phone && showPhone(state.settings.phone), state.settings.license && `${tx('Licencia', 'License')} ${state.settings.license}`].filter(Boolean).join(' · ')}</footer>
         </article>
         <VisitInvoices job={job} />
 

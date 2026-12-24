@@ -15,10 +15,10 @@ export function DemoBar({ owner }: { owner: boolean }) {
       <button className={tab(owner)} aria-pressed={owner} onClick={() => go('hoy')}>{tx('Dueño', 'Owner')}</button>
       <details className="relative ml-auto">
         <summary className="flex min-h-11 items-center px-2 font-medium text-soft">{tx('Datos de ejemplo', 'Example data')}</summary>
-        <div className="absolute right-0 z-30 w-72 max-w-[calc(100vw-1.5rem)] space-y-3 rounded-card border border-line bg-white p-4 shadow-[0_8px_24px_rgb(15_23_42/0.14)]">
+        <div className="absolute right-0 z-30 w-72 max-w-[calc(100vw-1.5rem)] space-y-3 rounded-card border border-line bg-white p-4 shadow-[0_8px_24px_rgb(5_10_21/0.14)]">
           <p>{tx('Las personas y las horas son ficticias. Use solo datos inventados. Nada se envía.', 'People and times are made up. Use invented details only. Nothing is sent.')}</p>
           <p className="font-medium">{tx('Reloj de la prueba', 'Preview clock')}: {shortDate(dateOf(now), lang)}, {clock(minutesOf(now))}</p>
-          <div className="flex flex-wrap gap-2 *:min-h-11 *:rounded-control *:border *:border-rule *:px-3 *:font-medium">
+          <div className="flex flex-wrap gap-2 *:min-h-11 *:rounded-control *:border *:border-edge *:px-3 *:font-medium">
             <button onClick={() => advance(3600_000)}>{tx('+1 hora', '+1 hour')}</button>
             <button disabled={!deadlines.length} className="disabled:text-soft" onClick={() => advance(Math.min(...deadlines) - now + 60_000)}>{tx('Pasar el próximo límite', 'Pass next deadline')}</button>
             <button onClick={() => { reset(); go('inicio') }}>{tx('Empezar de nuevo', 'Start over')}</button>

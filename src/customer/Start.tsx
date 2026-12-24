@@ -18,6 +18,8 @@ export function Start() {
   const { tx, pick } = useLang()
   const { state, draft, setDraft } = useStore()
   const [error, setError] = useState(false)
+  /** The drawing turns on only in answer to a tap, never when the page opens with a service already chosen. */
+  const [touched, setTouched] = useState(false)
   const name = useId()
   const { services, license, urgentHours, phone } = state.settings
   const shown = services.filter((s) => s.on)
@@ -41,7 +43,7 @@ export function Start() {
       <TopBar />
       <main className="mx-auto grid max-w-[60rem] grid-cols-[minmax(0,1fr)] gap-x-12 px-4 pt-6 pb-10 sm:pt-10 lg:min-h-[calc(100dvh-4rem)] lg:grid-cols-[minmax(0,1fr)_18rem] lg:grid-rows-[auto_1fr]">
         <div className="enter">
-          <h1 id={`${name}t`} tabIndex={-1}>{tx('¿Qué necesita?', 'What do you need?')}</h1>
+          <h1 id={`${name}t`} tabIndex={-1} className="text-display">{tx('¿Qué necesita?', 'What do you need?')}</h1>
         </div>
 
         <section aria-label={tx('Llámenos o escríbanos', 'Call or message us')} className="enter mt-4 self-start lg:card lg:sticky lg:top-6 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mt-0 lg:p-5">
@@ -53,24 +55,24 @@ export function Start() {
 
         <div className="mt-6">
           {shown.length === 0 && <p className="font-semibold">{tx('Las solicitudes en línea están cerradas. Llámenos o escríbanos por WhatsApp.', 'Online requests are closed. Call us or write on WhatsApp.')}</p>}
-          <div role="radiogroup" aria-labelledby={`${name}t`} aria-describedby={error && !chosen ? `${name}e` : undefined} className="enter space-y-3">
+          <div role="radiogroup" aria-labelledby={`${name}t`} aria-describedby={error && !chosen ? `${name}e` : undefined} className="enter card divide-y divide-line">
             {shown.map((s, i) => {
               const on = s.id === draft.service
               const price = priceFor(s, on ? draft.units : 1)
               return (
-                <div key={s.id} className={`card overflow-clip transition-[border-color,box-shadow] duration-160 ease-snap has-[>label>input:focus-visible]:outline-3 has-[>label>input:focus-visible]:outline-offset-2 has-[>label>input:focus-visible]:outline-blue ${on ? 'border-blue! shadow-[0_0_0_1px_var(--color-blue)]!' : 'hover:border-edge'}`}>
-                  <label className={`flex items-center gap-4 px-4 py-3 transition-colors duration-160 ease-snap ${on ? 'bg-tint' : 'active:bg-canvas'}`}>
-                    <ServiceArt id={s.id} className="size-14 max-[17rem]:hidden" />
+                <div key={s.id} className={`overflow-clip transition-[background-color,box-shadow] duration-160 ease-snap first:rounded-t-[calc(var(--radius-card)-1px)] last:rounded-b-[calc(var(--radius-card)-1px)] has-[>label>input:focus-visible]:outline-3 has-[>label>input:focus-visible]:-outline-offset-3 has-[>label>input:focus-visible]:outline-blue ${on ? 'bg-tint shadow-[inset_0_0_0_2px_var(--color-blue)]' : ''}`}>
+                  <label className={`flex items-center gap-4 px-4 py-4 transition-colors duration-160 ease-snap ${on ? '' : 'hover:bg-canvas active:bg-canvas'}`}>
+                    <ServiceArt id={s.id} on={on} play={touched} className="size-14 max-[17rem]:hidden" />
                     <span className="min-w-0 grow">
                       <span className="block text-title">{pick(s.name)}</span>
                       <span className="block text-soft">{pick(s.about)}</span>
                       {hasPrice(price) && <span className="mt-1.5 block"><PriceTag price={price} /></span>}
                     </span>
-                    <input id={`${name}${i}`} type="radio" name={name} className="radio outline-none!" checked={on} onChange={() => setDraft({ service: s.id, units: 1, unitType: null, slots: [] })} />
+                    <input id={`${name}${i}`} type="radio" name={name} className="radio outline-none!" checked={on} onChange={() => { setTouched(true); setDraft({ service: s.id, units: 1, unitType: null, slots: [] }) }} />
                   </label>
                   <div className="reveal" data-open={on} inert={!on}>
                     <div>
-                      <div className="space-y-4 border-t border-line p-4">
+                      <div className="space-y-4 px-4 pt-1 pb-5">
                         {s.asksUnits && <Choices legend={tx('¿Cuántas unidades?', 'How many units?')} items={[1, 2, 3, 4].map((n) => ({ value: n, label: unitCount(n) }))} value={on ? draft.units : null} onChange={(units) => setDraft({ units })} className="grid grid-cols-4 *:justify-center" />}
                         <Choices optional legend={tx('Tipo de unidad', 'Type of unit')} items={(Object.keys(unitTypes) as (keyof typeof unitTypes)[]).map((v) => ({ value: v, label: pick(unitTypes[v]) }))} value={on ? draft.unitType : null} onChange={(unitType) => setDraft({ unitType })} className="grid grid-cols-2 *:justify-center *:px-2! sm:grid-cols-[1fr_1fr_1.6fr_1fr]" />
                         {s.urgent && phone && (

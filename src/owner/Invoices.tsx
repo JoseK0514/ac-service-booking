@@ -8,6 +8,7 @@ import { useLang } from '../lang'
 import { reminderMessage } from '../messages'
 import { useOwnerStore } from '../store'
 import { Button, Choices, LinkButton, Status } from '../ui/controls'
+import { SheetArt } from '../ui/ServiceArt'
 import { InvoiceSheet } from './InvoiceSheet'
 import { useInvoiceText } from './InvoiceText'
 import { JobMark, useJobText } from './JobRow'
@@ -40,6 +41,13 @@ export function Invoices() {
           </div>
           <Button icon="plus" onClick={() => setOpen({})}>{tx('Nueva factura', 'New invoice')}</Button>
         </div>
+
+        {state.invoices.length === 0 && pending.length === 0 && (
+          <div className="flex items-center gap-5 border-t border-dashed border-rule pt-8">
+            <SheetArt />
+            <p className="max-w-sm text-soft">{tx('Aquí vas a ver cada factura, lo que te deben y lo que ya cobraste.', 'Here you will see each invoice, what you are owed and what you already collected.')}</p>
+          </div>
+        )}
 
         {late.length > 0 && (
           <section>

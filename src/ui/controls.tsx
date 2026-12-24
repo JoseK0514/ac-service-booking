@@ -6,7 +6,7 @@ import { leave, settleIn } from './leave'
 
 const looks = {
   primary: 'min-h-12 rounded-control bg-blue px-5 font-semibold text-white hover:bg-blue-deep disabled:bg-line disabled:text-soft',
-  secondary: 'min-h-12 rounded-control border border-rule bg-white px-4 font-semibold text-ink hover:border-edge hover:bg-canvas disabled:text-soft in-[.on-dark]:border-night-edge in-[.on-dark]:bg-transparent in-[.on-dark]:text-white in-[.on-dark]:hover:bg-night-field',
+  secondary: 'min-h-12 rounded-control border border-edge bg-white px-4 font-semibold text-ink hover:border-ink hover:bg-canvas disabled:text-soft in-[.on-dark]:border-night-edge in-[.on-dark]:bg-transparent in-[.on-dark]:text-white in-[.on-dark]:hover:bg-night-field',
   /** A link among other things. Never the way forward. */
   quiet: 'min-h-11 rounded-control font-medium text-blue underline-offset-4 hover:underline',
   danger: 'min-h-12 rounded-control bg-bad px-5 font-semibold text-white hover:bg-bad-deep',

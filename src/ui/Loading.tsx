@@ -39,11 +39,11 @@ export function CustomerLoading({ kind }: { kind: 'start' | 'step' | 'visit' }) 
         <TopBar />
         <main className="mx-auto grid max-w-[60rem] grid-cols-[minmax(0,1fr)] gap-x-12 px-4 pt-6 pb-10 sm:pt-10 lg:grid-cols-[minmax(0,1fr)_18rem]">
           <div>
-            <h1>{tx('¿Qué necesita?', 'What do you need?')}</h1>
+            <h1 className="text-display">{tx('¿Qué necesita?', 'What do you need?')}</h1>
           </div>
           <div className="late mt-4 grid grid-cols-2 gap-2 self-start lg:card lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mt-0 lg:grid-cols-1 lg:p-5"><Bone className="h-12" /><Bone className="h-12" /></div>
-          <div className="late mt-6 space-y-3">
-            {[0, 1, 2, 3].map((i) => <Card key={i} className="py-3.5!"><Lines long={i < 2} /></Card>)}
+          <div className="late mt-6">
+            <div className="card divide-y divide-line">{[0, 1, 2, 3].map((i) => <div key={i} className="px-4 py-4.5"><Lines long={i < 2} /></div>)}</div>
             {wait}
           </div>
         </main>
@@ -60,7 +60,7 @@ export function CustomerLoading({ kind }: { kind: 'start' | 'step' | 'visit' }) 
             <Card className="mt-8 space-y-6"><div><Lines /></div><div><Lines /></div></Card>
           </>
         ) : (
-          <><Bone className="h-[3px] w-full" /><Bone className="mt-6 h-8 w-64 max-w-full" /><Bone className="mt-6 h-4 w-72 max-w-full" /><div className="mt-14 grid grid-cols-5 gap-2">{Array.from({ length: 15 }, (_, i) => <Bone key={i} className="h-14" />)}</div></>
+          <><Bone className="h-[3px] w-full" /><Bone className="mt-6 h-8 w-64 max-w-full" /><Bone className="mt-6 h-4 w-72 max-w-full" /><div className="mt-14 grid grid-cols-5 gap-2">{Array.from({ length: 15 }, (_, i) => <Bone key={i} className="h-12" />)}</div></>
         )}
         {wait}
       </main>

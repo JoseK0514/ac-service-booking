@@ -19,7 +19,7 @@ export function InvoicePaper({ invoice: i, settings, level = 1 }: { invoice: Inv
   const us = [showPhone(settings.phone), settings.license && `${tx('Licencia', 'License')} ${settings.license}`, billing.merchant && `${tx('Registro de comerciante', 'Merchant registry')} ${billing.merchant}`, billing.address].filter(Boolean)
   const money = (label: ReactNode, amount: string, strong = '') => <div className={`flex flex-wrap justify-between gap-x-6 ${strong}`}><dt>{label}</dt><dd className="tabular-nums">{amount}</dd></div>
   return (
-    <article className="paper card divide-y divide-line *:px-5 *:py-5 sm:*:px-8">
+    <article className="paper paper-cut card *:px-5 *:py-5 sm:*:px-8">
       <header className="flex flex-wrap items-start justify-between gap-x-8 gap-y-5">
         <div>
           <span className="on-dark inline-flex max-w-full rounded-control bg-night px-3.5 py-2.5 text-white *:flex-wrap"><Brand /></span>

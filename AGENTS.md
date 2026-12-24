@@ -46,12 +46,17 @@ Keep the customer's view and the owner's draft and published hours distinct.
 Design for a person scheduling field visits from a phone and a customer using a shared link.
 Give this business an independent identity. Jose rejected the visual overlap with Yavi and NEVORA.
 Jose replaced the first hard-edged black look on 23 December 2026. The current look is calm and light: cool page, white cards, soft lines, normal-width Archivo.
-Black belongs to the brand bar, the footer and the owner's sign-in page only. The name goes next to the mark, which reads "JRO" alone.
-Blue marks what is chosen and what to press. A chosen thing always has the pale blue fill and blue border. Red marks a problem. Booked time in the owner's week is gray.
+The colors come from the logo since 24 December 2026: its night blue, its bright blue and the pale ice of its wave. This round is on the session branch and awaits Jose's approval before it goes to jrclimate.com.
+The night blue belongs to the brand bar, the footer and the owner's sign-in page only. The name goes next to the mark, which reads "JRO" alone.
+Blue marks what is chosen and what to press. A chosen thing always has the pale blue fill and blue border. The wave's light blue (`wave`) is only for drawings, never for words or anything to press. Red marks a problem. Booked time in the owner's week is gray.
 The browser tab and home screen icon is a flat "JR" in public/. The full mark is too wide to read there.
 Icons come from src/ui/Icon.tsx, service drawings from src/ui/ServiceArt.tsx and dates from src/ui/DayTile.tsx. Draw a missing one in the same style. Do not add an icon library.
 The phone bar holds five places. Ajustes sits in the top bar on a phone.
-Take colors, sizes, corners and shadows from the tokens in src/styles.css. Use its card, tile, field and press utilities.
+Anything to press has the `edge` outline, which stays visible outdoors. A card holds content: soft line, no shadow. Corners are small. A paper the customer keeps (the visit, an invoice) divides its parts with dashed lines and ends with who issued it.
+The services on the first page are one list, not separate cards. A service's drawing is off until it is chosen. Then its louver turns blue and its lamp lights.
+The time step shows quiet days. A day speaks only when it is full or has one time left. Only open times show, large, under Mañana, Tarde or Noche. One line counts the taken ones.
+The large heading (`text-display`) is for the first page and the answer on the visit page only.
+Take colors, sizes and corners from the tokens in src/styles.css. Use its card, tile, field and press utilities.
 Every control in a customer step fills the same column. The main button (Action) stays in view and is never cut.
 Jose rejects generic or templated UI. No yellow or tinted alert boxes, gradients or pills. Write a notice as a plain sentence.
 Show the phone number itself on the call button.
