@@ -12,7 +12,7 @@ import { Contact } from './Shell'
  * The first day of this approved text. When the text changes, get it approved again and change the date.
  * Puerto Rico's Ley 39-2012 fines a notice that does not match what the site does. Change both together.
  */
-const SINCE = '2026-12-23'
+const SINCE = '2026-12-24'
 
 const Part = ({ title, children }: { title: string; children: ReactNode }) => (
   <section>

@@ -103,6 +103,7 @@ Customers can ask a question on the booking pages and get a short answer, in Spa
 - It cannot book, change or cancel. It names a service, and the page offers a link that chooses it.
 - No question or answer is saved or written to the log. `server/assistant.check.ts` checks that.
 - The answers come from a Claude model, reached through Neon's AI Gateway (`server/model.ts`). Neon's prepaid credits pay for each answer. Below $2 of credit, the panel says it could not answer and shows the phone number.
+- The gateway belongs to a separate, empty Neon project, `jrclimate-assistant`, in the Neon organization that holds the AI credits. The booking database stays in its own project.
 - `NEON_AI_GATEWAY_BASE_URL` is the branch's gateway address. `NEON_AI_GATEWAY_TOKEN` is a Neon credential with the `ai_gateway:invoke` scope only. `ASSISTANT_MODEL` picks another model of the gateway.
 - One connection can ask 15 questions an hour and 30 a day. All together, 40 an hour and 120 a day. The numbers are at the top of `server/limits.ts`. Neon also stops at its own daily spending limit.
 - The privacy text gains a part about the assistant while it is on. If who receives the questions changes, change that text in `src/customer/Privacy.tsx` too.
