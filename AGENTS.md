@@ -46,7 +46,7 @@ Keep the customer's view and the owner's draft and published hours distinct.
 Design for a person scheduling field visits from a phone and a customer using a shared link.
 Give this business an independent identity. Jose rejected the visual overlap with Yavi and NEVORA.
 Jose replaced the first hard-edged black look on 23 December 2026. The current look is calm and light: cool page, white cards, soft lines, normal-width Archivo.
-The colors come from the logo since 24 December 2026: its night blue, its bright blue and the pale ice of its wave. This round is on the session branch and awaits Jose's approval before it goes to jrclimate.com.
+The colors come from the logo since 24 December 2026: its night blue, its bright blue and the pale ice of its wave.
 The night blue belongs to the brand bar, the footer and the owner's sign-in page only. The name goes next to the mark, which reads "JRO" alone.
 Blue marks what is chosen and what to press. A chosen thing always has the pale blue fill and blue border. The wave's light blue (`wave`) is only for drawings, never for words or anything to press. Red marks a problem. Booked time in the owner's week is gray.
 The browser tab and home screen icon is a flat "JR" in public/. The full mark is too wide to read there.
